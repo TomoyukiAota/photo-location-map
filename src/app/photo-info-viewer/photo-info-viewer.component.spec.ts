@@ -14,6 +14,7 @@ import { Exif } from '../shared/model/exif.model';
 import { LatLng } from '../shared/model/lat-lng.model';
 import { Photo } from '../shared/model/photo.model';
 import { NearViewDirective } from '../shared/near-view/near-view.directive';
+import { NearViewService } from '../shared/near-view/near-view.service.js';
 import { Thumbnail } from '../shared/model/thumbnail.model';
 import { OpenedDirectory } from '../shared/opened-directory';
 import { PhotoRevealService } from '../shared/service/photo-reveal.service';
@@ -553,6 +554,50 @@ describe('PhotoInfoViewerComponent', () => {
     });
   });
 
+  it('reads the CR3 preview only near the view, follows thumbnail quality, and revokes a failed or released image', async () => {
+    const filePath = '/photos/Canon.CR3';
+    let visibility: (near: boolean) => void;
+    TestBed.overrideProvider(NearViewService, { useValue: {
+      watchVisibility: (_element: Element, callback: (near: boolean) => void) => {
+        visibility = callback;
+        return () => {};
+      },
+    } });
+    // An SOF0 JPEG header and scan markers, enough for orientation processing. The test dispatches the browser error.
+    const bytes = Uint8Array.from([0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, 0, 120, 0, 160, 1, 1, 0x11, 0, 0xff, 0xda, 0xff, 0xd9]);
+    const preview = vi.spyOn(window.plm.cr3, 'preview').mockResolvedValue({ bytes, orientation: 6 });
+    const createUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValueOnce('blob:cr3/large').mockReturnValueOnce('blob:cr3/small');
+    const revokeUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    try {
+      await show(photoAt(filePath), 'leaflet-map-popup');
+      expect(preview).not.toHaveBeenCalled();
+
+      visibility(true);
+      await vi.waitFor(() => expect(thumbnail().getAttribute('src')).toBe('blob:cr3/large'));
+      expect(preview).toHaveBeenCalledExactlyOnceWith(filePath, true);
+
+      visibility(false);
+      await fixture.whenStable();
+      expect(revokeUrl).toHaveBeenCalledWith('blob:cr3/large');
+      quality.set('fast');
+      await fixture.whenStable();
+      expect(preview).toHaveBeenCalledTimes(1);
+
+      visibility(true);
+      await vi.waitFor(() => expect(thumbnail().getAttribute('src')).toBe('blob:cr3/small'));
+      expect(preview.mock.calls).toEqual([[filePath, true], [filePath, false]]);
+
+      thumbnail().dispatchEvent(new Event('error'));
+      await fixture.whenStable();
+      expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.noThumbnailAvailable);
+      expect(revokeUrl).toHaveBeenCalledWith('blob:cr3/small');
+    } finally {
+      fixture?.destroy();
+      revokeUrl.mockRestore();
+      createUrl.mockRestore();
+    }
+  });
+
   describe('thumbnail of a HEIF photo that the page decodes', () => {
     let wholeImage: (blob: Blob | null) => void;
 
@@ -893,6 +938,19 @@ describe('PhotoInfoViewerComponent', () => {
       await showWithMenu(photoAt('/photos/drawing.png'), 'dir-tree-view');
 
       expect(textsOf(await open())).toEqual(['Open Folder', 'View Data']);
+    });
+
+    it('disables View Data for a CR3 photo and can open it in the associated app', async () => {
+      TestBed.overrideProvider(NearViewService, { useValue: { watchVisibility: () => () => {} } });
+      const filePath = '/photos/Canon.CR3';
+      const associatedApp = vi.spyOn(window.plm.shell, 'openWithAssociatedApp');
+      await showWithMenu(photoAt(filePath), 'dir-tree-view');
+
+      expect(item(await open(), 'View Data').disabled).toBe(true);
+      await click(button('More Options'));
+      await closed();
+      await click(button('Open File'));
+      expect(associatedApp).toHaveBeenCalledExactlyOnceWith(filePath);
     });
 
     it('closes when its button is clicked again, and when the pointer is pressed or the wheel turned elsewhere, and not in itself', async () => {

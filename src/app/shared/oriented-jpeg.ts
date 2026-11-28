@@ -1,4 +1,4 @@
-import { isFrameHeader, standsAlone } from '../../../src-shared/jpeg/jpeg-segments.js';
+import { isBrowserDecodableFrame, isFrameHeader, standsAlone } from '../../../src-shared/jpeg/jpeg-segments.js';
 import { getRotatedSize } from './image-rotation.js';
 import { Dimensions } from './model/dimensions.model.js';
 
@@ -8,12 +8,6 @@ export interface OrientedJpeg {
   readonly parts: Uint8Array[];
   readonly dimensions: Dimensions;
 }
-
-/**
- * The frame headers that the page decodes: SOF0, SOF1 and SOF2, baseline, extended and progressive, of Huffman coding.
- * The others are of arithmetic coding, lossless or hierarchical.
- */
-const decodedFrameMarkers: ReadonlySet<number> = new Set([0xc0, 0xc1, 0xc2]);
 
 /** "Exif" and two zeros, with which the content of an APP1 segment of EXIF starts. */
 const exifIdentifier = [0x45, 0x78, 0x69, 0x66, 0x00, 0x00];
@@ -85,7 +79,7 @@ export function orientedJpeg(jpeg: Uint8Array, orientation: number): OrientedJpe
       const height = (jpeg[offset + 5] << 8) | jpeg[offset + 6];
       const width = (jpeg[offset + 7] << 8) | jpeg[offset + 8];
       // A second frame header, as a hierarchical JPEG has, or a height that a DNL segment after the scan gives.
-      if (size || !decodedFrameMarkers.has(code) || length < 8 || precision !== 8 || !width || !height)
+      if (size || !isBrowserDecodableFrame(code, precision) || length < 8 || !width || !height)
         return null;
       size = { width, height };
     }
