@@ -120,6 +120,7 @@
     "showMorePhotos": "Prikaži više fotografija",
     "fullScreen": "Cijeli zaslon",
     "exitFullScreen": "Izađi iz prikaza preko cijelog zaslona",
+    "photoRoute": "Prikaži rutu",
     "photosInRegions": "Fotografije u područjima: {{count}}",
     "selectPhotos": "Odaberi fotografije",
     "setRegionByRectangle": "Zadaj područje pravokutnikom",
