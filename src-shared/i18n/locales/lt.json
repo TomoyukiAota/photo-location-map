@@ -118,7 +118,7 @@
     "layers": "Sluoksniai",
     "fullScreen": "Visas ekranas",
     "exitFullScreen": "Išeiti iš viso ekrano režimo",
-    "photoRoute": "Maršrutas",
+    "photoRoute": "Rodyti maršrutą",
     "photosInRegions": "Nuotraukos srityse: {{count}}",
     "selectPhotos": "Pasirinkti nuotraukas",
     "setRegionByRectangle": "Nustatyti sritį stačiakampiu",

@@ -1269,6 +1269,10 @@ test('on a computer whose language is Japanese, the application is in Japanese: 
   await expect(page.getByTitle('長方形で範囲を指定', { exact: true })).toBeVisible();
   await expect(page.locator('.leaflet-control-zoom-in')).toHaveAttribute('title', '拡大');
   await expect(page.locator('.leaflet-control-layers-toggle')).toHaveAttribute('title', 'レイヤー');
+  const layers = page.locator('.leaflet-control-layers');
+  await layers.hover();
+  await expect(layers.getByRole('checkbox', { name: 'ルートを表示', exact: true })).toBeVisible();
+  await page.mouse.move(1, 1);
   await expect(page.locator('.plm-leaflet-map-full-screen-button')).toHaveAttribute('title', 'フルスクリーン');
   await app.evaluate(({ dialog }, folder) => {
     dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [folder] });
@@ -1745,7 +1749,7 @@ test('the photo route is optional and follows photos pinned by the chart', async
   await untilStillAtZoom(await mapZoom());
 
   const layers = page.locator('.leaflet-control-layers');
-  const route = layers.getByRole('checkbox', { name: 'Route', exact: true });
+  const route = layers.getByRole('checkbox', { name: 'Show Route', exact: true });
   const line = page.locator('path.plm-photo-route-line');
   const arrows = page.locator('path.plm-photo-route-arrows');
   const hasStroke = locator => locator.evaluateAll(paths => paths.some(path => path.getTotalLength() > 0));

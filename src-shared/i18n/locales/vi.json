@@ -118,7 +118,7 @@
     "layers": "Lớp",
     "fullScreen": "Toàn màn hình",
     "exitFullScreen": "Thoát toàn màn hình",
-    "photoRoute": "Lộ trình",
+    "photoRoute": "Hiển thị lộ trình",
     "photosInRegions": "Ảnh trong các vùng: {{count}}",
     "selectPhotos": "Chọn ảnh",
     "setRegionByRectangle": "Đặt vùng bằng hình chữ nhật",

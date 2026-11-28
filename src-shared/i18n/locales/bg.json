@@ -118,7 +118,7 @@
     "layers": "Слоеве",
     "fullScreen": "Цял екран",
     "exitFullScreen": "Изход от цял екран",
-    "photoRoute": "Маршрут",
+    "photoRoute": "Показване на маршрута",
     "photosInRegions": "Снимки в областите: {{count}}",
     "selectPhotos": "Избиране на снимките",
     "setRegionByRectangle": "Задаване на област с правоъгълник",

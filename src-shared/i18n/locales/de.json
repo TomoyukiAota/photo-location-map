@@ -118,7 +118,7 @@
     "layers": "Ebenen",
     "fullScreen": "Vollbild",
     "exitFullScreen": "Vollbild beenden",
-    "photoRoute": "Route",
+    "photoRoute": "Route anzeigen",
     "photosInRegions": "Fotos in den Bereichen: {{count}}",
     "selectPhotos": "Fotos auswählen",
     "setRegionByRectangle": "Bereich als Rechteck festlegen",

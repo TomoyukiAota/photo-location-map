@@ -118,7 +118,7 @@
     "layers": "Lag",
     "fullScreen": "Fullskjerm",
     "exitFullScreen": "Avslutt fullskjerm",
-    "photoRoute": "Rute",
+    "photoRoute": "Vis ruten",
     "photosInRegions": "Bilder i områdene: {{count}}",
     "selectPhotos": "Marker bilder",
     "setRegionByRectangle": "Angi et område med et rektangel",

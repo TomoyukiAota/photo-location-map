@@ -118,7 +118,7 @@
     "layers": "Lager",
     "fullScreen": "Helskärm",
     "exitFullScreen": "Avsluta helskärm",
-    "photoRoute": "Rutt",
+    "photoRoute": "Visa rutten",
     "photosInRegions": "Bilder i områdena: {{count}}",
     "selectPhotos": "Markera bilder",
     "setRegionByRectangle": "Ange område med rektangel",

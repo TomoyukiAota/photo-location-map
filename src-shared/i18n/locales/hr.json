@@ -118,7 +118,7 @@
     "layers": "Slojevi",
     "fullScreen": "Cijeli zaslon",
     "exitFullScreen": "Izađi iz prikaza preko cijelog zaslona",
-    "photoRoute": "Ruta",
+    "photoRoute": "Prikaži rutu",
     "photosInRegions": "Fotografije u područjima: {{count}}",
     "selectPhotos": "Odaberi fotografije",
     "setRegionByRectangle": "Zadaj područje pravokutnikom",

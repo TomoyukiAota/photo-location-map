@@ -118,7 +118,7 @@
     "layers": "Vrstvy",
     "fullScreen": "Celá obrazovka",
     "exitFullScreen": "Ukončit režim celé obrazovky",
-    "photoRoute": "Trasa",
+    "photoRoute": "Zobrazit trasu",
     "photosInRegions": "Fotky v oblastech: {{count}}",
     "selectPhotos": "Vybrat fotky",
     "setRegionByRectangle": "Určit oblast obdélníkem",

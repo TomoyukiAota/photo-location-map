@@ -118,7 +118,7 @@
     "layers": "Tasot",
     "fullScreen": "Koko näyttö",
     "exitFullScreen": "Poistu koko näytön tilasta",
-    "photoRoute": "Reitti",
+    "photoRoute": "Näytä reitti",
     "photosInRegions": "Kuvia alueilla: {{count}}",
     "selectPhotos": "Valitse kuvat",
     "setRegionByRectangle": "Määritä alue suorakulmiolla",

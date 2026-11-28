@@ -118,7 +118,7 @@
     "layers": "Kihid",
     "fullScreen": "Täisekraan",
     "exitFullScreen": "Välju täisekraanist",
-    "photoRoute": "Marsruut",
+    "photoRoute": "Kuva marsruut",
     "photosInRegions": "Fotosid piirkondades: {{count}}",
     "selectPhotos": "Vali fotod",
     "setRegionByRectangle": "Määra piirkond ristkülikuga",
