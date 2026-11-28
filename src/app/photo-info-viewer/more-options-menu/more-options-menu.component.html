@@ -14,7 +14,10 @@
                 #submenuTrigger="matMenuTrigger"
                 (menuOpened)="placeAgainOnceShown(submenuTrigger)">{{ item.textKey | t }}</button>
       } @else {
-        <button mat-menu-item class="photo-info-viewer-more-options-menu-item" (click)="item.choose?.('click')">{{ item.textKey | t }}</button>
+        <button mat-menu-item
+                class="photo-info-viewer-more-options-menu-item"
+                [disabled]="item.disabled"
+                (click)="item.choose?.('click')">{{ item.textKey | t }}</button>
       }
     }
   </ng-template>

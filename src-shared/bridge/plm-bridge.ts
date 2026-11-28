@@ -76,6 +76,10 @@ export interface PlmBridge {
     isDirectory(directoryPath: string): Promise<boolean>;
   };
   readonly exif: { read(filePath: string): Promise<ExifReadResult> };
+  readonly cr3: {
+    /** An embedded JPEG and the orientation at which to show it, or null when there is no usable JPEG. */
+    preview(filePath: string, preferLarge: boolean): Promise<{ bytes: Uint8Array; orientation: number } | null>;
+  };
   /**
    * Whether the metadata of each photo marks a face, for the search for faces (src-main/face-search/): up to 100
    * photos of the folders that the user opened at a time, answered in their order.

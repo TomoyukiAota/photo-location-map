@@ -35,6 +35,7 @@ import './privileged-schemes-setup.js';
 import './file-server/photo-files-setup.js';
 import './photo-data-viewer/photo-delivery-setup.js';
 import './exif/exif-ipc-setup.js';
+import './cr3/cr3-ipc-setup.js';
 import './face-search/face-regions-ipc-setup.js';
 import './folder-dialog/folder-dialog-ipc-setup.js';
 import './dropped-item/dropped-item-ipc-setup.js';

@@ -1,3 +1,5 @@
+import { standsAlone } from './jpeg-segments.js';
+
 /**
  * Whether a JPEG was cut short: it starts as a JPEG does, with SOI, but has no EOI marker, with which every JPEG ends.
  * Bytes after EOI, as some writers pad a thumbnail with, are allowed.
@@ -25,11 +27,6 @@ export function isCutShort(jpeg: Uint8Array): boolean {
       return false;
   }
   return true;
-}
-
-/** Whether a marker stands alone, without a segment: TEM, RST0 to RST7 and SOI. */
-function standsAlone(code: number): boolean {
-  return code === 0x01 || (code >= 0xd0 && code <= 0xd8);
 }
 
 /**
