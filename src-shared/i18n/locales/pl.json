@@ -225,6 +225,7 @@
     "appearance": {
       "title": "Wygląd",
       "showStatusBar": "Pokaż pasek stanu",
+      "autoOpenSinglePhotoAfterZoomIn": "Automatycznie pokazuj zdjęcie po przybliżeniu mapy, jeśli jest tylko jeden znacznik zdjęcia",
       "stickyFolders": {
         "title": "Przypięte foldery",
         "description": "Ustawienia wyświetlania folderów nadrzędnych podczas przewijania drzewa folderów.",

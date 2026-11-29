@@ -26,9 +26,9 @@ const leftOutLabels: Record<StickyFolderRowsLeftOut, TranslationKey> = {
 };
 
 /**
- * The Appearance tab: the status bar, and the rows of the folders that the folder tree keeps at its top while it is
- * scrolled, how many at most and which folders they leave out when there are more. Show Status Bar applies while it is
- * changed, and Cancel restores it (RestoreSettingsService); the rows apply once saved (SettingsDialogComponent).
+ * The Appearance tab: the status bar, the automatic opening of a photo popup after zooming in, and the rows the
+ * folder tree keeps at its top when scrolled. Show Status Bar applies while it is changed, and Cancel restores it
+ * (RestoreSettingsService). The other settings apply once saved (SettingsDialogComponent).
  */
 @Component({
   selector: 'app-appearance-settings',
@@ -41,6 +41,7 @@ export class AppearanceSettingsComponent {
   private loadedFilesStatusBarService = inject(LoadedFilesStatusBarService);
 
   public shouldShowStatusBar: boolean;
+  protected autoOpenSinglePhotoAfterZoomIn = BooleanSetting.convertToBoolean(currentUserSettings.autoOpenSinglePhotoAfterZoomIn);
   protected selectedMaximum = currentUserSettings.stickyFolderRowsMaximum;
   protected selectedLeftOut: StickyFolderRowsLeftOut = currentUserSettings.stickyFolderRowsLeftOut;
 
@@ -62,6 +63,7 @@ export class AppearanceSettingsComponent {
   protected notifySettingsChanged() {
     const parameter = new AppearanceSettingsChangedParameter();
     parameter.showStatusBar = BooleanSetting.convertToSettingValue(this.shouldShowStatusBar);
+    parameter.autoOpenSinglePhotoAfterZoomIn = BooleanSetting.convertToSettingValue(this.autoOpenSinglePhotoAfterZoomIn);
     parameter.stickyFolderRowsMaximum = this.selectedMaximum;
     parameter.stickyFolderRowsLeftOut = this.selectedLeftOut;
     this.settingsChangedService.appearanceSettingsChanged.next(parameter);

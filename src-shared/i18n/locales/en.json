@@ -225,6 +225,7 @@
     "appearance": {
       "title": "Appearance",
       "showStatusBar": "Show Status Bar",
+      "autoOpenSinglePhotoAfterZoomIn": "Automatically show the photo after zooming in if there is only one photo pin",
       "stickyFolders": {
         "title": "Sticky Folders",
         "description": "Settings for showing the parent folders while the folder tree is scrolled.",

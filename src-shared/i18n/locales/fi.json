@@ -225,6 +225,7 @@
     "appearance": {
       "title": "Ulkoasu",
       "showStatusBar": "Näytä tilapalkki",
+      "autoOpenSinglePhotoAfterZoomIn": "Näytä kuva automaattisesti lähentämisen jälkeen, jos kartalla on vain yksi kuvamerkki",
       "stickyFolders": {
         "title": "Kiinnitetyt kansiot",
         "description": "Yläkansioiden näyttämisen asetukset kansiopuuta vieritettäessä.",

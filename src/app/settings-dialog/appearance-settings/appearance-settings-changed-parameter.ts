@@ -3,6 +3,7 @@ import { StickyFolderRowsLeftOut } from '../../../../src-shared/user-settings/st
 
 export class AppearanceSettingsChangedParameter {
   showStatusBar: BooleanSettingType;
+  autoOpenSinglePhotoAfterZoomIn: BooleanSettingType;
   stickyFolderRowsMaximum: number;
   stickyFolderRowsLeftOut: StickyFolderRowsLeftOut;
 }

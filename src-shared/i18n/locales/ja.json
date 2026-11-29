@@ -225,6 +225,7 @@
     "appearance": {
       "title": "外観",
       "showStatusBar": "ステータスバーを表示",
+      "autoOpenSinglePhotoAfterZoomIn": "ズームイン後に写真ピンが1つのみの場合に自動で写真を表示",
       "stickyFolders": {
         "title": "スティッキーフォルダー",
         "description": "フォルダーのツリーをスクロールする際に、親フォルダーを表示する機能の設定です。",
