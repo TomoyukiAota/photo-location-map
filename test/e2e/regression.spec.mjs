@@ -971,7 +971,9 @@ test('welcome, about and every available settings tab keep their appearance', as
   // stays in view, at the tab's top and once the cache's Delete button is scrolled to.
   const settingsContent = page.locator('app-settings-dialog .settings-content');
   await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toBeInViewport();
-  await shot('settings-thumbnails', [page.locator('.location-value')]);
+  // The path is below the tab's viewport at the top. Mask it only once the tab has scrolled it into view, since a
+  // screenshot mask would otherwise cover part of the dialog footer even though the path itself is clipped.
+  await shot('settings-thumbnails');
   await page.getByRole('button', { name: 'Delete Thumbnail Cache', exact: true }).scrollIntoViewIfNeeded();
   await expect(page.getByRole('button', { name: 'Delete Thumbnail Cache', exact: true })).toBeInViewport();
   await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toBeInViewport();
