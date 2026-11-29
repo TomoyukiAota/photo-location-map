@@ -35,15 +35,14 @@ const sizePlaceLabels: Record<ThumbnailSizePlace, TranslationKey> = {
 };
 
 /**
- * Where the note on the sizes opens: under its button, ending where the button ends, or above it when there is no room
- * under it. The button ends the heading of the sizes, over the end of the sizes under the sliders, so that the note
- * stays over the dialog: from where the button started, it reached past the dialog's edge. From where the button starts
- * when a narrow window leaves no room.
+ * Open the note below the button beside the heading, toward the inline end where there is room. When the window
+ * is narrow or the tab is scrolled, the note can extend the other way or open above the button.
  */
 const sizeNotePositions: ConnectedPosition[] = [
-  { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 4 },
-  { originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom', offsetY: -4 },
   { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 4 },
+  { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 4 },
+  { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom', offsetY: -4 },
+  { originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom', offsetY: -4 },
 ];
 
 /**
@@ -51,7 +50,7 @@ const sizeNotePositions: ConnectedPosition[] = [
  * (src-shared/user-settings/thumbnail-quality.ts), and under High quality their sizes, in the sidebar and on the map,
  * with a slider each (src-shared/user-settings/thumbnail-size.ts), which are disabled while Fast is chosen, as the
  * thumbnails that the photos hold have sizes of their own. They apply once saved, without a restart
- * (SettingsDialogComponent). What a larger size costs is in a note that a button at the end of the sizes' heading opens.
+ * (SettingsDialogComponent). What a larger size costs is in a note that a button beside the sizes' heading opens.
  * Under them, the cache of the thumbnails that are made (CacheSettingsComponent).
  */
 @Component({
