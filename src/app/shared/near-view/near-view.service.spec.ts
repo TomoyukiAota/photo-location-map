@@ -97,4 +97,23 @@ describe('NearViewService', () => {
     expect(observer.observed.size).toBe(0);
     expect(whenNear).not.toHaveBeenCalled();
   });
+
+  it('keeps reporting entry and exit while an element also has a one-time near watcher', () => {
+    const element = document.createElement('div');
+    const whenNear = vi.fn();
+    const onVisibility = vi.fn();
+    service.watch(element, whenNear);
+    const stop = service.watchVisibility(element, onVisibility);
+    const observer = ObserverDouble.made[0];
+
+    observer.report([element, true]);
+    expect(observer.observed.has(element)).toBe(true);
+    observer.report([element, false], [element, true]);
+    stop();
+    observer.report([element, false]);
+
+    expect(whenNear).toHaveBeenCalledTimes(1);
+    expect(onVisibility.mock.calls).toEqual([[true], [false], [true]]);
+    expect(observer.observed.has(element)).toBe(false);
+  });
 });
