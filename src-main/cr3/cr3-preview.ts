@@ -1,8 +1,8 @@
-import { open } from 'node:fs/promises';
+import { FileHandle, open } from 'node:fs/promises';
 import { managedExifr } from '../../electron-util/managed-exifr.js';
 import { isCutShort } from '../../src-shared/jpeg/cut-short-jpeg.js';
 import { FrameSize, isBrowserDecodableFrame, jpegFrameSize } from '../../src-shared/jpeg/jpeg-segments.js';
-import { readCr3Container, readCr3Range } from './cr3-container.js';
+import { Cr3Container, readCr3Container, readCr3Range } from './cr3-container.js';
 import { readCr3Metadata } from './cr3-metadata.js';
 
 /** The normal PRVW is about 2 MP. Keep corrupt or unusually large JPEGs from using excessive memory when decoded. */
@@ -36,30 +36,35 @@ async function orientationOf(bytes: Buffer, frame: FrameSize, metadata: Record<s
 }
 
 /** Reads only the selected JPEG and its orientation, falling back to another embedded JPEG if it is unusable. */
+export async function readCr3PreviewFrom(handle: FileHandle, { metadata, previews }: Cr3Container, preferLarge: boolean):
+    Promise<{ bytes: Uint8Array; orientation: number } | null> {
+  const candidates = [...previews].sort((first, second) => {
+    const byArea = first.width * first.height - second.width * second.height;
+    return preferLarge ? -byArea : byArea;
+  });
+  for (const candidate of candidates) {
+    const bytes = await readCr3Range(handle, candidate).catch(() => null);
+    if (!bytes)
+      continue;
+    const frame = await jpegFrameSize(
+      async (offset, length) => offset + length <= bytes.length ? bytes.subarray(offset, offset + length) : undefined,
+      isBrowserDecodableFrame,
+    );
+    if (!frame || frame.width * frame.height > maxPreviewPixels || isCutShort(bytes))
+      continue;
+    const details = await readCr3Metadata(handle, { ifd0: metadata.ifd0, exif: metadata.exif });
+    return { bytes, orientation: await orientationOf(bytes, frame, details) };
+  }
+  return null;
+}
+
 export async function readCr3Preview(filePath: string, preferLarge: boolean):
     Promise<{ bytes: Uint8Array; orientation: number } | null> {
   try {
     const handle = await open(filePath, 'r');
     try {
-      const { metadata, previews } = await readCr3Container(handle);
-      const candidates = [...previews].sort((first, second) => {
-        const byArea = first.width * first.height - second.width * second.height;
-        return preferLarge ? -byArea : byArea;
-      });
-      for (const candidate of candidates) {
-        const bytes = await readCr3Range(handle, candidate).catch(() => null);
-        if (!bytes)
-          continue;
-        const frame = await jpegFrameSize(
-          async (offset, length) => offset + length <= bytes.length ? bytes.subarray(offset, offset + length) : undefined,
-          isBrowserDecodableFrame,
-        );
-        if (!frame || frame.width * frame.height > maxPreviewPixels || isCutShort(bytes))
-          continue;
-        const details = await readCr3Metadata(handle, { ifd0: metadata.ifd0, exif: metadata.exif });
-        return { bytes, orientation: await orientationOf(bytes, frame, details) };
-      }
-      return null;
+      const container = await readCr3Container(handle);
+      return await readCr3PreviewFrom(handle, container, preferLarge);
     } finally {
       await handle.close();
     }

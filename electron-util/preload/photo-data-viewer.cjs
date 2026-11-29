@@ -15,7 +15,9 @@ const channels = {
 
 const viewer = {
   version: 1,
-  readPhoto: () => ipcRenderer.invoke(channels.photo),
+  readPhoto: options => options?.acceptCr3 === true
+    ? ipcRenderer.invoke(channels.photo, { acceptCr3: true })
+    : ipcRenderer.invoke(channels.photo),
   trackEvent: (category, action, label, value) => {
     ipcRenderer.send(channels.analyticsBackend, category, action, label, value);
   },

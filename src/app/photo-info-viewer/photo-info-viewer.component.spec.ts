@@ -943,15 +943,16 @@ describe('PhotoInfoViewerComponent', () => {
       expect(textsOf(await open())).toEqual(['Open Folder', 'View Data']);
     });
 
-    it('disables View Data for a CR3 photo and can open it in the associated app', async () => {
+    it('opens View Data for a CR3 photo and can open it in the associated app', async () => {
       TestBed.overrideProvider(NearViewService, { useValue: { watchVisibility: () => () => {} } });
       const filePath = '/photos/Canon.CR3';
       const associatedApp = vi.spyOn(window.plm.shell, 'openWithAssociatedApp');
       await showWithMenu(photoAt(filePath), 'dir-tree-view');
 
-      expect(item(await open(), 'View Data').disabled).toBe(true);
-      await click(button('More Options'));
+      const viewer = vi.spyOn(window.plm.photoDataViewer, 'open');
+      await click(item(await open(), 'View Data'));
       await closed();
+      expect(viewer).toHaveBeenCalledWith({ photo: { name: 'Canon.CR3', path: filePath } });
       await click(button('Open File'));
       expect(associatedApp).toHaveBeenCalledExactlyOnceWith(filePath);
     });
