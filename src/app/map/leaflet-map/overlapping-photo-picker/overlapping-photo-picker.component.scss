@@ -22,30 +22,36 @@ h2 {
 }
 
 ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+li {
+  position: relative;
+  max-inline-size: 100%;
+  padding: 2px;
+  border-radius: 4px;
+
+  &:hover {
+    background: $white-background_hover;
+  }
+
+  &:has(.photo-choice:focus-visible) {
+    background: $white-background_selected;
+  }
+}
+
 button {
-  box-sizing: border-box;
-  display: grid;
-  justify-items: start;
-  gap: 2px;
-  inline-size: 100%;
-  min-block-size: 24px;
-  padding: 4px 8px;
   border: 0;
   border-radius: 4px;
   background: transparent;
   color: inherit;
   font: inherit;
-  text-align: start;
   cursor: pointer;
-
-  &:hover {
-    background: $white-background_hover;
-  }
 
   &:focus-visible {
     outline: 2px solid currentColor;
@@ -53,16 +59,24 @@ button {
   }
 }
 
-bdi {
-  overflow-wrap: anywhere;
-}
-
-.detail {
-  font-size: 0.9em;
+// The native button covers the tile. The inert preview reuses the cluster's thumbnail and date without its rotate action.
+.photo-choice {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  padding: 0;
 }
 
 .more-photos {
   @include balanced-lines;
+  inline-size: 100%;
+  min-block-size: 24px;
   margin-block-start: 4px;
+  padding: 4px 8px;
+  text-align: start;
   text-decoration: underline;
+
+  &:hover {
+    background: $white-background_hover;
+  }
 }

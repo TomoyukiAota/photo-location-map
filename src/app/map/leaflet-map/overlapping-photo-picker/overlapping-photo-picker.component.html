@@ -3,15 +3,9 @@
   <ul>
     @for (photo of shownPhotos(); track photo.path) {
       <li>
-        <button #photoButton type="button" (click)="selectPhoto($event, photo)">
-          <bdi>{{ photo.name }}</bdi>
-          @if (repeatedNames().has(photo.name)) {
-            <bdi class="detail">{{ photo.path }}</bdi>
-          }
-          @if (photo.exif?.dateTimeOriginal; as date) {
-            <bdi class="detail">{{ date.toDateTimeString() }}</bdi>
-          }
-        </button>
+        <button #photoButton class="photo-choice" type="button"
+                [attr.aria-label]="photoLabel(photo)" (click)="selectPhoto($event, photo)"></button>
+        <app-photo-info-viewer appNearView inert [photo]="photo" place="leaflet-map-tile" />
       </li>
     }
   </ul>
