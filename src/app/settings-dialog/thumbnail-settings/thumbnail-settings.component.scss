@@ -65,7 +65,7 @@
   align-items: center;
   column-gap: 2px;
   min-inline-size: 0;
-  margin-block-end: -5px;
+  margin-block-end: -11px;
 }
 
 .thumbnail-size-info-button {
@@ -84,7 +84,7 @@
 }
 
 .thumbnail-size-row + .thumbnail-size-row {
-  margin-block-start: 8px;
+  margin-block-start: -10.5px;
 }
 
 // TL;DR: The name of a place, in a cell as wide as the longest name, so that the sliders start together.
