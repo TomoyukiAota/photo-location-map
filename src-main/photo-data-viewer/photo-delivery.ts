@@ -4,11 +4,13 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { pathToFileURL } from 'url';
 import { Analytics } from '../../src-shared/analytics/analytics.js';
+import { FilenameExtension } from '../../src-shared/filename-extension/filename-extension.js';
 import type { PhotoDataViewerPhoto } from '../../src-shared/photo-data-viewer/photo-data-viewer-bridge.js';
 import { PhotoDataViewerIpcPhotoParams } from '../../src-shared/photo-data-viewer/photo-data-viewer-ipc-params.js';
 import { photoDataViewerLogger as logger } from '../../src-shared/photo-data-viewer/photo-data-viewer-logger.js';
 import { getPhotoDataViewerServerUrl } from './photo-data-viewer-server-config.js';
 import { logged } from '../../src-shared/log/logged-line.js';
+import { readCr3PhotoForViewer } from './cr3-photo-for-viewer.js';
 import { pathOfAddress } from '../../src-shared/url/address-path.js';
 
 // TL;DR: How Photo Data Viewer's page, without Node.js, gets the photo of its window: a capability, a random token
@@ -18,6 +20,7 @@ import { pathOfAddress } from '../../src-shared/url/address-path.js';
 // gets a URL of the plm-photo scheme, which protocol.handle answers with the file's stream from net.fetch, so that the
 // main process does not hold the whole photo; with 'ipc', it gets the bytes. protocol.handle has a Request, not the
 // window, so the token stands for the window, and the request must come from the viewer's page (respondToPhotoRequest).
+// A page that understands CR3 can ask for its original metadata and a JPEG preview together over IPC.
 // A test profile chooses the transport (PLM_TEST_PHOTO_TRANSPORT), to compare them
 // (docs/tasks/20261106_remove-electron-remote/).
 
@@ -33,15 +36,21 @@ function transport(): Transport {
   return chosen === 'ipc' ? 'ipc' : 'url';
 }
 
-interface Capability {
-  readonly token: string;
+interface PhotoSource {
   readonly filePath: string;
   readonly name: string;
+}
+
+interface FileCapability extends PhotoSource {
+  readonly kind: 'file';
+  readonly token: string;
   readonly type: string;
 }
 
+type Capability = FileCapability | (PhotoSource & { readonly kind: 'cr3' });
+
 const capabilitiesByContents = new Map<WebContents, Capability>();
-const capabilitiesByToken = new Map<string, Capability>();
+const capabilitiesByToken = new Map<string, FileCapability>();
 const askedForPhoto = new WeakSet<WebContents>();
 
 /** The MIME types of the photos' extensions, as `mime-types` 2.1.35 gave them to the viewer, which read the file itself. */
@@ -76,11 +85,12 @@ function revoke(contents: WebContents): void {
   if (!capability)
     return;
   capabilitiesByContents.delete(contents);
-  capabilitiesByToken.delete(capability.token);
+  if (capability.kind === 'file')
+    capabilitiesByToken.delete(capability.token);
 }
 
 /** The URL of the photo of `capability`, which only the viewer's page of its window has. */
-export function photoUrl(capability: Pick<Capability, 'token'>): string {
+export function photoUrl(capability: Pick<FileCapability, 'token'>): string {
   return `${photoOrigin}/${capability.token}`;
 }
 
@@ -106,11 +116,14 @@ export function keepOnViewerPages(contents: WebContents): void {
  */
 export function grantPhoto(contents: WebContents, photo: PhotoDataViewerIpcPhotoParams): void {
   revoke(contents);
-  const capability: Capability = {
-    token: randomBytes(32).toString('hex'), filePath: photo.path, name: photo.name, type: photoMimeType(photo.name),
-  };
+  const source = { filePath: photo.path, name: photo.name };
+  const capability: Capability = FilenameExtension.isCr3(path.extname(photo.path).toLowerCase())
+    ? { ...source, kind: 'cr3' }
+    : { ...source, kind: 'file', token: randomBytes(32).toString('hex'), type: photoMimeType(photo.name) };
   capabilitiesByContents.set(contents, capability);
-  capabilitiesByToken.set(capability.token, capability);
+  // The CR3 viewer receives only the parsed data and embedded JPEG. The RAW file has no URL token.
+  if (capability.kind === 'file')
+    capabilitiesByToken.set(capability.token, capability);
   contents.on('did-start-navigation', details => {
     if (details.isMainFrame && !details.isSameDocument && !isViewerPage(details.url))
       revoke(contents);
@@ -137,11 +150,21 @@ function watchThatThePageAsks(contents: WebContents): void {
 }
 
 /** The photo of the window that `sender` is, for its viewer's page. */
-export async function photoFor(sender: WebContents, chosenTransport: Transport = transport()): Promise<PhotoDataViewerPhoto> {
+export async function photoFor(
+  sender: WebContents, chosenTransport: Transport = transport(), acceptCr3 = false,
+): Promise<PhotoDataViewerPhoto> {
   const capability = capabilitiesByContents.get(sender);
   if (!capability)
     throw new Error('This window has no photo: it left the viewer, or its page crashed.');
   askedForPhoto.add(sender);
+  if (capability.kind === 'cr3') {
+    if (!acceptCr3)
+      throw new Error('This version of Photo Data Viewer does not support Canon CR3 photos.');
+    const photo = await readCr3PhotoForViewer(capability.filePath, capability.name);
+    if (capabilitiesByContents.get(sender) !== capability)
+      throw new Error('This window no longer has that photo.');
+    return photo;
+  }
   if (chosenTransport === 'ipc')
     return { name: capability.name, type: capability.type, bytes: await fs.promises.readFile(capability.filePath) };
   return { name: capability.name, type: capability.type, url: photoUrl(capability) };

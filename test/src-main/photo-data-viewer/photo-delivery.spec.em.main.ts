@@ -4,8 +4,10 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { app, protocol, type WebContents } from 'electron';
+import { forgetUserChosenFolders, rememberUserChosenFolder } from '../../../src-main/ipc/user-chosen-folders.js';
 import { grantPhoto, isViewerPage, keepOnViewerPages, photoFor, photoMimeType, respondToPhotoRequest } from '../../../src-main/photo-data-viewer/photo-delivery.js';
 import { getPhotoDataViewerServerUrl } from '../../../src-main/photo-data-viewer/photo-data-viewer-server-config.js';
+import { makeCr3Fixture, makeJpeg } from '../../test-util/cr3-fixture.js';
 
 // A stand-in for the web contents of a window of Photo Data Viewer: its events are emitted by the test.
 class Contents extends EventEmitter {
@@ -148,6 +150,78 @@ describe('The photo of Photo Data Viewer\'s window (in main process)', () => {
     assert.ok('bytes' in given);
     if ('bytes' in given) assert.deepStrictEqual(Buffer.from(given.bytes), fs.readFileSync(photo.path));
     contents.destroy();
+  });
+
+  it('gives CR3 metadata and the embedded JPEG only to a viewer that opts in', async () => {
+    const contents = new Contents();
+    const preview = makeJpeg(48, 32);
+    const raw = { name: 'Canon #1.CR3', path: path.join(root, 'Canon #1.CR3') };
+    fs.writeFileSync(raw.path, makeCr3Fixture({ large: preview }));
+    const { size, mtimeMs } = fs.statSync(raw.path);
+    rememberUserChosenFolder(root);
+    try {
+      grantPhoto(asWebContents(contents), photo);
+      const jpeg = await photoFor(asWebContents(contents), 'url', true);
+      assert.ok('url' in jpeg);
+      if (!('url' in jpeg)) return;
+      assert.strictEqual((await respondToPhotoRequest(request(jpeg.url))).status, 200);
+
+      grantPhoto(asWebContents(contents), raw);
+      // Replacing the granted photo cannot keep a URL that would serve the original CR3.
+      assert.strictEqual((await respondToPhotoRequest(request(jpeg.url))).status, 404);
+      for (const transport of ['url', 'ipc'] as const) {
+        await assert.rejects(photoFor(asWebContents(contents), transport), /does not support Canon CR3/);
+        const given = await photoFor(asWebContents(contents), transport, true);
+        assert.deepStrictEqual(Object.keys(given).sort(), ['exif', 'kind', 'lastModified', 'name', 'preview', 'size']);
+        assert('kind' in given && given.kind === 'cr3');
+        assert.strictEqual(given.name, raw.name);
+        assert.strictEqual(given.size, size);
+        assert.strictEqual(given.lastModified, mtimeMs);
+        assert.strictEqual(given.exif?.Make, 'Canon');
+        assert.deepStrictEqual(given.exif?.DateTimeOriginal, new Date(2026, 10, 28, 12, 34, 56));
+        assert.strictEqual(given.exif?.latitude, -34 - 56 / 60);
+        assert.strictEqual(given.exif?.longitude, -12 - 34 / 60);
+        assert(given.preview);
+        assert.strictEqual(given.preview.orientation, 6);
+        assert.deepStrictEqual(Buffer.from(given.preview.bytes), preview.bytes);
+      }
+    } finally {
+      contents.destroy();
+      forgetUserChosenFolders();
+    }
+  });
+
+  it('keeps CR3 metadata when there is no embedded preview', async () => {
+    const contents = new Contents();
+    const raw = { name: 'without preview.CR3', path: path.join(root, 'without preview.CR3') };
+    fs.writeFileSync(raw.path, makeCr3Fixture());
+    rememberUserChosenFolder(root);
+    try {
+      grantPhoto(asWebContents(contents), raw);
+      const given = await photoFor(asWebContents(contents), 'url', true);
+      assert('kind' in given && given.kind === 'cr3');
+      assert.strictEqual(given.preview, null);
+      assert.strictEqual(given.exif?.Make, 'Canon');
+    } finally {
+      contents.destroy();
+      forgetUserChosenFolders();
+    }
+  });
+
+  it('refuses to read CR3 outside the folder authorized by the user', async () => {
+    const contents = new Contents();
+    const raw = { name: 'other folder.CR3', path: path.join(root, 'other folder.CR3') };
+    fs.writeFileSync(raw.path, makeCr3Fixture());
+    const chosen = path.join(root, 'chosen');
+    fs.mkdirSync(chosen);
+    rememberUserChosenFolder(chosen);
+    try {
+      grantPhoto(asWebContents(contents), raw);
+      await assert.rejects(photoFor(asWebContents(contents), 'url', true), /folder/i);
+    } finally {
+      contents.destroy();
+      forgetUserChosenFolders();
+    }
   });
 
   it('keeps the photo for a reload of the viewer, and revokes it for another origin, a closed window or a crash', async () => {

@@ -2,7 +2,6 @@ import { DOCUMENT } from '@angular/common';
 import { afterNextRender, Component, DestroyRef, Directive, inject, Injector, input, viewChild } from '@angular/core';
 import { MatMenu, MatMenuContent, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { Analytics } from '../../../../src-shared/analytics/analytics';
-import { FilenameExtension } from '../../../../src-shared/filename-extension/filename-extension.js';
 import { TranslationKey } from '../../../../src-shared/i18n/translation-key';
 import {
   ariaKeyShortcutsOf,
@@ -297,9 +296,7 @@ export class MoreOptionsMenuComponent {
         { textKey: 'photoInfo.menu.openGoogleStreetView', choose: () => this.openGoogleStreetView(photo) },
       ] } });
     }
-    items.push(FilenameExtension.isCr3(photo.filenameExtension)
-      ? { textKey: 'photoInfo.menu.viewData', disabled: true }
-      : { textKey: 'photoInfo.menu.viewData', choose: () => this.viewData(photo) });
+    items.push({ textKey: 'photoInfo.menu.viewData', choose: () => this.viewData(photo) });
     return items;
   }
 
