@@ -225,6 +225,7 @@
     "appearance": {
       "title": "Aparença",
       "showStatusBar": "Mostra la barra d’estat",
+      "autoOpenSinglePhotoAfterZoomIn": "Mostra automàticament la foto després d’ampliar el mapa si només hi ha un marcador de foto",
       "stickyFolders": {
         "title": "Carpetes fixades",
         "description": "Configuració per mostrar les carpetes pare mentre es desplaça l’arbre de carpetes.",

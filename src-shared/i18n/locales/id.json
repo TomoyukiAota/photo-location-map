@@ -225,6 +225,7 @@
     "appearance": {
       "title": "Tampilan",
       "showStatusBar": "Tampilkan bilah status",
+      "autoOpenSinglePhotoAfterZoomIn": "Tampilkan foto secara otomatis setelah memperbesar peta jika hanya ada satu penanda foto",
       "stickyFolders": {
         "title": "Folder yang disematkan",
         "description": "Pengaturan untuk menampilkan folder induk saat pohon folder digulir.",

@@ -93,13 +93,14 @@ export class SettingsDialogComponent {
   /** Whether any setting differs from the one in use. */
   public readonly isSaveButtonEnabled = computed(() => {
     const settings = this.userSettingsToBeSaved();
-    const showStatusBarChanged = settings.showStatusBar !== currentUserSettings.showStatusBar;
+    const appearanceChanged = settings.showStatusBar !== currentUserSettings.showStatusBar
+      || settings.autoOpenSinglePhotoAfterZoomIn !== currentUserSettings.autoOpenSinglePhotoAfterZoomIn
+      || settings.stickyFolderRowsMaximum !== currentUserSettings.stickyFolderRowsMaximum
+      || settings.stickyFolderRowsLeftOut !== currentUserSettings.stickyFolderRowsLeftOut;
     const thumbnailSettingsChanged = settings.thumbnailQuality !== currentUserSettings.thumbnailQuality
       || settings.sidebarThumbnailSize !== currentUserSettings.sidebarThumbnailSize
       || settings.mapThumbnailSize !== currentUserSettings.mapThumbnailSize;
-    const stickyFolderRowsChanged = settings.stickyFolderRowsMaximum !== currentUserSettings.stickyFolderRowsMaximum
-      || settings.stickyFolderRowsLeftOut !== currentUserSettings.stickyFolderRowsLeftOut;
-    return showStatusBarChanged || thumbnailSettingsChanged || stickyFolderRowsChanged || this.isAppRestartRequired();
+    return appearanceChanged || thumbnailSettingsChanged || this.isAppRestartRequired();
   });
 
   /**
@@ -128,6 +129,7 @@ export class SettingsDialogComponent {
       this.userSettingsToBeSaved.update(settings => ({
         ...settings,
         showStatusBar: changed.showStatusBar,
+        autoOpenSinglePhotoAfterZoomIn: changed.autoOpenSinglePhotoAfterZoomIn,
         stickyFolderRowsMaximum: changed.stickyFolderRowsMaximum,
         stickyFolderRowsLeftOut: changed.stickyFolderRowsLeftOut,
       }));

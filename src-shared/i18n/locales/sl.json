@@ -225,6 +225,7 @@
     "appearance": {
       "title": "Videz",
       "showStatusBar": "Prikaži vrstico stanja",
+      "autoOpenSinglePhotoAfterZoomIn": "Po povečavi samodejno prikaži fotografijo, če je na zemljevidu samo ena oznaka fotografije",
       "stickyFolders": {
         "title": "Pripete mape",
         "description": "Nastavitve za prikaz nadrejenih map med pomikanjem drevesa map.",

@@ -225,6 +225,7 @@
     "appearance": {
       "title": "Izgled",
       "showStatusBar": "Prikaži statusnu traku",
+      "autoOpenSinglePhotoAfterZoomIn": "Automatski prikaži fotografiju nakon uvećanja mape ako postoji samo jedna oznaka fotografije",
       "stickyFolders": {
         "title": "Zakačene fascikle",
         "description": "Podešavanja prikaza nadređenih fascikli pri pomeranju stabla fascikli.",

@@ -225,6 +225,7 @@
     "appearance": {
       "title": "Görünüm",
       "showStatusBar": "Durum çubuğunu göster",
+      "autoOpenSinglePhotoAfterZoomIn": "Yakınlaştırdıktan sonra yalnızca bir fotoğraf işaretçisi varsa fotoğrafı otomatik olarak göster",
       "stickyFolders": {
         "title": "Sabitlenen klasörler",
         "description": "Klasör ağacı kaydırılırken üst klasörleri gösterme ayarları.",

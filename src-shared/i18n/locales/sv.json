@@ -225,6 +225,7 @@
     "appearance": {
       "title": "Utseende",
       "showStatusBar": "Visa statusfältet",
+      "autoOpenSinglePhotoAfterZoomIn": "Visa fotot automatiskt efter inzoomning om det bara finns en fotomarkör",
       "stickyFolders": {
         "title": "Fästa mappar",
         "description": "Inställningar för att visa de överordnade mapparna medan mappträdet rullas.",

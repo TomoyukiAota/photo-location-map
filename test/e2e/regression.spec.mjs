@@ -2252,12 +2252,15 @@ test('the OS tab has the main process add and remove the Explorer context menu w
   }
   for (const kind of ['Main', 'Renderer']) expect(await events(`Unhandled Error (${kind})`)).toEqual([]);
 });
-test('appearance setting saves, affects layout, and survives a real app restart', async () => {
+test('appearance settings save and survive a real app restart', async () => {
   await dismissWelcome();
   await settings('Appearance');
   const checkbox = page.getByRole('checkbox', { name: 'Show Status Bar' });
+  const zoomPopup = page.getByRole('checkbox', { name: 'Automatically show the photo after zooming in if there is only one photo pin' });
   const before = await checkbox.isChecked();
   await checkbox.setChecked(!before);
+  await expect(zoomPopup).not.toBeChecked();
+  await zoomPopup.check();
   await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await app.close();
@@ -2265,6 +2268,8 @@ test('appearance setting saves, affects layout, and survives a real app restart'
   await expect(page.locator('app-welcome-dialog')).toHaveCount(0);
   await settings('Appearance');
   await expect(page.getByRole('checkbox', { name: 'Show Status Bar' })).toBeChecked({ checked: !before });
+  await expect(page.getByRole('checkbox', { name: 'Automatically show the photo after zooming in if there is only one photo pin' }))
+    .toBeChecked();
   await page.getByRole('checkbox', { name: 'Show Status Bar' }).setChecked(before);
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(page.locator('app-settings-dialog')).toHaveCount(0);
@@ -3046,6 +3051,23 @@ test('zooming in opens the popup of the only photo pin in the map view', async (
   }
   expect(await takePopupEvents()).toEqual([]);
 
+  const zoomPopup = page.getByRole('checkbox', { name: 'Automatically show the photo after zooming in if there is only one photo pin' });
+  const save = page.getByRole('button', { name: 'Save', exact: true });
+  await settings('Appearance');
+  await expect(zoomPopup).not.toBeChecked();
+  await zoomPopup.check();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await setView(14);
+  await zoomIn.click();
+  await expectNoPopup(15, [1, 0]);
+
+  await settings('Appearance');
+  await expect(zoomPopup).not.toBeChecked();
+  await zoomPopup.check();
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(page.locator('app-settings-dialog')).toHaveCount(0);
+
   // The same single pin can be visible after an application zoom, a zoom out, or a pan.
   await setView(16);
   await expectNoPopup(16, [1, 0]);
@@ -3124,6 +3146,15 @@ test('zooming in opens the popup of the only photo pin in the map view', async (
       await closePopup();
     });
   }
+
+  await settings('Appearance');
+  await zoomPopup.uncheck();
+  await save.click();
+  await setView(14, [center[0], 2 * clusterLongitude - center[1]]);
+  await expectNoPopup(14, [0, 1]);
+  await setView(14);
+  await zoomIn.click();
+  await expectNoPopup(15, [1, 0]);
 });
 test('a popup keeps the photos that it shows under it at every zoom, out of the clusters, which take them back once it closes: a marker with its label colored, or the photos of a cluster as that cluster', async () => {
   // Three photos taken in Osaka: west and east 3 km apart, 191 pixels at zoom level 13 and 96 at 12, within the radius

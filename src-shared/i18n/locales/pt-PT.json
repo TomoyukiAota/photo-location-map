@@ -225,6 +225,7 @@
     "appearance": {
       "title": "Aspeto",
       "showStatusBar": "Mostrar a barra de estado",
+      "autoOpenSinglePhotoAfterZoomIn": "Mostrar a fotografia automaticamente depois de ampliar o mapa se houver apenas um marcador de fotografia",
       "stickyFolders": {
         "title": "Pastas fixas",
         "description": "Definições para mostrar as pastas superiores ao deslocar a árvore de pastas.",

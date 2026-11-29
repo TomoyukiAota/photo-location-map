@@ -225,6 +225,7 @@
     "appearance": {
       "title": "Välimus",
       "showStatusBar": "Kuva olekuriba",
+      "autoOpenSinglePhotoAfterZoomIn": "Pärast kaardi suurendamist kuva foto automaatselt, kui kaardil on ainult üks fotomarker",
       "stickyFolders": {
         "title": "Kinnitatud kaustad",
         "description": "Ülemkaustade kuvamise seaded kaustapuu kerimise ajal.",

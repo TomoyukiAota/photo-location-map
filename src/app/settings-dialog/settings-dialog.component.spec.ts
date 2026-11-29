@@ -59,6 +59,7 @@ describe('SettingsDialogComponent', () => {
   /** What the Appearance tab tells the dialog, all of its settings: those in use, but for `changed`. */
   const appearance = (changed: Partial<AppearanceSettingsChangedParameter> = {}): AppearanceSettingsChangedParameter => ({
     showStatusBar: settingsInUse.showStatusBar,
+    autoOpenSinglePhotoAfterZoomIn: settingsInUse.autoOpenSinglePhotoAfterZoomIn,
     stickyFolderRowsMaximum: settingsInUse.stickyFolderRowsMaximum,
     stickyFolderRowsLeftOut: settingsInUse.stickyFolderRowsLeftOut,
     ...changed,
@@ -201,6 +202,21 @@ describe('SettingsDialogComponent', () => {
 
     expect(currentUserSettings.showStatusBar).toBe(otherShowStatusBar);
     expect(UserDataStorage.read(UserDataStoragePath.UserSettings.ShowStatusBar)).toBe(otherShowStatusBar);
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it('saves the automatic photo popup setting without a restart', async () => {
+    await createDialog();
+    settingsChanged.appearanceSettingsChanged.next(appearance({ autoOpenSinglePhotoAfterZoomIn: BooleanSetting.TrueValue }));
+    await fixture.whenStable();
+    expect(saveButton().disabled).toBe(false);
+    expect(isRestartNoticeShown()).toBe(false);
+    expect(currentUserSettings.autoOpenSinglePhotoAfterZoomIn).toBe(BooleanSetting.FalseValue);
+
+    saveButton().click();
+
+    expect(currentUserSettings.autoOpenSinglePhotoAfterZoomIn).toBe(BooleanSetting.TrueValue);
+    expect(UserDataStorage.read(UserDataStoragePath.UserSettings.AutoOpenSinglePhotoAfterZoomIn)).toBe(BooleanSetting.TrueValue);
     expect(close).toHaveBeenCalledTimes(1);
   });
 

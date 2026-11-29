@@ -225,6 +225,7 @@
     "appearance": {
       "title": "Išvaizda",
       "showStatusBar": "Rodyti būsenos juostą",
+      "autoOpenSinglePhotoAfterZoomIn": "Priartinus automatiškai rodyti nuotrauką, jei yra tik vienas nuotraukos žymeklis",
       "stickyFolders": {
         "title": "Prisegti aplankai",
         "description": "Aukštesnio lygio aplankų rodymo nustatymai slenkant aplankų medį.",

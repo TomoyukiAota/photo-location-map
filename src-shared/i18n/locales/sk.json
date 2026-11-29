@@ -225,6 +225,7 @@
     "appearance": {
       "title": "Vzhľad",
       "showStatusBar": "Zobraziť stavový riadok",
+      "autoOpenSinglePhotoAfterZoomIn": "Po priblížení automaticky zobraziť fotografiu, ak je na mape iba jedna značka fotografie",
       "stickyFolders": {
         "title": "Pripnuté priečinky",
         "description": "Nastavenia zobrazenia nadradených priečinkov pri posúvaní stromu priečinkov.",

@@ -225,6 +225,7 @@
     "appearance": {
       "title": "Vzhled",
       "showStatusBar": "Zobrazit stavový řádek",
+      "autoOpenSinglePhotoAfterZoomIn": "Po přiblížení automaticky zobrazit fotografii, pokud je na mapě pouze jedna značka fotografie",
       "stickyFolders": {
         "title": "Připnuté složky",
         "description": "Nastavení zobrazení nadřazených složek při posouvání stromu složek.",
