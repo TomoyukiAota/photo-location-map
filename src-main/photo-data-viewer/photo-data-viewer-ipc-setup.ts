@@ -1,6 +1,4 @@
-import { extname } from 'node:path';
 import { BrowserWindow, ipcMain } from 'electron';
-import { FilenameExtension } from '../../src-shared/filename-extension/filename-extension.js';
 import { IpcConstants } from '../../src-shared/ipc/ipc-constants.js';
 import { Logger } from '../../src-shared/log/logger.js';
 import { PhotoDataViewerIpcParams } from '../../src-shared/photo-data-viewer/photo-data-viewer-ipc-params.js';
@@ -22,8 +20,6 @@ ipcMain.handle(IpcConstants.PhotoDataViewer.Name, (event, ipcParams: unknown) =>
   // The viewer may read only this photo (photo-delivery.ts), one of a folder that the user opened.
   if (!isInUserChosenFolder(ipcParams.photo.path))
     throw new Error('Photo Data Viewer can only open a photo in a folder that the user opened.');
-  if (FilenameExtension.isCr3(extname(ipcParams.photo.path).toLowerCase()))
-    throw new Error('Photo Data Viewer cannot open Canon CR3 photos.');
   // A viewer that has no bounds of the user's opens on the main window's display, where the user asked for it.
   const mainWindowBounds = BrowserWindow.fromWebContents(event.sender)?.getBounds();
   // noinspection JSIgnoredPromiseFromCall

@@ -54,4 +54,19 @@ describe('Photo Data Viewer\'s preload', () => {
       { method: 'send', channel: AnalyticsBackendIpcChannelName.trackEvent, args: ['Photo Data Viewer', '[PDV] Loaded Photo', 'label', 'value'] },
     ]);
   });
+
+  it('forwards only an explicit CR3 opt-in when asking for the photo', async () => {
+    const { exposed, calls } = runPreload();
+    const legacyOptions = [{}, { acceptCr3: false }, { acceptCr3: 'true' }];
+    for (const options of legacyOptions)
+      assert.strictEqual(await exposed[0].api.readPhoto(options), 'the photo');
+    assert.strictEqual(await exposed[0].api.readPhoto({ acceptCr3: true, extra: 'only in the page' }), 'the photo');
+    assert.deepStrictEqual(calls.slice(0, 3), legacyOptions.map(() =>
+      ({ method: 'invoke', channel: IpcConstants.PhotoDataViewer.Photo, args: [] })));
+    const { method, channel, args } = calls[3];
+    assert.strictEqual(method, 'invoke');
+    assert.strictEqual(channel, IpcConstants.PhotoDataViewer.Photo);
+    assert.strictEqual(args.length, 1);
+    assert.deepStrictEqual({ ...args[0] as object }, { acceptCr3: true });
+  });
 });

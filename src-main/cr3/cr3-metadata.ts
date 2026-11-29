@@ -33,25 +33,29 @@ function withSubdirectory(bytes: Buffer, tag: number): Buffer | undefined {
   return wrapped;
 }
 
-async function readDirectory(handle: FileHandle, range: Cr3FileRange | undefined, tag?: number):
+type ParseOptions = Parameters<typeof managedExifr.parse>[1];
+
+async function readDirectory(handle: FileHandle, range: Cr3FileRange | undefined, options: ParseOptions, tag?: number):
     Promise<Record<string, unknown> | undefined> {
   if (!range)
     return undefined;
   try {
     const bytes = await readCr3Range(handle, range);
     const tiff = tag === undefined ? bytes : withSubdirectory(bytes, tag);
-    return tiff && await managedExifr.parse(tiff, exifrOptions);
+    return tiff && await managedExifr.parse(tiff, options);
   } catch {
     // A damaged directory can leave the photo's other directories, including its location, readable.
     return undefined;
   }
 }
 
-export async function readCr3Metadata(handle: FileHandle, metadata: Cr3Container['metadata']): Promise<Record<string, unknown>> {
+export async function readCr3Metadata(
+  handle: FileHandle, metadata: Cr3Container['metadata'], options: ParseOptions = exifrOptions,
+): Promise<Record<string, unknown>> {
   const [ifd0, exif, gps] = await Promise.all([
-    readDirectory(handle, metadata.ifd0),
-    readDirectory(handle, metadata.exif, 0x8769),
-    readDirectory(handle, metadata.gps, 0x8825),
+    readDirectory(handle, metadata.ifd0, options),
+    readDirectory(handle, metadata.exif, options, 0x8769),
+    readDirectory(handle, metadata.gps, options, 0x8825),
   ]);
   return { ...ifd0, ...exif, ...gps };
 }
