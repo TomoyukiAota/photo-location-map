@@ -96,7 +96,7 @@ describe('ThumbnailSettingsComponent', () => {
     }
   });
 
-  it('opens the note on the sizes with the button at the end of their heading, which closes it as a click elsewhere and Escape do', async () => {
+  it('opens the note on the sizes with the button beside their heading, which closes it as a click elsewhere and Escape do', async () => {
     currentUserSettings.thumbnailQuality = 'high';
     await create();
     const button = sizeBlock().querySelector<HTMLButtonElement>('.thumbnail-size-info-button');

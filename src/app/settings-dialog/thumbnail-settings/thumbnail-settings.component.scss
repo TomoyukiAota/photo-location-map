@@ -15,12 +15,15 @@
 .thumbnail-quality-choices {
   display: flex;
   flex-direction: column;
-  gap: 12px;
   --mat-radio-label-text-tracking: normal;
 
   .thumbnail-quality-choice {
     --mat-radio-label-text-color: currentColor;
   }
+}
+
+.thumbnail-size + .thumbnail-quality-choice {
+  margin-block-start: 12px;
 }
 
 // The name of a choice, with what it does on the lines under it: the text takes as many lines as it needs.
@@ -40,15 +43,14 @@
 
 // The sizes, under the text of High quality, in the type of the choices' texts, which Angular Material's radio buttons
 // have: as far from the start as that text, past the radio button's circle (40 pixels) and the label's padding (4).
-// The heading over a row for each place, in a column as wide as the rows, or as the room where there is less. The rows
-// are a little apart, so that the name of a row on two lines is nearer its own slider than the sizes above it.
+// The heading and the two rows share the space available to the sliders.
 .thumbnail-size {
   --thumbnail-size-track-inset: 3px;
   --thumbnail-size-label-room: 25px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   max-inline-size: 700px;
-  row-gap: 8px;
+  margin-block-start: -2px;
   margin-inline-start: 44px;
   font-family: var(--mat-radio-label-text-font);
   font-size: var(--mat-radio-label-text-size);
@@ -56,13 +58,20 @@
   letter-spacing: var(--mat-radio-label-text-tracking);
 }
 
-// The heading, with the button of the note at its end, over the end of the last size under the sliders.
+// The button sits beside the label. The visible slider track is centered within its 48px control, so bring its row
+// slightly closer to the heading to keep their visible gap small.
 .thumbnail-size-heading {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  column-gap: 12px;
+  column-gap: 2px;
   min-inline-size: 0;
+  margin-block-end: -5px;
+}
+
+.thumbnail-size-info-button {
+  --mat-icon-button-state-layer-size: 36px;
+  flex: none;
+  padding: 6px;
 }
 
 // A place: its name, and its slider beside it, or under it where they do not fit side by side.
@@ -72,6 +81,10 @@
   align-items: flex-start;
   column-gap: 12px;
   min-inline-size: 0;
+}
+
+.thumbnail-size-row + .thumbnail-size-row {
+  margin-block-start: 8px;
 }
 
 // TL;DR: The name of a place, in a cell as wide as the longest name, so that the sliders start together.

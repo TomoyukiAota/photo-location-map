@@ -971,7 +971,9 @@ test('welcome, about and every available settings tab keep their appearance', as
   // stays in view, at the tab's top and once the cache's Delete button is scrolled to.
   const settingsContent = page.locator('app-settings-dialog .settings-content');
   await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toBeInViewport();
-  await shot('settings-thumbnails', [page.locator('.location-value')]);
+  // The path is below the tab's viewport at the top. Mask it only once the tab has scrolled it into view, since a
+  // screenshot mask would otherwise cover part of the dialog footer even though the path itself is clipped.
+  await shot('settings-thumbnails');
   await page.getByRole('button', { name: 'Delete Thumbnail Cache', exact: true }).scrollIntoViewIfNeeded();
   await expect(page.getByRole('button', { name: 'Delete Thumbnail Cache', exact: true })).toBeInViewport();
   await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toBeInViewport();
@@ -5625,12 +5627,23 @@ test('the Thumbnails tab chooses the sizes of the thumbnails in the sidebar and 
   const sliderStarts = await Promise.all([sidebarSlider, mapSlider].map(slider =>
     slider.evaluate(input => Math.round(input.closest('mat-slider').getBoundingClientRect().left))));
   expect(sliderStarts[1]).toBe(sliderStarts[0]);
-  // What the sizes do and cost, in a note that the button at the end of their heading opens, and a click elsewhere or
-  // Escape closes.
+  // On a narrow window, the note opens from the info icon beside the heading. Escape and a click elsewhere close it.
+  await resizeSettingsWindow(600, 600);
   const aboutSize = tab.getByRole('button', { name: 'About the thumbnail size', exact: true });
   const sizeNote = page.locator('.thumbnail-size-note');
+  const iconGap = await tab.locator('.thumbnail-size-heading').evaluate(heading => {
+    const text = document.createRange();
+    text.selectNodeContents(heading.querySelector('.thumbnail-size-label'));
+    const label = text.getBoundingClientRect();
+    const icon = heading.querySelector('mat-icon').getBoundingClientRect();
+    return { horizontal: icon.left - label.right, vertical: Math.abs((icon.top + icon.bottom - label.top - label.bottom) / 2) };
+  });
+  expect(iconGap.horizontal).toBeGreaterThanOrEqual(0);
+  expect(iconGap.horizontal).toBeLessThanOrEqual(24);
+  expect(iconGap.vertical).toBeLessThanOrEqual(8);
   await expect(sizeNote).toHaveCount(0);
   await aboutSize.click();
+  await expect(sizeNote).toBeInViewport({ ratio: 1 });
   await expect(sizeNote).toHaveText('The sidebar and the map show the thumbnails at their own sizes, and the app makes one thumbnail of each photo, at '
     + 'the larger of the two. A larger size shows the thumbnails larger, but they take longer to make and more space in the thumbnail cache.');
   await expect(aboutSize).toHaveAttribute('aria-expanded', 'true');
@@ -5641,6 +5654,7 @@ test('the Thumbnails tab chooses the sizes of the thumbnails in the sidebar and 
   await expect(sizeNote).toBeVisible();
   await tab.locator('.setting-title').first().click();
   await expect(sizeNote).toHaveCount(0);
+  await resizeSettingsWindow(...contentSize);
 
   // 800 pixels in the sidebar, and the map's 400: the tree's box of 400 and the popup's of 200, the map's own, with the
   // thumbnail made again at once, at 800, which both show.
