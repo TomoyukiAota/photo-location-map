@@ -289,7 +289,10 @@ describe('PhotoInfoViewerComponent', () => {
 
         // The photo itself would be its whole file, which the page would keep for the rest of the session, as it did
         // for every photo without an EXIF thumbnail (JpegPngThumbnailService).
-        await failToDecode();
+        const image = thumbnail();
+        image.dispatchEvent(new Event('error'));
+        image.dispatchEvent(new Event('error'));
+        await fixture.whenStable();
         expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.generatingThumbnail);
         expect(warn).toHaveBeenCalledOnce();
         expect(String(warn.mock.calls[0][0])).toBe('[Photo Info Viewer] The thumbnail in the EXIF data of '

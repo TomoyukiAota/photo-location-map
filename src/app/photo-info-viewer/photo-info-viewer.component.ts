@@ -381,7 +381,7 @@ export class PhotoInfoViewerComponent {
       return;
     }
     const exifThumbnail = photo.exif?.thumbnail;
-    if (!exifThumbnail || url !== exifThumbnail.objectUrl)
+    if (!exifThumbnail || url !== exifThumbnail.objectUrl || this.undecodableThumbnailService.isUndecodable(exifThumbnail))
       return;
     logger.warn(logged`The thumbnail in the EXIF data of ${photo.path} could not be decoded. The photo is shown as one without it.`);
     this.undecodableThumbnailService.add(exifThumbnail);
