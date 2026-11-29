@@ -19,7 +19,7 @@
            [src]="shownThumbnail.src"
            [attr.alt]="shownThumbnail.alt"
            [style.transform]="thumbnailTransform()"
-           (error)="onThumbnailError()"
+           (error)="onThumbnailError(shownThumbnail.src)"
            (click)="onThumbnailClick()">
       <button class="photo-info-viewer-rotate-button-in-thumbnail-container"
               type="button"
@@ -68,7 +68,7 @@
            [src]="shownThumbnail.src"
            [attr.alt]="shownThumbnail.alt"
            [style.transform]="thumbnailTransform()"
-           (error)="onThumbnailError()"
+           (error)="onThumbnailError(shownThumbnail.src)"
            (click)="onThumbnailClick()">
     </div>
     @if (place() === 'leaflet-map-popup') {

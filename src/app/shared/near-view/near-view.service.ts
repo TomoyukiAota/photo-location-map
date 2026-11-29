@@ -30,6 +30,7 @@ function distanceFromMiddle({ boundingClientRect: element, rootBounds: window }:
 export class NearViewService {
   /** What to do when each element that is watched comes near. */
   private readonly whenNear = new Map<Element, (distanceFromMiddle: number) => void>();
+  private readonly onVisibility = new Map<Element, (isNear: boolean) => void>();
   private observer: IntersectionObserver | undefined;
 
   /**
@@ -38,27 +39,46 @@ export class NearViewService {
    * pixels. Returns a function that stops watching the element, for an element that is removed before it came near.
    */
   public watch(element: Element, whenNear: (distanceFromMiddle: number) => void): () => void {
+    this.whenNear.set(element, whenNear);
+    this.observe(element);
+    return () => {
+      if (this.whenNear.delete(element))
+        this.unobserveIfUnused(element);
+    };
+  }
+
+  /** Tells when an element enters or leaves the same margin, including when a popup's content is detached. */
+  public watchVisibility(element: Element, onVisibility: (isNear: boolean) => void): () => void {
+    this.onVisibility.set(element, onVisibility);
+    this.observe(element);
+    return () => {
+      if (this.onVisibility.delete(element))
+        this.unobserveIfUnused(element);
+    };
+  }
+
+  private observe(element: Element): void {
     this.observer ??= new IntersectionObserver(entries => this.handle(entries), {
       rootMargin: `${nearViewMarginPx}px`,
       scrollMargin: `${nearViewMarginPx}px`,
     });
-    this.whenNear.set(element, whenNear);
     this.observer.observe(element);
-    return () => this.stopWatching(element);
   }
 
   private handle(entries: IntersectionObserverEntry[]): void {
     for (const entry of entries) {
       const whenNear = this.whenNear.get(entry.target);
-      if (!entry.isIntersecting || !whenNear)
-        continue;
-      this.stopWatching(entry.target);
-      whenNear(distanceFromMiddle(entry));
+      if (entry.isIntersecting && whenNear) {
+        this.whenNear.delete(entry.target);
+        this.unobserveIfUnused(entry.target);
+        whenNear(distanceFromMiddle(entry));
+      }
+      this.onVisibility.get(entry.target)?.(entry.isIntersecting);
     }
   }
 
-  private stopWatching(element: Element): void {
-    if (this.whenNear.delete(element))
+  private unobserveIfUnused(element: Element): void {
+    if (!this.whenNear.has(element) && !this.onVisibility.has(element))
       this.observer?.unobserve(element);
   }
 }

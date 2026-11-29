@@ -122,6 +122,11 @@ export namespace IpcConstants {
     export const Save = 'ipc-constants-jpeg-png-thumbnail-save';
   }
 
+  export namespace Cr3 {
+    /** A JPEG embedded in a Canon CR3 photo, for the main window's thumbnails. */
+    export const Preview = 'ipc-constants-cr3-preview';
+  }
+
   /** The cache of thumbnails (src-main/thumbnail-generation/). */
   export namespace ThumbnailCache {
     /** Whether each file's thumbnail was attempted and is in the cache, and where it is. */

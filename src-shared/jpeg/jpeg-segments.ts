@@ -3,6 +3,11 @@ export function isFrameHeader(marker: number): boolean {
   return marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
 }
 
+/** The 8-bit baseline, extended and progressive JPEG frames that Chromium decodes. */
+export function isBrowserDecodableFrame(marker: number, precision: number): boolean {
+  return marker >= 0xc0 && marker <= 0xc2 && precision === 8;
+}
+
 /** Whether a marker of a JPEG stands alone, without a segment: TEM, RST0 to RST7, SOI and EOI. */
 export function standsAlone(marker: number): boolean {
   return marker === 0x01 || (marker >= 0xd0 && marker <= 0xd9);
@@ -26,7 +31,9 @@ export type ReadBytes = (offset: number, length: number) => Promise<Uint8Array |
  * Details: Of each segment before the frame header, only its marker and its length are read, 4 bytes, and of the
  * frame header its size: the contents are skipped, the EXIF segment's, which is the largest, among them.
  */
-export async function jpegFrameSize(read: ReadBytes): Promise<FrameSize | null> {
+export async function jpegFrameSize(
+  read: ReadBytes, acceptsFrame?: (marker: number, precision: number) => boolean,
+): Promise<FrameSize | null> {
   const start = await read(0, 2);
   if (!start || start[0] !== 0xff || start[1] !== 0xd8)
     return null;
@@ -51,7 +58,7 @@ export async function jpegFrameSize(read: ReadBytes): Promise<FrameSize | null> 
     if (isFrameHeader(code)) {
       // The sample precision, then the height and the width.
       const frame = length >= 7 ? await read(offset + 4, 5) : undefined;
-      if (!frame)
+      if (!frame || (acceptsFrame && !acceptsFrame(code, frame[0])))
         return null;
       const height = (frame[1] << 8) | frame[2];
       const width = (frame[3] << 8) | frame[4];
