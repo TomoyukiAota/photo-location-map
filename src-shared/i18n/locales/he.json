@@ -225,6 +225,7 @@
     "appearance": {
       "title": "מראה",
       "showStatusBar": "הצגת שורת המצב",
+      "autoOpenSinglePhotoAfterZoomIn": "הצגת התמונה אוטומטית לאחר התקרבות במפה אם יש רק סמן תמונה אחד",
       "stickyFolders": {
         "title": "תיקיות מוצמדות",
         "description": "הגדרות להצגת תיקיות האב בזמן גלילת עץ התיקיות.",

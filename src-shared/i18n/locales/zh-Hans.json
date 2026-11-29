@@ -225,6 +225,7 @@
     "appearance": {
       "title": "外观",
       "showStatusBar": "显示状态栏",
+      "autoOpenSinglePhotoAfterZoomIn": "放大地图后，如果只有一个照片标记，则自动显示该照片",
       "stickyFolders": {
         "title": "置顶文件夹",
         "description": "滚动文件夹树时显示上级文件夹的设置。",

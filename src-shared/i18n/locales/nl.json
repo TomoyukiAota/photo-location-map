@@ -225,6 +225,7 @@
     "appearance": {
       "title": "Weergave",
       "showStatusBar": "Toon statusbalk",
+      "autoOpenSinglePhotoAfterZoomIn": "De foto automatisch tonen na inzoomen als er maar één fotomarkering is",
       "stickyFolders": {
         "title": "Vastgezette mappen",
         "description": "Instellingen voor het tonen van de bovenliggende mappen tijdens het scrollen door de mappenstructuur.",

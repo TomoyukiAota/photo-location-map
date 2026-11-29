@@ -11,6 +11,8 @@ import { getLanguage } from '../../../../src-shared/i18n/languages';
 import { logged } from '../../../../src-shared/log/logged-line';
 import { UserDataStorage } from '../../../../src-shared/user-data-storage/user-data-storage';
 import { UserDataStoragePath } from '../../../../src-shared/user-data-storage/user-data-stroage-path';
+import { BooleanSetting } from '../../../../src-shared/user-settings/boolean-setting';
+import { currentUserSettings } from '../../../../src-shared/user-settings/user-settings';
 import { DirectoryTreeViewSelectionService } from '../../directory-tree-view/directory-tree-view-selection.service';
 import { Photo } from '../../shared/model/photo.model';
 import { PhotoRevealService } from '../../shared/service/photo-reveal.service';
@@ -419,7 +421,7 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
     L.control.zoom({position: 'bottomright', zoomInTitle: t('map.zoomIn'), zoomOutTitle: t('map.zoomOut')}).addTo(this.map);
   }
 
-  /** Opens the only pin on screen after the user zooms in, using the same popup as a click. */
+  /** When enabled, opens the only pin on screen after a user zoom, using the same popup as a click. */
   private configurePopupAfterZoomIn(): void {
     const map = this.map;
     let view = 0;
@@ -429,7 +431,8 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
       const zoomedView = view;
       const group = this.markerClusterGroup;
       this.whenStill(map, group, () => {
-        if (view !== zoomedView || this.popupOpen || !group || !this.showsPinnedPhotos())
+        if (currentUserSettings.autoOpenSinglePhotoAfterZoomIn !== BooleanSetting.TrueValue
+          || view !== zoomedView || this.popupOpen || !group || !this.showsPinnedPhotos())
           return;
         const marker = this.onlyPhotoMarkerOnScreen(map);
         if (marker && !this.dismissedPhotoMarkers.has(marker))

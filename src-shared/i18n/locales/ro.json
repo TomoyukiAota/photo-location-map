@@ -225,6 +225,7 @@
     "appearance": {
       "title": "Aspect",
       "showStatusBar": "Afișează bara de stare",
+      "autoOpenSinglePhotoAfterZoomIn": "Afișează automat fotografia după mărirea hărții dacă există un singur marcator de fotografie",
       "stickyFolders": {
         "title": "Dosare fixate",
         "description": "Setări pentru afișarea dosarelor părinte în timpul derulării arborelui de dosare.",

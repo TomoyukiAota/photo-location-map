@@ -1,8 +1,12 @@
 <div class="setting-title">{{ 'settings.appearance.title' | t }}</div>
-<div class="setting-container">
+<div class="setting-container appearance-checkboxes">
   <mat-checkbox [(ngModel)]="shouldShowStatusBar"
                 (change)="handleShowStatusBarCheckboxChanged()">
-    <label class="show-status-bar-label">{{ 'settings.appearance.showStatusBar' | t }}</label>
+    <label class="appearance-checkbox-label">{{ 'settings.appearance.showStatusBar' | t }}</label>
+  </mat-checkbox>
+  <mat-checkbox [(ngModel)]="autoOpenSinglePhotoAfterZoomIn"
+                (change)="notifySettingsChanged()">
+    <span class="appearance-checkbox-label">{{ 'settings.appearance.autoOpenSinglePhotoAfterZoomIn' | t }}</span>
   </mat-checkbox>
 </div>
 <!-- The rows of the folders that the folder tree keeps at its top while it is scrolled (DirTreeViewStickyRowsComponent). -->

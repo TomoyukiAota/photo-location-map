@@ -225,6 +225,7 @@
     "appearance": {
       "title": "모양",
       "showStatusBar": "상태 표시줄 표시",
+      "autoOpenSinglePhotoAfterZoomIn": "확대한 후 사진 마커가 하나만 있으면 사진 자동 표시",
       "stickyFolders": {
         "title": "고정 폴더",
         "description": "폴더 트리를 스크롤할 때 상위 폴더를 표시하는 기능의 설정입니다.",

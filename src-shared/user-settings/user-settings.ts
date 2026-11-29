@@ -20,6 +20,7 @@ import ClockSystemFormatType = DateTimeFormat.ForUser.ClockSystemFormatType;
 
 interface UserSettings {
   showStatusBar: BooleanSettingType;
+  autoOpenSinglePhotoAfterZoomIn: BooleanSettingType;
   dateFormat: DateFormatType;
   clockSystemFormat: ClockSystemFormatType;
   /** `auto`, the operating system's language, or a language; the language in use is in src-shared/i18n/i18n.ts. */
@@ -38,6 +39,7 @@ interface UserSettings {
 
 export class CurrentUserSettings implements UserSettings {
   constructor(public showStatusBar: BooleanSettingType,
+              public autoOpenSinglePhotoAfterZoomIn: BooleanSettingType,
               public dateFormat: DateFormatType,
               public clockSystemFormat: ClockSystemFormatType,
               public language: LanguageSetting,
@@ -50,6 +52,7 @@ export class CurrentUserSettings implements UserSettings {
 
 export class UserSettingsToBeSaved implements UserSettings {
   public showStatusBar: BooleanSettingType;
+  public autoOpenSinglePhotoAfterZoomIn: BooleanSettingType;
   public dateFormat: DateFormatType;
   public clockSystemFormat: ClockSystemFormatType;
   public language: LanguageSetting;
@@ -60,18 +63,10 @@ export class UserSettingsToBeSaved implements UserSettings {
   public stickyFolderRowsLeftOut: StickyFolderRowsLeftOut;
 }
 
-const loadShowStatusBar: (() => BooleanSettingType) = () => {
-  const loadedShowStatusBar: string = UserDataStorage.readOrDefault(
-    UserDataStoragePath.UserSettings.ShowStatusBar,
-    BooleanSetting.TrueValue
-  );
-
-  const showStatusBar = BooleanSetting.isSettingValueValid(loadedShowStatusBar)
-    ? loadedShowStatusBar as BooleanSettingType
-    : BooleanSetting.TrueValue;
-
-  return showStatusBar;
-};
+function loadBooleanSetting(path: ReadonlyArray<string>, defaultValue: BooleanSettingType): BooleanSettingType {
+  const loaded: string = UserDataStorage.readOrDefault(path, defaultValue);
+  return BooleanSetting.isSettingValueValid(loaded) ? loaded as BooleanSettingType : defaultValue;
+}
 
 const loadDateFormat: (() => DateFormatType) = () => {
   const loadedDateFormat: string = UserDataStorage.readOrDefault(
@@ -130,7 +125,9 @@ const loadStickyFolderRowsLeftOut: (() => StickyFolderRowsLeftOut) = () => {
 };
 
 const loadUserSettings: (() => CurrentUserSettings) = () => {
-  const showStatusBar = loadShowStatusBar();
+  const showStatusBar = loadBooleanSetting(UserDataStoragePath.UserSettings.ShowStatusBar, BooleanSetting.TrueValue);
+  const autoOpenSinglePhotoAfterZoomIn = loadBooleanSetting(
+    UserDataStoragePath.UserSettings.AutoOpenSinglePhotoAfterZoomIn, BooleanSetting.FalseValue);
   const dateFormat = loadDateFormat();
   const clockSystemFormat = loadClockSystemFormat();
   const language = loadLanguage();
@@ -139,8 +136,9 @@ const loadUserSettings: (() => CurrentUserSettings) = () => {
   const mapThumbnailSize = loadThumbnailSize(UserDataStoragePath.UserSettings.MapThumbnailSize);
   const stickyFolderRowsMaximum = loadStickyFolderRowsMaximum();
   const stickyFolderRowsLeftOut = loadStickyFolderRowsLeftOut();
-  const userSettings = new CurrentUserSettings(showStatusBar, dateFormat, clockSystemFormat, language, thumbnailQuality,
-    sidebarThumbnailSize, mapThumbnailSize, stickyFolderRowsMaximum, stickyFolderRowsLeftOut);
+  const userSettings = new CurrentUserSettings(showStatusBar, autoOpenSinglePhotoAfterZoomIn, dateFormat,
+    clockSystemFormat, language, thumbnailQuality, sidebarThumbnailSize, mapThumbnailSize, stickyFolderRowsMaximum,
+    stickyFolderRowsLeftOut);
   Logger.info(`Loaded user settings ${JSON.stringify(userSettings)}`);
   return userSettings;
 };
@@ -173,6 +171,7 @@ export const saveUserSetting: ((settings: UserSettingsToBeSaved) => Promise<void
   updateCurrentUserSettings(settings);
   await Promise.all([
     UserDataStorage.write(UserDataStoragePath.UserSettings.ShowStatusBar, settings.showStatusBar),
+    UserDataStorage.write(UserDataStoragePath.UserSettings.AutoOpenSinglePhotoAfterZoomIn, settings.autoOpenSinglePhotoAfterZoomIn),
     UserDataStorage.write(UserDataStoragePath.UserSettings.DateFormat, settings.dateFormat),
     UserDataStorage.write(UserDataStoragePath.UserSettings.ClockSystemFormat, settings.clockSystemFormat),
     UserDataStorage.write(UserDataStoragePath.UserSettings.Language, settings.language),

@@ -225,6 +225,7 @@
     "appearance": {
       "title": "Darstellung",
       "showStatusBar": "Statusleiste anzeigen",
+      "autoOpenSinglePhotoAfterZoomIn": "Foto nach dem Vergrößern der Karte automatisch anzeigen, wenn es nur eine Fotomarkierung gibt",
       "stickyFolders": {
         "title": "Fixierte Ordner",
         "description": "Einstellungen für die Anzeige der übergeordneten Ordner beim Scrollen der Ordnerstruktur.",

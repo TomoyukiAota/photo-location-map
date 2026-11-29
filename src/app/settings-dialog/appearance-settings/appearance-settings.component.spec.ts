@@ -18,6 +18,21 @@ describe('AppearanceSettingsComponent', () => {
     await fixture.whenStable();
   });
 
+  it('shows the automatic photo popup checkbox below Show Status Bar, unchecked by default', async () => {
+    const checkboxes = [...element.querySelectorAll('mat-checkbox')];
+    expect(checkboxes.map(checkbox => checkbox.textContent.trim())).toEqual([
+      'Show Status Bar',
+      'Automatically show the photo after zooming in if there is only one photo pin',
+    ]);
+    const zoomCheckbox = checkboxes[1].querySelector('input');
+    expect(zoomCheckbox.checked).toBe(false);
+
+    zoomCheckbox.click();
+    await fixture.whenStable();
+    expect(changes.at(-1)?.autoOpenSinglePhotoAfterZoomIn).toBe('true');
+    expect(currentUserSettings.autoOpenSinglePhotoAfterZoomIn).toBe('false');
+  });
+
   it('shows the rows kept at the top of the folder tree as they are set, with their texts', () => {
     expect(element.querySelector('.sticky-folders-title').textContent).toBe('Sticky Folders');
     expect(element.querySelector('.sticky-folders-description').textContent)
@@ -48,6 +63,7 @@ describe('AppearanceSettingsComponent', () => {
     await fixture.whenStable();
     expect(changes.at(-1)).toEqual({
       showStatusBar: currentUserSettings.showStatusBar,
+      autoOpenSinglePhotoAfterZoomIn: currentUserSettings.autoOpenSinglePhotoAfterZoomIn,
       stickyFolderRowsMaximum: currentUserSettings.stickyFolderRowsMaximum,
       stickyFolderRowsLeftOut: 'nearPhotos',
     });

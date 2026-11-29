@@ -225,6 +225,7 @@
     "appearance": {
       "title": "Apariencia",
       "showStatusBar": "Mostrar la barra de estado",
+      "autoOpenSinglePhotoAfterZoomIn": "Mostrar automáticamente la foto después de acercar el mapa si solo hay un marcador de foto",
       "stickyFolders": {
         "title": "Carpetas fijas",
         "description": "Ajustes para mostrar las carpetas superiores al desplazar el árbol de carpetas.",

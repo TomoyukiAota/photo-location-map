@@ -1,3 +1,4 @@
+@use "../../../styles/balanced-lines" as *;
 @use "../settings-styles" as *;
 
 .setting-title {
@@ -8,17 +9,24 @@
   padding: $setting-container-padding;
 }
 
-.show-status-bar-label {
+.appearance-checkboxes {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.appearance-checkbox-label {
   margin-inline-start: 8px;
   pointer-events: none;
 }
 
-// TL;DR: A part of the tab below Show Status Bar, with a title of its own, smaller than the tab's, and little room
-// between its lines.
-// Details: The Settings dialog is 600 pixels high, which the tab holds in every language: with more room, its
-// description took the dialog's height in Japanese and Hindi, whose lines are higher, and the dialog scrolled by 16
-// pixels. A tab that is higher now scrolls between the dialog's header and footer (settings-dialog.component.scss),
-// as the Thumbnails tab does, but this one need not.
+span.appearance-checkbox-label {
+  @include balanced-lines;
+  display: block;
+}
+
+// The folder-tree options below the checkboxes have their own heading and keep related controls close together.
+// In a shorter window or when the labels wrap, the tab scrolls between the header and footer.
 .sticky-folders-title {
   margin-top: 20px;
   font-size: 16px;

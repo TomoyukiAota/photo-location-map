@@ -225,6 +225,7 @@
     "appearance": {
       "title": "Itxura",
       "showStatusBar": "Erakutsi egoera-barra",
+      "autoOpenSinglePhotoAfterZoomIn": "Erakutsi argazkia automatikoki mapa handitu ondoren, argazki-markatzaile bakarra badago",
       "stickyFolders": {
         "title": "Karpeta finkoak",
         "description": "Karpeten zuhaitza korritzean karpeta gurasoak erakusteko ezarpenak.",

@@ -225,6 +225,7 @@
     "appearance": {
       "title": "Megjelenés",
       "showStatusBar": "Állapotsor megjelenítése",
+      "autoOpenSinglePhotoAfterZoomIn": "A fénykép automatikus megjelenítése nagyítás után, ha csak egy fényképjelölő van",
       "stickyFolders": {
         "title": "Rögzített mappák",
         "description": "A szülőmappák megjelenítésének beállításai a mappafa görgetése közben.",

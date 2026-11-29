@@ -225,6 +225,7 @@
     "appearance": {
       "title": "Aparencia",
       "showStatusBar": "Mostrar a barra de estado",
+      "autoOpenSinglePhotoAfterZoomIn": "Mostrar a foto automaticamente despois de ampliar o mapa se só hai un marcador de foto",
       "stickyFolders": {
         "title": "Cartafoles fixados",
         "description": "Configuración para mostrar os cartafoles superiores mentres se despraza a árbore de cartafoles.",

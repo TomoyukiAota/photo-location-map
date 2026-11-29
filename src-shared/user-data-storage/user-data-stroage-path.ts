@@ -45,6 +45,7 @@ export namespace UserDataStoragePath {
 
   export namespace UserSettings {
     export const ShowStatusBar: ReadonlyArray<string> = ['UserSettings', 'ShowStatusBar'];
+    export const AutoOpenSinglePhotoAfterZoomIn: ReadonlyArray<string> = ['UserSettings', 'AutoOpenSinglePhotoAfterZoomIn'];
     export const DateFormat: ReadonlyArray<string> = ['UserSettings', 'DateFormat'];
     export const ClockSystemFormat: ReadonlyArray<string> = ['UserSettings', 'ClockSystemFormat'];
     export const Language: ReadonlyArray<string> = ['UserSettings', 'Language'];

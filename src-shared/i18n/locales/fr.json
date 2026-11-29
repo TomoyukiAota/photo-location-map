@@ -225,6 +225,7 @@
     "appearance": {
       "title": "Apparence",
       "showStatusBar": "Afficher la barre d’état",
+      "autoOpenSinglePhotoAfterZoomIn": "Afficher automatiquement la photo après un zoom avant s’il n’y a qu’un seul repère de photo",
       "stickyFolders": {
         "title": "Dossiers fixés",
         "description": "Paramètres d’affichage des dossiers parents pendant le défilement de l’arborescence des dossiers.",

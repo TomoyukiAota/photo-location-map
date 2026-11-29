@@ -225,6 +225,7 @@
     "appearance": {
       "title": "Izskats",
       "showStatusBar": "Rādīt statusa joslu",
+      "autoOpenSinglePhotoAfterZoomIn": "Pēc tuvināšanas automātiski rādīt fotoattēlu, ja ir tikai viens fotoattēla marķieris",
       "stickyFolders": {
         "title": "Piespraustās mapes",
         "description": "Iestatījumi vecākmapju rādīšanai, ritinot mapju koku.",

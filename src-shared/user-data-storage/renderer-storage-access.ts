@@ -15,6 +15,7 @@ export const rendererWritableStoragePaths: ReadonlyArray<ReadonlyArray<string>> 
   UserDataStoragePath.History.ClickedOkOnWelcomeDialog,
   UserDataStoragePath.History.ClickedOkOnLanguageDialog,
   UserDataStoragePath.UserSettings.ShowStatusBar,
+  UserDataStoragePath.UserSettings.AutoOpenSinglePhotoAfterZoomIn,
   UserDataStoragePath.UserSettings.DateFormat,
   UserDataStoragePath.UserSettings.ClockSystemFormat,
   UserDataStoragePath.UserSettings.Language,

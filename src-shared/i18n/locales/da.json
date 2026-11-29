@@ -225,6 +225,7 @@
     "appearance": {
       "title": "Udseende",
       "showStatusBar": "Vis statuslinje",
+      "autoOpenSinglePhotoAfterZoomIn": "Vis automatisk billedet efter indzoomning, hvis der kun er én fotomarkør",
       "stickyFolders": {
         "title": "Fastgjorte mapper",
         "description": "Indstillinger for visning af de overordnede mapper, mens mappetræet rulles.",
