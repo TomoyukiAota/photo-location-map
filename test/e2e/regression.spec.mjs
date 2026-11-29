@@ -3534,6 +3534,12 @@ test('Group Photo Markers can be turned off, keeps coincident photos accessible,
   const firstMarker = markers().and(page.getByRole('button', { name: 'Kobe 1.JPG', exact: true }));
   await firstMarker.press('Enter');
   await expect(picker.getByRole('button', { name: /^Kobe 1\.JPG/ })).toBeFocused();
+  const tiles = picker.locator('app-photo-info-viewer[data-place="leaflet-map-tile"]');
+  await expect(tiles).toHaveCount(2);
+  await expect(tiles.locator('.photo-info-viewer-thumbnail:not(.photo-info-viewer-thumbnail-placeholder)')).toHaveCount(2);
+  await expect(tiles.locator('.photo-info-viewer-date-time-taken div:last-child')).toHaveText(['20:11:22', '20:11:22']);
+  await expect(picker).not.toContainText('Kobe 1.JPG');
+  await expect(picker).not.toContainText('Kobe 2.JPG');
   await page.keyboard.press('Escape');
   await expect(picker).toHaveCount(0);
   await expect(firstMarker).toBeFocused();
