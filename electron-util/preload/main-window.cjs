@@ -19,6 +19,7 @@ const channels = {
   folderDialogShow: 'ipc-constants-show-folder-dialog',
   folderDialogIsDirectory: 'ipc-constants-folder-dialog-is-directory',
   exifRead: 'ipc-constants-read-exif',
+  cr3Preview: 'ipc-constants-cr3-preview',
   directoryTreeCreate: 'ipc-constants-create-directory-tree',
   thumbnailsGenerate: 'ipc-constants-thumbnail-generation-in-main-process',
   thumbnailsState: 'ipc-constants-thumbnail-state',
@@ -127,6 +128,7 @@ const plm = {
     isDirectory: directoryPath => ipcRenderer.invoke(channels.folderDialogIsDirectory, directoryPath),
   },
   exif: { read: filePath => ipcRenderer.invoke(channels.exifRead, filePath) },
+  cr3: { preview: (filePath, preferLarge) => ipcRenderer.invoke(channels.cr3Preview, filePath, preferLarge) },
   faceRegions: { have: filePaths => ipcRenderer.invoke(channels.faceRegionsHave, filePaths) },
   directoryTree: { create: directoryPath => ipcRenderer.invoke(channels.directoryTreeCreate, directoryPath) },
   thumbnails: {

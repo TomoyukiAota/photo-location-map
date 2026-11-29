@@ -8,7 +8,7 @@ import { Exif } from '../../model/exif.model.js';
 import { GpsInfo } from '../../model/gps-info.model.js';
 import { LatLng } from '../../model/lat-lng.model.js';
 import { Thumbnail } from '../../model/thumbnail.model.js';
-import { isCutShort } from '../../cut-short-jpeg.js';
+import { isCutShort } from '../../../../../src-shared/jpeg/cut-short-jpeg.js';
 import { rotateImage, getRotatedSize } from '../../image-rotation.js';
 import { orientedJpeg } from '../../oriented-jpeg.js';
 import { ThumbnailObjectUrlStorage } from '../../thumbnail-object-url-storage.js';

@@ -5,7 +5,7 @@
 /**
  * `sourceJpeg` with the length of the thumbnail of its EXIF data (JPEGInterchangeFormatLength, 0x0202, in the second
  * IFD) set to `fraction` of what it was, so that a reader gives the start of the thumbnail only, without its end
- * (src/app/shared/cut-short-jpeg.ts). Throws for a JPEG without such a thumbnail.
+ * (src-shared/jpeg/cut-short-jpeg.ts). Throws for a JPEG without such a thumbnail.
  */
 export function jpegWithCutShortExifThumbnail(sourceJpeg, fraction = 0.6) {
   for (let offset = 2; offset + 4 <= sourceJpeg.length && sourceJpeg[offset] === 0xff;) {

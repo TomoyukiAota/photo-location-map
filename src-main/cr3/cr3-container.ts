@@ -1,0 +1,217 @@
+import type { FileHandle } from 'node:fs/promises';
+
+const boxHeaderBytes = 8;
+const uuidBytes = 16;
+const jpegBoxHeaderBytes = 16;
+const maxBoxes = 128;
+const maxMetadataBytes = 1024 * 1024;
+const maxPreviewBytes = 16 * 1024 * 1024;
+
+// The UUID in moov contains Canon's TIFF directories and small JPEG. The other UUID wraps the larger preview.
+const canonMetadataUuid = '85c0b687820f11e08111f4ce462b6a48';
+const canonPreviewUuid = 'eaf42b5e1c984b88b9fbb7dc406e4d16';
+
+export interface Cr3FileRange {
+  readonly offset: number;
+  readonly length: number;
+}
+
+export interface Cr3Preview extends Cr3FileRange {
+  readonly kind: 'thumbnail' | 'preview';
+  readonly width: number;
+  readonly height: number;
+}
+
+interface Cr3MetadataRanges {
+  ifd0?: Cr3FileRange;
+  exif?: Cr3FileRange;
+  gps?: Cr3FileRange;
+}
+
+export interface Cr3Container {
+  readonly metadata: Readonly<Cr3MetadataRanges>;
+  readonly previews: readonly Cr3Preview[];
+}
+
+interface Box {
+  readonly type: string;
+  readonly content: number;
+  readonly end: number;
+}
+
+async function readBytes(handle: FileHandle, offset: number, length: number): Promise<Buffer> {
+  const buffer = Buffer.alloc(length);
+  let read = 0;
+  while (read < length) {
+    const { bytesRead } = await handle.read(buffer, read, length - read, offset + read);
+    if (bytesRead === 0)
+      throw new Error('The CR3 file ends before its declared contents.');
+    read += bytesRead;
+  }
+  return buffer;
+}
+
+/** Reads a checked CR3 metadata or preview range. The caller owns the file handle. */
+export async function readCr3Range(handle: FileHandle, range: Cr3FileRange): Promise<Buffer> {
+  const { offset, length } = range;
+  if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(length) || length <= 0
+    || length > maxPreviewBytes || !Number.isSafeInteger(offset + length))
+    throw new Error('The CR3 file range is out of bounds.');
+  return readBytes(handle, offset, length);
+}
+
+async function boxAt(handle: FileHandle, start: number, end: number): Promise<Box | null> {
+  if (end - start < boxHeaderBytes)
+    return null;
+
+  const header = await readBytes(handle, start, boxHeaderBytes);
+  const type = header.toString('latin1', 4);
+  let size = header.readUInt32BE(0);
+  let headerLength = boxHeaderBytes;
+  if (size === 1) {
+    headerLength += 8;
+    if (end - start < headerLength)
+      return null;
+    const extendedSize = await readBytes(handle, start + boxHeaderBytes, 8);
+    size = Number(extendedSize.readBigUInt64BE(0));
+  } else if (size === 0) {
+    size = end - start;
+  }
+
+  return Number.isSafeInteger(start + size) && size >= headerLength
+    ? { type, content: start + headerLength, end: start + size }
+    : null;
+}
+
+async function* boxesIn(
+  handle: FileHandle, start: number, end: number, allowTruncatedBox?: (box: Box) => Promise<boolean>,
+): AsyncGenerator<Box> {
+  for (let count = 0; start < end; count++) {
+    if (count >= maxBoxes)
+      throw new Error('The CR3 container holds too many boxes.');
+    const box = await boxAt(handle, start, end);
+    if (!box || box.end > end) {
+      if (box && allowTruncatedBox && await allowTruncatedBox(box))
+        return;
+      throw new Error('A CR3 box does not fit in its container.');
+    }
+    yield box;
+    start = box.end;
+  }
+}
+
+async function uuidOf(handle: FileHandle, box: Box): Promise<string | undefined> {
+  if (box.type !== 'uuid' || box.end - box.content < uuidBytes)
+    return undefined;
+  return (await readBytes(handle, box.content, uuidBytes)).toString('hex');
+}
+
+async function tiffRangeOf(handle: FileHandle, box: Box): Promise<Cr3FileRange | undefined> {
+  const length = box.end - box.content;
+  if (length < 8 || length > maxMetadataBytes)
+    return undefined;
+
+  const header = await readBytes(handle, box.content, 4);
+  const signature = header.readUInt32BE();
+  if (signature !== 0x49492a00 && signature !== 0x4d4d002a)
+    return undefined;
+  return { offset: box.content, length };
+}
+
+async function jpegRangeOf(handle: FileHandle, box: Box, kind: Cr3Preview['kind']): Promise<Cr3Preview | undefined> {
+  if (box.end - box.content < jpegBoxHeaderBytes)
+    return undefined;
+
+  // THMB and PRVW have different field offsets. Their JPEG byte count excludes the padding at the end of the box.
+  const header = await readBytes(handle, box.content, jpegBoxHeaderBytes);
+  const dimensionOffset = kind === 'thumbnail' ? 4 : 6;
+  const width = header.readUInt16BE(dimensionOffset);
+  const height = header.readUInt16BE(dimensionOffset + 2);
+  const length = header.readUInt32BE(kind === 'thumbnail' ? 8 : 12);
+  const offset = box.content + jpegBoxHeaderBytes;
+  if (!width || !height || length < 4 || length > maxPreviewBytes || length > box.end - offset)
+    return undefined;
+  return { kind, width, height, offset, length };
+}
+
+const metadataKeys: Readonly<Partial<Record<string, keyof Cr3MetadataRanges>>> = {
+  CMT1: 'ifd0',
+  CMT2: 'exif',
+  CMT4: 'gps',
+};
+
+async function readCanonMetadata(handle: FileHandle, container: Box): Promise<Cr3Container | undefined> {
+  const metadata: Cr3MetadataRanges = {};
+  const previews: Cr3Preview[] = [];
+  let isStillPhoto = false;
+  for await (const box of boxesIn(handle, container.content + uuidBytes, container.end)) {
+    if (box.type === 'CNCV' && box.end - box.content >= 8) {
+      // Still photos and CRM video can both use the crx brand. CNCV identifies which kind of Canon RAW this is.
+      const version = await readBytes(handle, box.content, 8);
+      isStillPhoto = version.toString('latin1') === 'CanonCR3';
+    } else if (box.type === 'THMB') {
+      const preview = await jpegRangeOf(handle, box, 'thumbnail');
+      if (preview)
+        previews.push(preview);
+    } else {
+      const key = metadataKeys[box.type];
+      if (key && !metadata[key]) {
+        const range = await tiffRangeOf(handle, box);
+        if (range)
+          metadata[key] = range;
+      }
+    }
+  }
+
+  return isStillPhoto ? { metadata, previews } : undefined;
+}
+
+async function readMovieBox(handle: FileHandle, movie: Box): Promise<Cr3Container | undefined> {
+  for await (const box of boxesIn(handle, movie.content, movie.end)) {
+    if (await uuidOf(handle, box) === canonMetadataUuid)
+      return readCanonMetadata(handle, box);
+  }
+  return undefined;
+}
+
+async function readPreviewBox(handle: FileHandle, wrapper: Box): Promise<Cr3Preview | undefined> {
+  // Eight bytes precede the PRVW box inside the UUID. A malformed preview does not invalidate the photo's EXIF.
+  const box = await boxAt(handle, wrapper.content + uuidBytes + 8, wrapper.end);
+  return box?.type === 'PRVW' && box.end <= wrapper.end ? jpegRangeOf(handle, box, 'preview') : undefined;
+}
+
+/**
+ * Finds the parts of a Canon CR3 still photo that the app can show. Only box headers and short tag headers are read.
+ * The CMT boxes hold standalone TIFF directories and the THMB and PRVW boxes hold JPEGs, separate from the RAW data.
+ * See https://github.com/lclevy/canon_cr3 for the Canon-specific box layouts.
+ */
+export async function readCr3Container(handle: FileHandle): Promise<Cr3Container> {
+  const stat = await handle.stat();
+  const { size } = stat;
+  if (!stat.isFile() || !Number.isSafeInteger(size) || size < boxHeaderBytes)
+    throw new Error('The CR3 file has an invalid size.');
+
+  const fileType = await boxAt(handle, 0, size);
+  if (!fileType || fileType.type !== 'ftyp' || fileType.end > size || fileType.end - fileType.content < 8
+    || (await readBytes(handle, fileType.content, 4)).toString('latin1') !== 'crx ')
+    throw new Error('The file does not have the Canon RAW container brand.');
+
+  let photo: Cr3Container | undefined;
+  const previews: Cr3Preview[] = [];
+  // Incomplete image data at EOF can leave a usable EXIF directory and small thumbnail in moov.
+  const allowTruncatedImage = async (box: Box) => !!photo
+    && (box.type === 'mdat' || await uuidOf(handle, { ...box, end: size }) === canonPreviewUuid);
+  for await (const box of boxesIn(handle, fileType.end, size, allowTruncatedImage)) {
+    if (box.type === 'moov') {
+      photo ??= await readMovieBox(handle, box);
+    } else if (await uuidOf(handle, box) === canonPreviewUuid) {
+      const preview = await readPreviewBox(handle, box);
+      if (preview)
+        previews.push(preview);
+    }
+  }
+
+  if (!photo)
+    throw new Error('The Canon RAW container does not identify a CR3 still photo.');
+  return { metadata: photo.metadata, previews: [...photo.previews, ...previews] };
+}

@@ -1,4 +1,4 @@
-import { Component, DestroyRef, effect, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, effect, ElementRef, inject, input, signal } from '@angular/core';
 import { MatMenuTrigger } from '@angular/material/menu';
 import { Analytics } from '../../../src-shared/analytics/analytics';
 import { FilenameExtension } from '../../../src-shared/filename-extension/filename-extension';
@@ -14,6 +14,7 @@ import { OpenedDirectory } from '../shared/opened-directory';
 import { HeifThumbnailService } from '../heif-thumbnail/heif-thumbnail.service';
 import { hasUsableExifThumbnail, JpegPngThumbnailService, needsMadeThumbnail } from '../jpeg-png-thumbnail/jpeg-png-thumbnail.service';
 import { ThumbnailSizeService } from '../shared/thumbnail-size/thumbnail-size.service';
+import { Cr3PreviewService } from './cr3-preview.service.js';
 import { MoreOptionsMenuService } from './more-options-menu/more-options-menu.service';
 import { photoInfoViewerLogger as logger } from './photo-info-viewer-logger';
 import { PhotoInfoViewerPlace } from './photo-info-viewer-place';
@@ -150,7 +151,8 @@ File path of generated thumbnail is "${thumbnailFilePath}"
  *   makes that popup's component outside any template (src/app/map/leaflet-map/leaflet-content.service.ts).
  * - Nothing that has to last is kept here: how far the thumbnail is turned is in ThumbnailRotationService, the
  *   thumbnail of a HEIF photo in HeifThumbnailService, that which the app makes of a JPEG or PNG photo in
- *   JpegPngThumbnailService, and the thumbnails of EXIF data that the page could not decode in
+ *   JpegPngThumbnailService, the embedded JPEG of a CR3 photo in Cr3PreviewService, and the thumbnails of EXIF data
+ *   that the page could not decode in
  *   UndecodableThumbnailService. The size of the box is a CSS custom property of the application's root element
  *   (ThumbnailSizeService), which the styles read. A component is made when its place shows the photo and destroyed
  *   when it no longer does, as when a folder of the tree is collapsed, so that a large folder costs no more than what
@@ -180,6 +182,7 @@ File path of generated thumbnail is "${thumbnailFilePath}"
   },
 })
 export class PhotoInfoViewerComponent {
+  private readonly cr3PreviewService = inject(Cr3PreviewService);
   private readonly heifThumbnailService = inject(HeifThumbnailService);
   private readonly jpegPngThumbnailService = inject(JpegPngThumbnailService);
   private readonly thumbnailSizeService = inject(ThumbnailSizeService);
@@ -205,6 +208,7 @@ export class PhotoInfoViewerComponent {
   private livePhotos: { photo: Photo; filePath: string | null } | undefined;
 
   constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef);
     let fadeInTimer: ReturnType<typeof setTimeout> | undefined;
     inject(DestroyRef).onDestroy(() => clearTimeout(fadeInTimer));
     /** The photo whose thumbnail was being made when this last looked, and since when. */
@@ -212,10 +216,15 @@ export class PhotoInfoViewerComponent {
     let generatingSince = 0;
 
     // What follows from the photo and its thumbnail, apart from what the template shows.
-    effect(() => {
+    effect(onCleanup => {
       const photo = this.photo();
       if (!photo?.path) {
         Logger.error(logged`[PhotoInfoViewerComponent] photo.path is not available. photo: ${photo}, photo?.name: ${photo?.name}`, photo);
+        return;
+      }
+
+      if (FilenameExtension.isCr3(photo.filenameExtension)) {
+        onCleanup(this.cr3PreviewService.watch(host.nativeElement, photo, this.prefersLargeCr3Preview()));
         return;
       }
 
@@ -263,14 +272,25 @@ export class PhotoInfoViewerComponent {
    * or lies on its side against the photo (isExifThumbnailOnItsSide): then the one that JpegPngThumbnailService makes,
    * with its EXIF thumbnail shown until then, and shown instead where none can be made, or the photo itself where it has
    * none that a place may show (hasUsableExifThumbnail). For a HEIF photo, the one that HeifThumbnailService makes: the
-   * small thumbnail that the photo holds, shown until the one of the quality that the settings choose is made. For
-   * another photo, the one in its EXIF data where it has one that the page decodes, even on its side, as the app makes
-   * no other of it.
+   * small thumbnail that the photo holds, shown until the one of the quality that the settings choose is made. A CR3
+   * photo shows an embedded JPEG read when it comes near the view. Another photo shows the one in its EXIF data
+   * where it has one that the page decodes, even on its side, as the app makes no other of it.
    */
   protected thumbnail(): Thumbnail {
     const photo = this.photo();
     if (!photo?.path)
       return unavailableThumbnail;
+    if (FilenameExtension.isCr3(photo.filenameExtension)) {
+      const preview = this.cr3PreviewService.stateOf(photo, this.prefersLargeCr3Preview());
+      switch (preview.kind) {
+        case 'image':
+          return { kind: 'image', src: preview.url, alt: null, warning: null };
+        case 'pending':
+          return generatingThumbnail;
+        default:
+          return unavailableThumbnail;
+      }
+    }
     if (FilenameExtension.isDisplayableInBrowser(photo.filenameExtension)) {
       // One that needs none made has an EXIF thumbnail that a place may show, as far as the page knows.
       if (!this.needsMadeThumbnail(photo))
@@ -309,6 +329,10 @@ export class PhotoInfoViewerComponent {
   private needsMadeThumbnail(photo: Photo): boolean {
     return needsMadeThumbnail(photo, this.thumbnailSizeService.quality(), this.thumbnailSizeService.longerSide(),
       this.undecodableThumbnailService);
+  }
+
+  private prefersLargeCr3Preview(): boolean {
+    return this.thumbnailSizeService.quality() === 'high';
   }
 
   /** The thumbnail as it is turned: by a quarter more for each click, so that it always turns clockwise. */
@@ -350,10 +374,14 @@ export class PhotoInfoViewerComponent {
    * for a HEIF photo, the one that HeifThumbnailService makes; for another photo, the image that says that there is
    * none. An image of another kind that does not load is left as it is.
    */
-  protected onThumbnailError(): void {
+  protected onThumbnailError(url: string): void {
     const photo = this.photo();
+    if (FilenameExtension.isCr3(photo.filenameExtension)) {
+      this.cr3PreviewService.markUndecodable(photo, this.prefersLargeCr3Preview(), url);
+      return;
+    }
     const exifThumbnail = photo.exif?.thumbnail;
-    if (!exifThumbnail || this.thumbnail().src !== exifThumbnail.objectUrl)
+    if (!exifThumbnail || url !== exifThumbnail.objectUrl || this.undecodableThumbnailService.isUndecodable(exifThumbnail))
       return;
     logger.warn(logged`The thumbnail in the EXIF data of ${photo.path} could not be decoded. The photo is shown as one without it.`);
     this.undecodableThumbnailService.add(exifThumbnail);

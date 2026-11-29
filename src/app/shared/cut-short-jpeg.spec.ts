@@ -1,4 +1,4 @@
-import { isCutShort } from './cut-short-jpeg.js';
+import { isCutShort } from '../../../src-shared/jpeg/cut-short-jpeg.js';
 
 // The segments of a JPEG, as far as isCutShort() reads them; not an image that anything could decode. That a photo
 // whose EXIF thumbnail is cut short has none is tested with a real JPEG in

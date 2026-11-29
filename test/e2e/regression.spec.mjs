@@ -5431,7 +5431,7 @@ test('Fast shows a thumbnail of 400 pixels that the app makes of a JPEG whose EX
   // the app makes of a photo without one, rather than show itself, its whole file, which the page would keep for the
   // rest of the session (JpegPngThumbnailService). The photo has Kobe's location, so that its marker's popup shows it.
   // A thumbnail cut short loads without an error, with its first rows only: it is left out while the folder opens
-  // (src/app/shared/cut-short-jpeg.ts), and Unga's photo, which has no location, is one without an EXIF thumbnail.
+  // (src-shared/jpeg/cut-short-jpeg.ts), and Unga's photo, which has no location, is one without an EXIF thumbnail.
   const folder = path.join(profile, 'Undecodable EXIF thumbnail');
   await mkdir(folder);
   const kobe = path.join(folder, 'Kobe.JPG');

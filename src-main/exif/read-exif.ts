@@ -1,22 +1,14 @@
+import { open } from 'node:fs/promises';
+import { extname } from 'node:path';
 import { ExifReadOutput, ExifReadResult } from '../../src-shared/exif/exif-read-result.js';
+import { FilenameExtension } from '../../src-shared/filename-extension/filename-extension.js';
 import { FrameSize, jpegFrameSize, ReadBytes } from '../../src-shared/jpeg/jpeg-segments.js';
 // The managed reader closes exifr's file handles on every path.
 import { managedExifr } from '../../electron-util/managed-exifr.js';
 
-const exifrOptions = {
-  translateValues: false,
-  pick: [
-    'DateTimeOriginal',
-    'ExifImageHeight',
-    'ExifImageWidth',
-    'GPSLatitude',     // Required for exifrParseOutput.latitude
-    'GPSLatitudeRef',  // Required for exifrParseOutput.latitude to be correctly calculated
-    'GPSLongitude',    // Required for exifrParseOutput.longitude
-    'GPSLongitudeRef', // Required for exifrParseOutput.longitude to be correctly calculated
-    'Orientation',
-    'Make',            // For analytics: which cameras users shoot with.
-  ],
-};
+import { readCr3Container } from '../cr3/cr3-container.js';
+import { readCr3Metadata } from '../cr3/cr3-metadata.js';
+import { exifrOptions } from './exifr-options.js';
 
 /** An error as one line for the log: its name and message, or what was thrown as a string. */
 const describe = (error: unknown): string => (error instanceof Error ? `${error.name}: ${error.message}` : String(error));
@@ -54,6 +46,8 @@ async function frameSizeOf(read: ReadBytes): Promise<FrameSize | null> {
  *   thumbnail's shape (isExifThumbnailOnItsSide in src/app/shared/exif-thumbnail-on-its-side.ts).
  */
 export async function readExif(filePath: string): Promise<ExifReadResult> {
+  if (FilenameExtension.isCr3(extname(filePath).toLowerCase()))
+    return readCr3Exif(filePath);
   const parseStart = performance.now();
   let output: Record<string, unknown> | undefined;
   let frame: FrameSize | null;
@@ -73,5 +67,25 @@ export async function readExif(filePath: string): Promise<ExifReadResult> {
   } catch (error) {
     return { parse: 'ok', output: pickOutput(output), frame, thumbnail: null, thumbnailError: describe(error), parseMs,
       thumbnailMs: performance.now() - thumbnailStart };
+  }
+}
+
+
+/** Reads the data needed to open a folder. CR3 previews are read separately when a view asks for one. */
+async function readCr3Exif(filePath: string): Promise<ExifReadResult> {
+  const parseStart = performance.now();
+  try {
+    const handle = await open(filePath, 'r');
+    try {
+      const { metadata } = await readCr3Container(handle);
+      const output = pickOutput(await readCr3Metadata(handle, metadata));
+      return Object.keys(output).length ? {
+        parse: 'ok', output, frame: null, thumbnail: null, parseMs: performance.now() - parseStart, thumbnailMs: 0,
+      } : { parse: 'empty' };
+    } finally {
+      await handle.close();
+    }
+  } catch (error) {
+    return { parse: 'failed', error: describe(error) };
   }
 }
