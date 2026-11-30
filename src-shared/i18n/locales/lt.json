@@ -330,7 +330,9 @@
       "zoomOut": "Tolinti",
       "toggleFullScreen": "Įjungti arba išjungti viso ekrano režimą",
       "mapFullScreen": "Žemėlapis per visą ekraną",
-      "groupPhotoMarkers": "Grupuoti nuotraukų žymeklius"
+      "groupPhotoMarkers": "Grupuoti nuotraukų žymeklius",
+      "showPrevious": "Rodyti prieš tai padarytą nuotrauką",
+      "showNext": "Rodyti po to padarytą nuotrauką"
     },
     "selection": {
       "title": "Pasirinkimas",

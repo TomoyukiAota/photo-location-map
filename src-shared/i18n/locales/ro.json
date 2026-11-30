@@ -330,7 +330,9 @@
       "zoomOut": "Micșorează",
       "toggleFullScreen": "Activează/dezactivează ecranul complet",
       "mapFullScreen": "Harta pe ecran complet",
-      "groupPhotoMarkers": "Grupează marcatoarele fotografiilor"
+      "groupPhotoMarkers": "Grupează marcatoarele fotografiilor",
+      "showPrevious": "Afișează poza făcută înaintea ei",
+      "showNext": "Afișează poza făcută după ea"
     },
     "selection": {
       "title": "Selecție",

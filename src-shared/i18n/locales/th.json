@@ -330,7 +330,9 @@
       "zoomOut": "ย่อ",
       "toggleFullScreen": "สลับโหมดเต็มหน้าจอ",
       "mapFullScreen": "แผนที่เต็มหน้าจอ",
-      "groupPhotoMarkers": "จัดกลุ่มหมุดรูปภาพ"
+      "groupPhotoMarkers": "จัดกลุ่มหมุดรูปภาพ",
+      "showPrevious": "แสดงรูปภาพที่ถ่ายก่อนหน้า",
+      "showNext": "แสดงรูปภาพที่ถ่ายถัดมา"
     },
     "selection": {
       "title": "การเลือก",

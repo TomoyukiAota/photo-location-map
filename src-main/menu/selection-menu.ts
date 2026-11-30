@@ -67,7 +67,7 @@ export const selectionMenuTemplate: MenuItemConstructorOptions = {
     // modifier that lets the page have them first, so that a text field keeps them, and with Shift, which selects, as
     // Shift with an arrow extends what is selected in a text field and in the file managers. Without Shift, the same
     // arrows show the photo taken before or after without selecting it (Show Photo Taken Before and After, in a
-    // photo's menu).
+    // photo's menu and in the View menu: src-main/menu/show-previous-next-menu.ts).
     // Details:
     // - Electron gives an accelerator only a key that the page leaves unhandled, as Electron 45.3 and Chromium 156
     //   have it. On Windows and Linux, the page's views::WebView takes every key to the page first. On macOS,

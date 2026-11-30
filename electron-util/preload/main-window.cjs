@@ -41,6 +41,7 @@ const channels = {
   droppedItemChoose: 'ipc-constants-dropped-item-choose',
   updateUndoRedoMenus: 'ipc-constants-photo-selection-update-undo-redo-menus',
   updateSelectPreviousNextMenus: 'ipc-constants-photo-selection-update-select-previous-next-menus',
+  updateShowPreviousNextMenus: 'ipc-constants-show-previous-next-update-menus',
   updateNarrowDownToPhotosWithFacesMenu: 'ipc-constants-photo-selection-update-narrow-down-to-photos-with-faces-menu',
   faceRegionsHave: 'ipc-constants-face-regions-have',
   mapFullScreenSet: 'ipc-constants-map-full-screen-set',
@@ -54,6 +55,8 @@ const channels = {
   redo: 'ipc-constants-photo-selection-redo',
   selectPrevious: 'ipc-constants-photo-selection-select-previous',
   selectNext: 'ipc-constants-photo-selection-select-next',
+  showPrevious: 'ipc-constants-show-previous-next-show-previous',
+  showNext: 'ipc-constants-show-previous-next-show-next',
   narrowDownToPhotosWithFaces: 'ipc-constants-photo-selection-narrow-down-to-photos-with-faces',
   toggleMapFullScreen: 'ipc-constants-map-full-screen-toggle',
   windowLeftFullScreen: 'ipc-constants-map-full-screen-window-left',
@@ -68,7 +71,7 @@ const channels = {
 // analytics events of the launch, once the window is ready to show. A channel keeps at most maxPending messages.
 const eventChannels = [channels.amplitude, channels.mixpanel, channels.aboutBox, channels.manageSettings,
   channels.welcomeDialog, channels.undo, channels.redo, channels.selectPrevious, channels.selectNext,
-  channels.narrowDownToPhotosWithFaces, channels.toggleMapFullScreen, channels.windowLeftFullScreen,
+  channels.showPrevious, channels.showNext, channels.narrowDownToPhotosWithFaces, channels.toggleMapFullScreen, channels.windowLeftFullScreen,
   channels.photoMarkerGroupingChanged, channels.recordAtAppLaunchFinished];
 const maxPending = 1000;
 const hubs = new Map();
@@ -165,6 +168,7 @@ const plm = {
   menus: {
     updateUndoRedo: params => ipcRenderer.invoke(channels.updateUndoRedoMenus, params),
     updateSelectPreviousNext: params => ipcRenderer.invoke(channels.updateSelectPreviousNextMenus, params),
+    updateShowPreviousNext: params => ipcRenderer.invoke(channels.updateShowPreviousNextMenus, params),
     updateNarrowDownToPhotosWithFaces: params => ipcRenderer.invoke(channels.updateNarrowDownToPhotosWithFacesMenu, params),
   },
   mapFullScreen: { set: on => ipcRenderer.invoke(channels.mapFullScreenSet, on) },
@@ -182,6 +186,8 @@ const plm = {
     onRedo: listener => subscribe(channels.redo, listener),
     onSelectPrevious: listener => subscribe(channels.selectPrevious, listener),
     onSelectNext: listener => subscribe(channels.selectNext, listener),
+    onShowPrevious: listener => subscribe(channels.showPrevious, listener),
+    onShowNext: listener => subscribe(channels.showNext, listener),
     onNarrowDownToPhotosWithFaces: listener => subscribe(channels.narrowDownToPhotosWithFaces, listener),
     onToggleMapFullScreen: listener => subscribe(channels.toggleMapFullScreen, listener),
     onWindowLeftFullScreen: listener => subscribe(channels.windowLeftFullScreen, listener),

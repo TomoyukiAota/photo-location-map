@@ -330,7 +330,9 @@
       "zoomOut": "Verkleinern",
       "toggleFullScreen": "Vollbild ein/aus",
       "mapFullScreen": "Karte im Vollbild",
-      "groupPhotoMarkers": "Fotomarkierungen gruppieren"
+      "groupPhotoMarkers": "Fotomarkierungen gruppieren",
+      "showPrevious": "Davor aufgenommenes Foto anzeigen",
+      "showNext": "Danach aufgenommenes Foto anzeigen"
     },
     "selection": {
       "title": "Auswahl",

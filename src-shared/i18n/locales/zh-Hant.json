@@ -330,7 +330,9 @@
       "zoomOut": "縮小",
       "toggleFullScreen": "切換全螢幕",
       "mapFullScreen": "地圖全螢幕",
-      "groupPhotoMarkers": "將相片標記分組"
+      "groupPhotoMarkers": "將相片標記分組",
+      "showPrevious": "顯示前一張拍攝的照片",
+      "showNext": "顯示後一張拍攝的照片"
     },
     "selection": {
       "title": "選取",

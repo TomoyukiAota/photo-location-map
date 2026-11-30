@@ -172,6 +172,10 @@ npm run test:unit:ng
   submenu of a photo's menu, which show that photo, in the list of folders and
   on the map, without selecting it. Write them as `selectPrevious` and
   `selectNext` are written: the submenu says what they do.
+  `menu.view.showPrevious` and `showNext` are the same items of the
+  application's View menu, for the photo of the popup open on the map. That
+  menu does not say what they do, so they say it with the word for showing:
+  Show Photo Taken Before, as Japanese has 前に撮影された写真を表示.
 - `directoryTree.contextMenu.revealInMap` is an item of the menu of the list
   of folders that shows a photo on the map. `photoInfo.menu.revealInMap` and
   `revealInSidebar` are items of the Show submenu of a photo's menu that show

@@ -330,7 +330,9 @@
       "zoomOut": "Pomanjšaj",
       "toggleFullScreen": "Vklopi/izklopi celozaslonski način",
       "mapFullScreen": "Zemljevid v celozaslonskem načinu",
-      "groupPhotoMarkers": "Združi oznake fotografij"
+      "groupPhotoMarkers": "Združi oznake fotografij",
+      "showPrevious": "Prikaži fotografijo, posneto prej",
+      "showNext": "Prikaži fotografijo, posneto potem"
     },
     "selection": {
       "title": "Izbor",
