@@ -37,9 +37,12 @@ export interface DecodedTiffImage {
   readonly rgba: Uint8Array;
 }
 
-/** The most bytes of a strip or a tile, decompressed, which a broken file could claim more of. */
+/**
+ * The most bytes of a strip or a tile decompressed whole, which a broken file could claim more of. A strip without
+ * compression is read a part at a time instead, as a file may hold its whole image in one, of any size.
+ */
 const maxBlockBytes = 256 * 1024 * 1024;
-/** How much of a strip without compression is read at a time, as a file may hold its image in one strip. */
+/** How much of a strip without compression is read at a time. */
 const uncompressedChunkBytes = 8 * 1024 * 1024;
 
 /** Sums of the pixels that fall in each pixel of the scaled-down image, by channel. */
@@ -104,6 +107,9 @@ interface Blocks {
   readonly bytes: number;
 }
 
+/** Whether the image's strips have no compression, which are read a part at a time. */
+const isInUncompressedStrips = (image: TiffImage) => image.compression === 1 && !image.tiled;
+
 function blocksOf(image: TiffImage): Blocks {
   const { width, height, blockWidth, blockHeight, planar, compression, samplesPerPixel, bitsPerSample } = image;
   const samples = planar === 2 ? 1 : compression === 7 ? 3 : samplesPerPixel;
@@ -113,7 +119,8 @@ function blocksOf(image: TiffImage): Blocks {
     across: image.tiled ? Math.ceil(width / blockWidth) : 1, down: Math.ceil(height / blockHeight),
     planes: planar === 2 ? samplesPerPixel : 1, samples, bits, rowBytes, bytes: rowBytes * blockHeight,
   };
-  if (blocks.bytes > maxBlockBytes || blocks.across * blocks.down * blocks.planes > image.offsets.length)
+  const largestRead = isInUncompressedStrips(image) ? rowBytes : blocks.bytes;
+  if (largestRead > maxBlockBytes || blocks.across * blocks.down * blocks.planes > image.offsets.length)
     throw new Error(`The image's strips or tiles are not as its directory says (${blocks.bytes} bytes each).`);
   return blocks;
 }
@@ -196,7 +203,8 @@ function readSamples(block: Uint8Array, block16: Uint16Array, rowStart: number, 
     case 12:
       for (let index = 0; index < count; index++) {
         const bit = index * 12, at = rowStart + (bit >> 3);
-        values[index] = (bit & 7) === 0 ? (block[at] << 4) | (block[at + 1] >> 4) : ((block[at] & 15) << 8) | block[at + 1];
+        const value = (bit & 7) === 0 ? (block[at] << 4) | (block[at + 1] >> 4) : ((block[at] & 15) << 8) | block[at + 1];
+        values[index] = signed && value >= 2048 ? value - 4096 : value;
       }
       return;
     default: // 1, 2 and 4 bits, the first in the highest bits of a byte.
@@ -224,7 +232,9 @@ export async function decodeTiffImage(read: ReadPart, image: TiffImage, littleEn
   const signed = image.sampleFormat === 2;
   const whiteIsZero = photometric === 0;
   const colorMap = image.colorMap;
-  const block = new Uint8Array(blocks.bytes);
+  // A strip without compression is read into a buffer of one part of it (isInUncompressedStrips).
+  const chunkRows = Math.max(1, Math.floor(uncompressedChunkBytes / blocks.rowBytes));
+  const block = new Uint8Array(isInUncompressedStrips(image) ? Math.min(blocks.bytes, chunkRows * blocks.rowBytes) : blocks.bytes);
   const block16 = new Uint16Array(block.buffer, 0, block.length >> 1);
   const values = new Float64Array(blockWidth * blocks.samples);
   /** Adds `columns` pixels of a row of the block, from its byte `rowStart`, as row `y` of the image from column `x0`. */
@@ -284,15 +294,19 @@ export async function decodeTiffImage(read: ReadPart, image: TiffImage, littleEn
       for (let blockColumn = 0; blockColumn < blocks.across; blockColumn++) {
         const index = (plane * blocks.down + blockRow) * blocks.across + blockColumn;
         const x0 = blockColumn * blockWidth, columns = Math.min(blockWidth, width - x0);
-        if (compression === 1 && !image.tiled) {
-          // A strip without compression is read a part at a time, as it can hold the whole image.
-          const chunkRows = Math.max(1, Math.floor(uncompressedChunkBytes / blocks.rowBytes));
+        if (isInUncompressedStrips(image)) {
+          // A part at a time, within the bytes that the strip is said to have: zeros past them, as of a strip that the
+          // file leaves out (a size of 0), rather than what the file holds after it.
+          const stripBytes = image.byteCounts[index];
           for (let done = 0; done < rows; done += chunkRows) {
             const count = Math.min(chunkRows, rows - done);
-            const data = await read(image.offsets[index] + done * blocks.rowBytes, count * blocks.rowBytes);
-            block.set(data);
+            const start = done * blocks.rowBytes;
+            const length = Math.max(0, Math.min(count * blocks.rowBytes, stripBytes - start));
+            block.fill(0);
+            if (length > 0)
+              block.set(await read(image.offsets[index] + start, length));
             if (blocks.bits === 16 && !littleEndian)
-              swapBytes(block.subarray(0, data.length));
+              swapBytes(block.subarray(0, count * blocks.rowBytes));
             for (let row = 0; row < count; row++)
               addRow(row * blocks.rowBytes, y0 + done + row, x0, columns, plane);
           }

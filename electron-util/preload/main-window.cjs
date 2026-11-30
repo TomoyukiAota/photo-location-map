@@ -143,7 +143,7 @@ const plm = {
     jpegForThumbnail: (filePath, longerSide) => ipcRenderer.invoke(channels.cr3JpegForThumbnail, filePath, longerSide),
   },
   tiff: {
-    jpegForThumbnail: (filePath, longerSide, quality) => ipcRenderer.invoke(channels.tiffJpegForThumbnail, filePath, longerSide, quality),
+    jpegForThumbnail: (filePath, longerSide) => ipcRenderer.invoke(channels.tiffJpegForThumbnail, filePath, longerSide),
   },
   faceRegions: { have: filePaths => ipcRenderer.invoke(channels.faceRegionsHave, filePaths) },
   directoryTree: { create: directoryPath => ipcRenderer.invoke(channels.directoryTreeCreate, directoryPath) },

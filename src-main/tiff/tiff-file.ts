@@ -1,5 +1,4 @@
 import { open, type FileHandle } from 'fs/promises';
-import type { ThumbnailQuality } from '../../src-shared/user-settings/thumbnail-quality.js';
 import { isBrowserDecodableFrame, jpegFrameSize } from '../../src-shared/jpeg/jpeg-segments.js';
 
 // TL;DR: Reads what the thumbnail of a TIFF file is made from: the images that its directories describe, its pages and
@@ -12,16 +11,22 @@ import { isBrowserDecodableFrame, jpegFrameSize } from '../../src-shared/jpeg/jp
 //   megapixels with its reduced copies (overviews) takes 0.1 s rather than 5 (sourceForThumbnail). Most TIFF files with a
 //   location have none: exports of photos (Photos, Lightroom) and the bands of drones' cameras
 //   (docs/tasks/20261201_tiff-thumbnails/STATUS.md).
-// - The limits below keep a broken file from making the main process allocate what the file's sizes claim, and from
-//   reading its directories in a loop.
+// - The limits below keep a broken or crafted file from making the main process allocate what the file's sizes claim,
+//   and from reading its directories in a loop: of each image, only as many offsets of strips or tiles as its size
+//   needs are read, and all the values of the file's directories that are read together are at most maxValueBytesOfFile,
+//   as several directories may point to the same values.
 
 const maxDirectories = 64;
 const maxEntriesPerDirectory = 4096;
 /** The most bytes of one tag's values that are read, as a broken count could claim gigabytes. */
-const maxValueBytes = 32 * 1024 * 1024;
+const maxValueBytes = 16 * 1024 * 1024;
+/** The most bytes of values that are read of a file's directories together: 2 million tiles' offsets and sizes. */
+const maxValueBytesOfFile = 32 * 1024 * 1024;
 const maxPhotoshopResources = 1024;
 /** The JPEGs in a TIFF file that the page may decode, up to this many pixels: as large as a camera's photo. */
 const maxJpegPixels = 100_000_000;
+/** And up to this many bytes, which the main process reads and sends to the page. */
+const maxJpegBytes = 64 * 1024 * 1024;
 /**
  * The most pixels of an image that the app decodes for a thumbnail, without a reduced copy that it could take: about 7
  * s of a utility process for one of Deflate in tiles, on an Apple M5, and a decoding whose memory does not grow with
@@ -84,6 +89,11 @@ export interface TiffJpeg {
   readonly height: number;
   /** A thumbnail, or the pixels of an image of old-style JPEG (compression 6), which a directory points to too. */
   readonly role: 'thumbnail' | 'image';
+  /**
+   * The image that the JPEG's directory describes, which the JPEG shows: Photoshop's thumbnail shows the first page;
+   * none for a directory that describes no image, as EXIF's IFD1 of a thumbnail.
+   */
+  readonly ofImage?: TiffImage;
 }
 
 /** What a TIFF file holds for its thumbnail. */
@@ -119,6 +129,9 @@ interface Entry {
 }
 
 class TiffReader {
+  /** How many more bytes of values may be read of the file's directories (maxValueBytesOfFile). */
+  private valueBytesLeft = maxValueBytesOfFile;
+
   private constructor(private readonly handle: FileHandle, private readonly fileSize: number,
                       public readonly littleEndian: boolean, private readonly big: boolean) {}
 
@@ -131,10 +144,12 @@ class TiffReader {
     if (order !== 'II' && order !== 'MM')
       return null;
     const littleEndian = order === 'II';
-    const magic = littleEndian ? head.readUInt16LE(2) : head.readUInt16BE(2);
-    if (magic !== 42 && magic !== 43)
-      return null;
-    return new TiffReader(handle, size, littleEndian, magic === 43);
+    const u16 = (at: number) => littleEndian ? head.readUInt16LE(at) : head.readUInt16BE(at);
+    const magic = u16(2);
+    // BigTIFF's header says that its offsets are of 8 bytes, then 0, before the first directory's offset.
+    if (magic === 42 || (magic === 43 && head.length === 16 && u16(4) === 8 && u16(6) === 0))
+      return new TiffReader(handle, size, littleEndian, magic === 43);
+    return null;
   }
 
   public async firstDirectory(): Promise<number> {
@@ -180,16 +195,24 @@ class TiffReader {
     return { entries, next: this.big ? this.u64(body, nextAt) : this.u32(body, nextAt) };
   }
 
-  /** The values of an entry, as numbers: integers, or the bytes of BYTE and UNDEFINED. */
-  public async numbers(entry: Entry | undefined): Promise<number[] | undefined> {
+  /** Takes `bytes` of values from what may be read of the file's directories, or throws. */
+  private takeValueBytes(bytes: number): void {
+    if (bytes > maxValueBytes || bytes > this.valueBytesLeft)
+      throw new TiffFormatError(`The directories say that they have more values than a TIFF file of a photo has (${bytes} bytes).`);
+    this.valueBytesLeft -= bytes;
+  }
+
+  /** The values of an entry, the first `limit` of them where it has more, as numbers: integers, or bytes. */
+  public async numbers(entry: Entry | undefined, limit = Infinity): Promise<number[] | undefined> {
     if (!entry)
       return undefined;
     const size = typeSizes[entry.type];
-    if (entry.count * size > maxValueBytes)
-      throw new TiffFormatError(`A tag says that it has ${entry.count} values.`);
-    const bytes = entry.inline ?? await this.read(entry.valueOffset, entry.count * size);
-    const values: number[] = new Array(entry.count);
-    for (let index = 0; index < entry.count; index++) {
+    const count = Math.min(entry.count, limit);
+    if (!entry.inline)
+      this.takeValueBytes(count * size);
+    const bytes = entry.inline ?? await this.read(entry.valueOffset, count * size);
+    const values: number[] = new Array(count);
+    for (let index = 0; index < count; index++) {
       const at = index * size;
       switch (entry.type) {
         case 3: values[index] = this.u16(bytes, at); break;
@@ -204,18 +227,24 @@ class TiffReader {
 
   /** The bytes of an entry of BYTE or UNDEFINED, such as JPEGTables. */
   public async bytes(entry: Entry | undefined): Promise<Uint8Array | undefined> {
-    if (!entry || (entry.type !== 1 && entry.type !== 7) || entry.count > maxValueBytes)
+    if (!entry || (entry.type !== 1 && entry.type !== 7))
       return undefined;
-    return Uint8Array.from(entry.inline?.subarray(0, entry.count) ?? await this.read(entry.valueOffset, entry.count));
+    if (entry.inline)
+      return Uint8Array.from(entry.inline.subarray(0, entry.count));
+    this.takeValueBytes(entry.count);
+    return Uint8Array.from(await this.read(entry.valueOffset, entry.count));
   }
 
-  /** A JPEG of `length` bytes at `offset` that the page decodes, with the size of its frame; undefined for another. */
-  public async jpegAt(offset: number, length: number, role: TiffJpeg['role']): Promise<TiffJpeg | undefined> {
-    if (length < 4 || offset + length > this.fileSize)
+  /**
+   * A JPEG of `length` bytes at `offset` that the page decodes, of at most maxJpegPixels and maxJpegBytes, with the
+   * size of its frame; undefined for another.
+   */
+  public async jpegAt(offset: number, length: number, role: TiffJpeg['role'], ofImage: TiffImage | undefined): Promise<TiffJpeg | undefined> {
+    if (length < 4 || length > maxJpegBytes || offset + length > this.fileSize)
       return undefined;
     const frame = await jpegFrameSize(async (at, count) => at + count <= length ? this.read(offset + at, count) : undefined,
       isBrowserDecodableFrame).catch(() => null);
-    return frame && frame.width * frame.height <= maxJpegPixels ? { offset, length, ...frame, role } : undefined;
+    return frame && frame.width * frame.height <= maxJpegPixels ? { offset, length, ...frame, role, ofImage } : undefined;
   }
 
   /**
@@ -224,7 +253,7 @@ class TiffReader {
    * of an even length; the thumbnail's data are a header of 28 bytes, then a JPEG.
    * Details: Resource 1033, of Photoshop 4.0, holds its colors in the order BGR, and is left out.
    */
-  public async photoshopThumbnail(entry: Entry | undefined): Promise<TiffJpeg | undefined> {
+  public async photoshopThumbnail(entry: Entry | undefined, ofImage: TiffImage | undefined): Promise<TiffJpeg | undefined> {
     if (!entry || entry.inline || (entry.type !== 1 && entry.type !== 7))
       return undefined;
     const end = entry.valueOffset + entry.count;
@@ -245,7 +274,8 @@ class TiffReader {
       if (id === 1036 && size > 28) {
         const header = await this.read(dataAt, 28);
         // Format 1 is JFIF; its size, after the header.
-        return header.readUInt32BE(0) === 1 ? this.jpegAt(dataAt + 28, Math.min(header.readUInt32BE(20), size - 28), 'thumbnail') : undefined;
+        return header.readUInt32BE(0) === 1
+          ? this.jpegAt(dataAt + 28, Math.min(header.readUInt32BE(20), size - 28), 'thumbnail', ofImage) : undefined;
       }
       at = dataAt + size + (size & 1);
     }
@@ -259,35 +289,41 @@ class TiffReader {
  * (compression 6), which the directory describes the strips of as well.
  */
 async function directoryJpeg(reader: TiffReader, entries: Map<number, Entry>, image: TiffImage | undefined): Promise<TiffJpeg | undefined> {
-  const [offset] = await reader.numbers(entries.get(tiffTag.jpegInterchangeFormat)) ?? [];
-  const [length] = await reader.numbers(entries.get(tiffTag.jpegInterchangeFormatLength)) ?? [];
-  return offset && length ? reader.jpegAt(offset, length, image?.compression === 6 ? 'image' : 'thumbnail') : undefined;
+  const [offset] = await reader.numbers(entries.get(tiffTag.jpegInterchangeFormat), 1) ?? [];
+  const [length] = await reader.numbers(entries.get(tiffTag.jpegInterchangeFormatLength), 1) ?? [];
+  return offset && length ? reader.jpegAt(offset, length, image?.compression === 6 ? 'image' : 'thumbnail', image) : undefined;
 }
 
 async function imageOf(reader: TiffReader, entries: Map<number, Entry>, kind: TiffImage['kind']): Promise<TiffImage | undefined> {
-  const first = async (tag: number, fallback: number) => (await reader.numbers(entries.get(tag)))?.[0] ?? fallback;
+  const first = async (tag: number, fallback: number) => (await reader.numbers(entries.get(tag), 1))?.[0] ?? fallback;
   const width = await first(tiffTag.imageWidth, 0), height = await first(tiffTag.imageLength, 0);
   if (width <= 0 || height <= 0)
     return undefined;
-  const samplesPerPixel = await first(tiffTag.samplesPerPixel, 1);
+  const samplesPerPixel = Math.max(1, await first(tiffTag.samplesPerPixel, 1));
+  const planar = await first(tiffTag.planarConfiguration, 1);
   const tiled = entries.has(tiffTag.tileWidth) && entries.has(tiffTag.tileOffsets);
   const blockWidth = tiled ? await first(tiffTag.tileWidth, 0) : width;
   const blockHeight = tiled ? await first(tiffTag.tileLength, 0) : Math.min(await first(tiffTag.rowsPerStrip, height), height);
-  const offsets = await reader.numbers(entries.get(tiled ? tiffTag.tileOffsets : tiffTag.stripOffsets));
-  const byteCounts = await reader.numbers(entries.get(tiled ? tiffTag.tileByteCounts : tiffTag.stripByteCounts));
-  if (blockWidth <= 0 || blockHeight <= 0 || !offsets || !byteCounts || offsets.length !== byteCounts.length)
+  if (blockWidth <= 0 || blockHeight <= 0)
+    return undefined;
+  // As many offsets and sizes as the strips or tiles of the image's size, which a broken count does not change.
+  const blocks = (tiled ? Math.ceil(width / blockWidth) : 1) * Math.ceil(height / blockHeight) * (planar === 2 ? samplesPerPixel : 1);
+  const offsets = await reader.numbers(entries.get(tiled ? tiffTag.tileOffsets : tiffTag.stripOffsets), blocks);
+  const byteCounts = await reader.numbers(entries.get(tiled ? tiffTag.tileByteCounts : tiffTag.stripByteCounts), blocks);
+  if (offsets?.length !== blocks || byteCounts?.length !== blocks)
     return undefined;
   const compression = await first(tiffTag.compression, 1);
+  const bitsPerSample = await first(tiffTag.bitsPerSample, 1);
+  const photometric = await first(tiffTag.photometric, samplesPerPixel >= 3 ? 2 : 1);
+  const paletteEntries = photometric === 3 && bitsPerSample <= 8 ? 2 ** bitsPerSample : 0;
   return {
-    kind, width, height, samplesPerPixel, tiled, blockWidth, blockHeight, offsets, byteCounts, compression,
-    bitsPerSample: await first(tiffTag.bitsPerSample, 1),
+    kind, width, height, samplesPerPixel, tiled, blockWidth, blockHeight, offsets, byteCounts, compression, bitsPerSample,
+    photometric, planar,
     sampleFormat: await first(tiffTag.sampleFormat, 1),
-    photometric: await first(tiffTag.photometric, samplesPerPixel >= 3 ? 2 : 1),
-    planar: await first(tiffTag.planarConfiguration, 1),
     predictor: await first(tiffTag.predictor, 1),
     subfileType: await first(tiffTag.newSubfileType, 0),
     jpegTables: compression === 7 ? await reader.bytes(entries.get(tiffTag.jpegTables)) : undefined,
-    colorMap: await reader.numbers(entries.get(tiffTag.colorMap)),
+    colorMap: paletteEntries ? await reader.numbers(entries.get(tiffTag.colorMap), 3 * paletteEntries) : undefined,
   };
 }
 
@@ -314,12 +350,12 @@ export async function readTiffStructure(handle: FileHandle): Promise<TiffStructu
       if (jpeg)
         jpegs.push(jpeg);
       if (kind === 'first') {
-        orientation = (await reader.numbers(entries.get(tiffTag.orientation)))?.[0] ?? 1;
-        const thumbnail = await reader.photoshopThumbnail(entries.get(tiffTag.photoshop));
+        orientation = (await reader.numbers(entries.get(tiffTag.orientation), 1))?.[0] ?? 1;
+        const thumbnail = await reader.photoshopThumbnail(entries.get(tiffTag.photoshop), image);
         if (thumbnail)
           jpegs.push(thumbnail);
       }
-      return { next, subIfds: await reader.numbers(entries.get(tiffTag.subIfds)) ?? [] };
+      return { next, subIfds: await reader.numbers(entries.get(tiffTag.subIfds), maxDirectories) ?? [] };
     };
     for (let offset = await reader.firstDirectory(); offset && !seen.has(offset) && seen.size < maxDirectories;) {
       const { next, subIfds } = await visit(offset, seen.size === 0 ? 'first' : 'page');
@@ -369,49 +405,55 @@ export type TiffThumbnailSource =
 const longerSideOf = (source: { width: number, height: number }) => Math.max(source.width, source.height);
 
 /**
- * What the thumbnail of `longerSide` pixels on its longer side, at `quality`, is made from; null where nothing in the
- * file can be: an image too large to decode without a reduced copy (maxDecodedPixels), or none that is decodable.
- * TL;DR: At High quality, the smallest of the decodable images and the JPEGs that is as large as the thumbnail, or
- * the largest of them where none is. At Fast, the smallest of the reduced copies and the JPEGs that is, or the
- * largest of them, as Fast shows the thumbnail that a photo holds (src-shared/user-settings/thumbnail-quality.ts),
- * and the first page only where the file holds none.
+ * What the thumbnail of `longerSide` pixels on its longer side is made from: the smallest of the images that the app
+ * decodes and the JPEGs that the page decodes that is as large as the thumbnail, or the largest of them where none is;
+ * null where nothing in the file can be.
+ * TL;DR: The same at High quality and at Fast, so that the thumbnail that the cache keeps of a photo at a size is the
+ * one that either would make: the cache knows a thumbnail by its photo and its size only. Fast shows the JPEG that a
+ * TIFF file holds as its thumbnail as it is, as a JPEG photo's EXIF thumbnail (exifThumbnailOf), which the cache does
+ * not keep.
  * Details:
- * - A reduced copy is an image of the first page's shape whose NewSubfileType says that it is one, a page of a
- *   GeoTIFF's overviews or an image of SubIFDs. A JPEG is preferred to an image of its size, as the page decodes it
- *   with Chromium's decoder.
- * - Not the JPEG that a place shows as the file's EXIF thumbnail (exifThumbnailOf): the page has the app make a
- *   thumbnail only where that one is smaller than the size, or cannot be shown, as it lies on its side or does not
- *   decode (needsMadeThumbnail in src/app/jpeg-png-thumbnail/jpeg-png-thumbnail.service.ts).
+ * - The images are the first page and its reduced copies: those of its shape and no larger that its SubIFDs point to,
+ *   and the pages that NewSubfileType says are reduced copies, a GeoTIFF's overviews; not a mask, nor another page.
+ *   Not one larger than maxDecodedPixels, so that a reduced copy, of any size, is taken rather than none.
+ * - The JPEGs are those of the first page and of its reduced copies, and one of a directory that describes no image,
+ *   as EXIF's IFD1: not one of another page's image. A JPEG is preferred to an image of its size, as the page decodes
+ *   it with Chromium's decoder.
+ * - Not the JPEG that a place shows as the file's EXIF thumbnail: the page has the app make a thumbnail only where
+ *   that one is smaller than the size, or cannot be shown, as it lies on its side or does not decode (needsMadeThumbnail
+ *   in src/app/jpeg-png-thumbnail/jpeg-png-thumbnail.service.ts).
  */
-export function sourceForThumbnail(structure: TiffStructure, longerSide: number, quality: ThumbnailQuality): TiffThumbnailSource | null {
+export function sourceForThumbnail(structure: TiffStructure, longerSide: number): TiffThumbnailSource | null {
   const [first] = structure.images;
-  const shapeOfFirst = (image: TiffImage) => first && Math.abs(image.width / image.height - first.width / first.height)
-    <= 0.02 * (first.width / first.height);
-  const reduced = structure.images.filter(image => image !== first && (image.subfileType & 1) && !(image.subfileType & 4) && shapeOfFirst(image));
-  const images = (first ? [first, ...reduced] : []).filter(isDecodable);
+  const isCopyOfFirst = (image: TiffImage) => image !== first && first && !(image.subfileType & 4)
+    && (image.kind === 'sub' || (image.subfileType & 1)) && image.width <= first.width && image.height <= first.height
+    && Math.abs(image.width / image.height - first.width / first.height) <= 0.02 * (first.width / first.height);
+  const ofPhoto = new Set(first ? [first, ...structure.images.filter(isCopyOfFirst)] : []);
+  const images = [...ofPhoto].filter(image => isDecodable(image) && image.width * image.height <= maxDecodedPixels);
   const exifThumbnail = exifThumbnailOf(structure);
+  const jpegs = structure.jpegs.filter(jpeg => jpeg !== exifThumbnail && (!jpeg.ofImage || ofPhoto.has(jpeg.ofImage)));
   const candidates: (TiffThumbnailSource & { size: number })[] = [
-    ...structure.jpegs.filter(jpeg => jpeg !== exifThumbnail).map(jpeg => ({ kind: 'jpeg' as const, jpeg, size: longerSideOf(jpeg) })),
+    ...jpegs.map(jpeg => ({ kind: 'jpeg' as const, jpeg, size: longerSideOf(jpeg) })),
     ...images.map(image => ({ kind: 'image' as const, image, size: longerSideOf(image) })),
   ];
-  const held = candidates.filter(candidate => candidate.kind === 'jpeg' || candidate.image !== first);
-  const pool = quality === 'fast' && held.length > 0 ? held : candidates;
-  // The smallest as large as the thumbnail, a JPEG before an image of its size; or else the largest.
-  const bySize = [...pool].sort((a, b) => a.size - b.size || (a.kind === 'jpeg' ? -1 : 1) - (b.kind === 'jpeg' ? -1 : 1));
-  const chosen = bySize.find(candidate => candidate.size >= longerSide) ?? bySize[bySize.length - 1];
-  if (!chosen || (chosen.kind === 'image' && chosen.image.width * chosen.image.height > maxDecodedPixels))
+  // By size, a JPEG before an image of its size; the smallest as large as the thumbnail, or else the first of the largest.
+  const bySize = candidates.sort((a, b) => a.size - b.size || (a.kind === 'jpeg' ? -1 : 1) - (b.kind === 'jpeg' ? -1 : 1));
+  const largest = bySize.length ? bySize[bySize.length - 1].size : 0;
+  const chosen = bySize.find(candidate => candidate.size >= longerSide) ?? bySize.find(candidate => candidate.size === largest);
+  if (!chosen)
     return null;
   return chosen.kind === 'jpeg' ? { kind: 'jpeg', jpeg: chosen.jpeg } : { kind: 'image', image: chosen.image };
 }
 
 /**
  * The JPEG that the file holds as its thumbnail, which a place shows as a JPEG photo's EXIF thumbnail: the largest
- * of Photoshop's and those of its directories up to maxExifThumbnailLongerSide, not the pixels of an image of
- * old-style JPEG.
+ * of Photoshop's and those of its directories up to maxExifThumbnailLongerSide, of the first page or of a directory
+ * that describes no image, as EXIF's IFD1; not the pixels of an image of old-style JPEG.
  */
 export function exifThumbnailOf(structure: TiffStructure): TiffJpeg | undefined {
-  return structure.jpegs.filter(jpeg => jpeg.role === 'thumbnail' && longerSideOf(jpeg) <= maxExifThumbnailLongerSide)
-    .sort((a, b) => longerSideOf(b) - longerSideOf(a))[0];
+  const [first] = structure.images;
+  return structure.jpegs.filter(jpeg => jpeg.role === 'thumbnail' && (!jpeg.ofImage || jpeg.ofImage === first)
+    && longerSideOf(jpeg) <= maxExifThumbnailLongerSide).sort((a, b) => longerSideOf(b) - longerSideOf(a))[0];
 }
 
 /**

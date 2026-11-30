@@ -57,8 +57,8 @@ describe('JpegPngThumbnailService', () => {
   /** The CR3 photos whose camera's JPEG is read to be made, with the size that it is read for, and what that gives. */
   let readCr3: [string, number][];
   let readingCr3: Map<string, Promise<PhotoFileForThumbnail | null>>;
-  /** The TIFF photos whose JPEG is read or made to be made, with the size and the quality, and what that gives. */
-  let readTiff: [string, number, ThumbnailQuality][];
+  /** The TIFF photos whose JPEG is read or made to be made, with the size, and what that gives. */
+  let readTiff: [string, number][];
   let readingTiff: Map<string, Promise<PhotoFileForThumbnail | null>>;
   /** What the decoder makes of each photo; a thumbnail unless a test says otherwise. */
   let decoding: Map<string, () => Promise<Blob>>;
@@ -114,8 +114,8 @@ describe('JpegPngThumbnailService', () => {
             readCr3.push([photoPath, longerSide]);
             return readingCr3.get(photoPath) ?? Promise.resolve({ bytes: new Uint8Array([4, 5, 6]), lastModified });
           },
-          readTiffJpeg: (photoPath: string, longerSide: number, quality: ThumbnailQuality) => {
-            readTiff.push([photoPath, longerSide, quality]);
+          readTiffJpeg: (photoPath: string, longerSide: number) => {
+            readTiff.push([photoPath, longerSide]);
             return readingTiff.get(photoPath) ?? Promise.resolve({ bytes: new Uint8Array([7, 8, 9]), lastModified });
           },
           makeThumbnail: (_bytes: Uint8Array, photoPath: string, longerSide: number) => {
@@ -242,26 +242,27 @@ describe('JpegPngThumbnailService', () => {
     expect(readCr3).toEqual([]);
   });
 
-  it('makes the thumbnail of a TIFF photo at either quality from the JPEG that the main process reads or makes for the size and the quality', async () => {
+  it('makes the thumbnail of a TIFF photo at either quality from the JPEG that the main process reads or makes for the size', async () => {
     const photo = photoAt('/photos/band.tif');
     size.set(2000);
     await service.prepare([photo]);
     service.watch(photo.path);
     await pass();
-    expect(readTiff).toEqual([[photo.path, 2000, 'high']]);
+    expect(readTiff).toEqual([[photo.path, 2000]]);
     expect(read).toEqual([]);
     expect(sizesMade).toEqual([2000]);
     expect(saved).toEqual([[photo.path, lastModified, true]]);
     expect(service.stateOf(photo.path)).toEqual({ kind: 'cached', filePath: '/cache/photos/band.tif.plm.jpg', longerSide: 2000 });
 
-    // At Fast, at 400 pixels, from a reduced copy that the file holds where it has one (src-main/tiff/tiff-file.ts).
+    // At Fast, at 400 pixels, as at High quality at 400, so that the cache's thumbnail serves both
+    // (sourceForThumbnail in src-main/tiff/tiff-file.ts).
     service.reset();
     readTiff = [];
     quality.set('fast');
     await service.prepare([photo]);
     service.watch(photo.path);
     await pass();
-    expect(readTiff).toEqual([[photo.path, 400, 'fast']]);
+    expect(readTiff).toEqual([[photo.path, 400]]);
   });
 
   it('shows a TIFF photo whose thumbnail cannot be made as one that the page cannot make, and keeps nothing of it', async () => {

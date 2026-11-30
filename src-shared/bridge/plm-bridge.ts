@@ -3,7 +3,6 @@ import type { HeifEmbeddedThumbnail, HeifWholeImage } from '../heif/heif-images.
 import type { IpcParams } from '../ipc/ipc-params.js';
 import type { PhotoDataViewerIpcParams } from '../photo-data-viewer/photo-data-viewer-ipc-params.js';
 import type { StartupMetadata } from '../startup/startup-metadata.js';
-import type { ThumbnailQuality } from '../user-settings/thumbnail-quality.js';
 
 /** The tree of a folder that the user opens, which the main process made (src-main/directory-tree/), as plain data. */
 export type DirectoryTreeResult =
@@ -120,10 +119,10 @@ export interface PlmBridge {
   };
   readonly tiff: {
     /**
-     * The JPEG from which the page makes the photo's thumbnail of `longerSide` pixels on its longer side at `quality`;
-     * null when none can be made.
+     * The JPEG from which the page makes the photo's thumbnail of `longerSide` pixels on its longer side; null when
+     * none can be made.
      */
-    jpegForThumbnail(filePath: string, longerSide: number, quality: ThumbnailQuality): Promise<TiffJpegForThumbnail | null>;
+    jpegForThumbnail(filePath: string, longerSide: number): Promise<TiffJpegForThumbnail | null>;
   };
   /**
    * Whether the metadata of each photo marks a face, for the search for faces (src-main/face-search/): up to 100

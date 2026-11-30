@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { decodeTiffImage, type DecodedTiffImage } from '../../../src-main/tiff/tiff-decoding.js';
-import { readAt, readTiffStructure } from '../../../src-main/tiff/tiff-file.js';
+import { readAt, readTiffStructure, type TiffImage } from '../../../src-main/tiff/tiff-file.js';
 import { tiffFile } from '../../test-util/tiff-file.mjs';
 
 // An image of four colors, one in each quarter, so that a thumbnail of any layout shows them in their places.
@@ -24,6 +24,7 @@ function colorIn(image: DecodedTiffImage, quarter: keyof typeof colors): number[
 function assertQuarters(image: DecodedTiffImage, expected: Record<keyof typeof colors, number[]>, tolerance: number, what: string) {
   for (const quarter of Object.keys(colors) as (keyof typeof colors)[]) {
     const actual = colorIn(image, quarter);
+    assert.strictEqual(actual.length, 3, `${what}, ${quarter}: no pixel`);
     assert(actual.every((value, index) => Math.abs(value - expected[quarter][index]) <= tolerance),
       `${what}, ${quarter}: ${actual} against ${expected[quarter]}`);
   }
@@ -97,6 +98,13 @@ describe('Decoding an image of a TIFF file for its thumbnail (in main process)',
       samples: (x: number, y: number) => [(x < 60) === (y < 40) ? 0 : 1] }] })), blackAndWhite, 0, '1 bit');
   });
 
+  it('stretches a band of 12 bits whose values are signed, from below zero to above', async () => {
+    // -2 on the left and 2 on the right, which are 4094 and 2 unsigned.
+    const image = await decoded(tiffFile({ pages: [{ width: 64, height: 16, samplesPerPixel: 1, bitsPerSample: 12, sampleFormat: 2,
+      samples: (x: number) => [x < 32 ? -2 : 2] }] }), 64);
+    assert(image.rgba[0] < image.rgba[63 * 4], `left ${image.rgba[0]}, right ${image.rgba[63 * 4]}`);
+  });
+
   it('stretches a band of 16 or 12 bits from its 1st to its 99th percentile, as a drone\'s camera of heat writes values in a narrow range', async () => {
     // Values of a field from 7,647 to 7,907, as a camera of heat wrote them, which show as one grey unstretched.
     const field = (x: number, y: number) => [7647 + Math.round(260 * ((x + y) % 40) / 39)];
@@ -109,12 +117,50 @@ describe('Decoding an image of a TIFF file for its thumbnail (in main process)',
     }
   });
 
-  it('keeps the shape of the image, does not enlarge a small one, and takes a strip without compression a part at a time', async () => {
+  it('keeps the shape of the image, and does not enlarge a small one', async () => {
     const tall = await decoded(tiffFile({ pages: [{ width: 30, height: 900, samples: quarters(30, 900), rowsPerStrip: 900 }] }), 400);
     assert.deepStrictEqual([tall.width, tall.height], [13, 400]);
     const small = await decoded(tiffFile({ pages: [{ width: 30, height: 20, samples: quarters(30, 20) }] }), 400);
     assert.deepStrictEqual([small.width, small.height], [30, 20]);
     assertQuarters(small, colors, 0, 'small');
+  });
+
+  /** An image of 8-bit RGB in one strip without compression, of the size given, which `read` gives the bytes of. */
+  const oneStrip = (width: number, height: number, byteCount = width * height * 3): TiffImage => ({
+    kind: 'first', width, height, bitsPerSample: 8, samplesPerPixel: 3, sampleFormat: 1, compression: 1, photometric: 2,
+    planar: 1, predictor: 1, subfileType: 0, tiled: false, blockWidth: width, blockHeight: height, offsets: [1000], byteCounts: [byteCount],
+  });
+
+  it('reads a strip without compression 8 MB at a time, so that one of any size is decoded, as one of 288 MB', async () => {
+    const reads: [number, number][] = [];
+    // Grey 200 in the top half and 50 below, as the bytes of the file say.
+    const readOf = (width: number, height: number) => async (offset: number, length: number) => {
+      reads.push([offset, length]);
+      const bytes = new Uint8Array(length);
+      for (let at = 0; at < length; at++) bytes[at] = (offset - 1000 + at) / (width * 3) < height / 2 ? 200 : 50;
+      return bytes;
+    };
+    const twelve = await decodeTiffImage(readOf(4000, 1000), oneStrip(4000, 1000), true, 400);
+    assert.deepStrictEqual(reads, [[1000, 699 * 12_000], [1000 + 699 * 12_000, 301 * 12_000]]);
+    assert.deepStrictEqual([twelve.width, twelve.height, twelve.rgba[0], twelve.rgba[(twelve.height - 1) * twelve.width * 4]], [400, 100, 200, 50]);
+
+    reads.length = 0;
+    const large = await decodeTiffImage(readOf(12_000, 8000), oneStrip(12_000, 8000), true, 400);
+    assert.deepStrictEqual([large.width, large.height], [400, 267]);
+    assert(reads.every(([, length]) => length <= 8 * 1024 * 1024), 'no read of more than 8 MB');
+    assert.strictEqual(reads.reduce((sum, [, length]) => sum + length, 0), 12_000 * 8000 * 3);
+  });
+
+  it('reads a strip without compression within the bytes that it is said to have, and takes the rest as black', async () => {
+    const reads: [number, number][] = [];
+    const read = async (offset: number, length: number) => {
+      reads.push([offset, length]);
+      return new Uint8Array(length).fill(200);
+    };
+    // A strip of 100 rows of 30 pixels said to have the bytes of 40 rows.
+    const image = await decodeTiffImage(read, oneStrip(30, 100, 40 * 90), true, 100);
+    assert.deepStrictEqual(reads, [[1000, 40 * 90]]);
+    assert.deepStrictEqual([image.rgba[0], image.rgba[(99 * 30) * 4]], [200, 0]);
   });
 
   it('decodes a tile that the file leaves out, as GDAL does one of zeros, to black, and rejects data that do not decompress', async () => {

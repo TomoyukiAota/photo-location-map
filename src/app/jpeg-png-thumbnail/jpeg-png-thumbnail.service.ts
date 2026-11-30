@@ -98,7 +98,7 @@ function isRefusedData(error: unknown): boolean {
  * those of its CR3 photos too, from the JPEG that the camera wrote in each, as large as the size or larger where it
  * has one (src-main/cr3/cr3-preview.ts). A TIFF photo's from a JPEG that the main process reads of the file or makes of
  * one of its images, as Chromium decodes no TIFF: the smallest image as large as the size, a reduced copy where the
- * file holds one (src-main/tiff/).
+ * file holds one, the same at either quality (src-main/tiff/tiff-file.ts).
  * TL;DR: Those that a place shows are made first, the last asked for first; then the folder's others, one at a time,
  * so that the next time it is opened every thumbnail is in the cache. They are made at the size that the settings
  * chose when the folder was opened, or when the settings were saved since (applySettings).
@@ -416,7 +416,7 @@ export class JpegPngThumbnailService {
    * made of one of its images (src-main/tiff/tiff-thumbnail.ts).
    */
   private async make(photoPath: string, generation: number): Promise<void> {
-    const { quality, longerSide } = this.madeAt;
+    const { longerSide } = this.madeAt;
     const show = (state: JpegPngThumbnailState) => {
       if (generation === this.generation)
         this.set(photoPath, state);
@@ -424,7 +424,7 @@ export class JpegPngThumbnailService {
     try {
       const extension = this.photosByPath.get(photoPath)?.filenameExtension ?? '';
       const photo = FilenameExtension.isCr3(extension) ? await this.source.readCr3Jpeg(photoPath, longerSide)
-        : FilenameExtension.isTiff(extension) ? await this.source.readTiffJpeg(photoPath, longerSide, quality)
+        : FilenameExtension.isTiff(extension) ? await this.source.readTiffJpeg(photoPath, longerSide)
         : await this.source.readPhoto(photoPath);
       if (generation !== this.generation)
         return;

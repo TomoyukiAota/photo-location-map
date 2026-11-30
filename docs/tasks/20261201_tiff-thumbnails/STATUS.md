@@ -12,7 +12,10 @@ shown the measurements below, chose all four of its recommendations:
    decodes it a strip or a tile at a time in a utility process, with node:zlib and UTIF2's codecs.
 2. A band of 16 or 12 bits, as a drone's camera writes, is stretched from its 1st to its 99th percentile.
 3. An image without a reduced copy is decoded up to 500 megapixels; a larger one shows that it has no thumbnail.
-4. At Fast, a small image that the file holds is shown as it is, as a CR3 photo's camera JPEG is.
+4. At Fast, a small image that the file holds is shown as it is, as a CR3 photo's camera JPEG is: a JPEG that the file
+   holds as its thumbnail, as Photoshop writes one. A thumbnail that the app makes is made of the same image at either
+   quality, the smallest as large as the size, as the cache knows a thumbnail by its photo and its size only: one made
+   at Fast of a smaller reduced copy would have been shown at High quality too.
 
 ## How a TIFF photo was shown
 
@@ -89,6 +92,10 @@ time / the most memory of the process.
   points to as EXIF puts one. `readerVersion` of the photo data cache is 2.
 - `utif2` is a dependency of the app itself, at 4.1.0, which Jimp brought already: the codecs that the decoding takes
   are not UTIF2's declared API.
+- Against broken or crafted files: of an image, only as many offsets of strips or tiles as its size needs are read, and
+  at most 32 MB of the values of a file's directories together, which several directories may share; a JPEG of the
+  file up to 64 MB; a strip without compression within the bytes that it is said to have; and the utility process
+  decodes a file only of the size and the time that the main process read its directories of.
 
 ## Left for later
 

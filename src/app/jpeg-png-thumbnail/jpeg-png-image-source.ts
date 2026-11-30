@@ -1,6 +1,5 @@
 import { Service } from '@angular/core';
 import { bridge, PhotoFileForThumbnail, ThumbnailState } from '../../../src-shared/bridge/plm-bridge';
-import { ThumbnailQuality } from '../../../src-shared/user-settings/thumbnail-quality';
 import { makeThumbnailJpeg, orientedJpegToDecode, pageHasImageDecoder } from './jpeg-png-image-decoding';
 
 /**
@@ -36,12 +35,12 @@ export class JpegPngImageSource {
   }
 
   /**
-   * The JPEG from which the thumbnail of `longerSide` pixels at `quality` of a TIFF photo is made, turned as the photo
-   * is (orientedJpegToDecode), with the time of the TIFF file: one that the file holds, or one that the main process
-   * made of one of its images (src-main/tiff/); null when none can be made, or the file cannot be read.
+   * The JPEG from which the thumbnail of `longerSide` pixels of a TIFF photo is made, turned as the photo is
+   * (orientedJpegToDecode), with the time of the TIFF file: one that the file holds, or one that the main process made
+   * of one of its images (src-main/tiff/); null when none can be made, or the file cannot be read.
    */
-  public async readTiffJpeg(photoPath: string, longerSide: number, quality: ThumbnailQuality): Promise<PhotoFileForThumbnail | null> {
-    const jpeg = await bridge().tiff.jpegForThumbnail(photoPath, longerSide, quality);
+  public async readTiffJpeg(photoPath: string, longerSide: number): Promise<PhotoFileForThumbnail | null> {
+    const jpeg = await bridge().tiff.jpegForThumbnail(photoPath, longerSide);
     const bytes = jpeg && orientedJpegToDecode(jpeg);
     return bytes ? { bytes, lastModified: jpeg.lastModified } : null;
   }

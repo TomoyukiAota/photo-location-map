@@ -22,6 +22,7 @@ import { writeDegreesMinutesSeconds } from './jpeg-with-location-and-date.mjs';
  * @property {number} [subfileType] NewSubfileType: 1 for a reduced copy.
  * @property {number} [sampleFormat] 2 for signed integers.
  * @property {number[]} [colorMap] For photometric 3, 3 × 2^bitsPerSample values of 16 bits.
+ * @property {Uint8Array} [jpegInterchange] A JPEG that the image's directory points to with JPEGInterchangeFormat.
  */
 
 const types = { BYTE: 1, ASCII: 2, SHORT: 3, LONG: 4, RATIONAL: 5, UNDEFINED: 7, LONG8: 16 };
@@ -159,9 +160,10 @@ function blocksOf(image, littleEndian) {
           }
           rowBytes.push(packSamples(values, bits, littleEndian));
         }
+        // PackBits packs each row on its own, as TIFF has it; the others the whole strip or tile.
         const raw = Buffer.concat(rowBytes);
         blocks.push(compression === 'deflate' ? deflateSync(raw) : compression === 'lzw' ? lzwEncode(raw)
-          : compression === 'packbits' ? packBits(raw) : raw);
+          : compression === 'packbits' ? Buffer.concat(rowBytes.map(packBits)) : raw);
       }
   return { blocks, blockWidth, blockHeight };
 }
@@ -198,10 +200,15 @@ function withDefaults(spec) {
  */
 export function tiffFile(file) {
   const littleEndian = file.littleEndian ?? true, big = !!file.bigTiff;
+  // Words start at an even offset in TIFF, and at a multiple of 8 in BigTIFF.
+  const alignment = big ? 8 : 2;
   const chunks = [];
   let position = 0;
+  const pad = () => {
+    while (position % alignment) { chunks.push(Buffer.alloc(1)); position++; }
+  };
   const append = bytes => {
-    if (position % 2) { chunks.push(Buffer.alloc(1)); position++; }
+    pad();
     const at = position;
     chunks.push(Buffer.from(bytes));
     position += bytes.length;
@@ -222,6 +229,7 @@ export function tiffFile(file) {
     return { offsets: blocks.map(block => append(block)), counts: blocks.map(block => block.length), blockWidth, blockHeight };
   };
   const pagePixels = pages.map(pixelsOf), subPixels = subIfds.map(pixelsOf);
+  const pageJpegsAt = pages.map(image => image.jpegInterchange && append(image.jpegInterchange));
   const photoshop = file.photoshopThumbnail && photoshopResources(file.photoshopThumbnail);
   const exifThumbnailAt = file.exifThumbnail && append(file.exifThumbnail);
 
@@ -230,7 +238,7 @@ export function tiffFile(file) {
     entries.sort((a, b) => a.tag - b.tag);
     const countBytes = big ? 8 : 2, entryBytes = big ? 20 : 12, inline = big ? 8 : 4, nextBytes = big ? 8 : 4;
     const size = countBytes + entries.length * entryBytes + nextBytes;
-    if (position % 2) { chunks.push(Buffer.alloc(1)); position++; }
+    pad();
     const start = position;
     const directory = Buffer.alloc(size);
     if (big) u64(directory, entries.length, 0); else u16(directory, entries.length, 0);
@@ -255,7 +263,7 @@ export function tiffFile(file) {
       if (count * typeSizes[entry.type] <= inline) {
         bytes.copy(directory, field, 0, count * typeSizes[entry.type]);
       } else {
-        if (valuesAt % 2) valuesAt++;
+        valuesAt += (alignment - valuesAt % alignment) % alignment;
         if (big) u64(directory, valuesAt, field); else u32(directory, valuesAt, field);
         values.push({ at: valuesAt, bytes });
         valuesAt += bytes.length;
@@ -319,7 +327,11 @@ export function tiffFile(file) {
     ]);
     firstExtras.push({ tag: 0x8825, type: offsetType, values: [gps.start] });
   }
-  const directories = pages.map((image, index) => writeDirectory([...imageEntries(image, pagePixels[index]), ...(index === 0 ? firstExtras : [])]));
+  const pageJpegEntries = index => pages[index].jpegInterchange ? [
+    { tag: 513, type: types.LONG, values: [pageJpegsAt[index]] }, { tag: 514, type: types.LONG, values: [pages[index].jpegInterchange.length] },
+  ] : [];
+  const directories = pages.map((image, index) => writeDirectory([...imageEntries(image, pagePixels[index]), ...pageJpegEntries(index),
+    ...(index === 0 ? firstExtras : [])]));
   if (file.exifThumbnail) {
     directories.push(writeDirectory([
       { tag: 259, type: types.SHORT, values: [6] },
@@ -345,12 +357,29 @@ function photoshopResources(jpeg) {
     head.writeUInt32BE(data.length, 8);
     return Buffer.concat([head, data, Buffer.alloc(data.length & 1)]);
   };
+  // Format 1 (JFIF), the size, the bytes of a row of 24 bits padded to 4, their total, the JPEG's size, 24 bits, 1 plane.
+  const { width, height } = jpegFrameSizeOf(jpeg);
+  const rowBytes = Math.ceil(width * 24 / 32) * 4;
   const header = Buffer.alloc(28);
-  header.writeUInt32BE(1, 0); // JFIF
+  header.writeUInt32BE(1, 0);
+  header.writeUInt32BE(width, 4);
+  header.writeUInt32BE(height, 8);
+  header.writeUInt32BE(rowBytes, 12);
+  header.writeUInt32BE(rowBytes * height, 16);
   header.writeUInt32BE(jpeg.length, 20);
   header.writeUInt16BE(24, 24);
   header.writeUInt16BE(1, 26);
   return Buffer.concat([resource(1005, Buffer.alloc(16)), resource(1036, Buffer.concat([header, Buffer.from(jpeg)]))]);
+}
+
+/** The size in a JPEG's start of frame. */
+function jpegFrameSizeOf(jpeg) {
+  const bytes = Buffer.from(jpeg);
+  for (let at = 2; at + 9 < bytes.length; at += 2 + bytes.readUInt16BE(at + 2)) {
+    if (bytes[at + 1] >= 0xc0 && bytes[at + 1] <= 0xc2)
+      return { height: bytes.readUInt16BE(at + 5), width: bytes.readUInt16BE(at + 7) };
+  }
+  throw new Error('The JPEG has no start of frame.');
 }
 
 /** A JPEG of `width` × `height` of one color, as a thumbnail that a TIFF file holds. */
