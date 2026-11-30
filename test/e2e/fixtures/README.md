@@ -45,6 +45,10 @@ shooting time, and the three JPEGs that the camera wrote in the file, of
 The copy keeps the author's notice in the EXIF data, "Copyright Len Philpot,
 All Rights Reserved", as the license asks that it be kept.
 
+The original, too large for this repository, is kept as it is in
+[`cr3/IMG_0028.CR3` of photo-location-map-test-resources](https://github.com/TomoyukiAota/photo-location-map-test-resources/blob/main/cr3/IMG_0028.CR3),
+in case the post above goes away.
+
 `script/test-fixtures/make-cr3-fixture.js` makes the copy again from the
 original, whose SHA-256 is
 `95d64f6f0fdf3425710b2676fcf4e501d6cc15684c5874e546e357fb380d4877`, and tells
