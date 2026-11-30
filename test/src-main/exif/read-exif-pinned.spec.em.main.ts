@@ -12,7 +12,7 @@ import { jpegWithoutExifThumbnail } from '../../test-util/jpeg-without-exif-thum
 import { repositoryPath } from '../../test-util/repository.js';
 
 // TL;DR: What readExif() gives of the test photos, pinned with readerVersion of the photo data cache, so that a change
-// of what it gives fails here until readerVersion is bumped.
+// of what it gives fails here, and what the failure prints to pin passes only with readerVersion bumped.
 // Details: The photo data cache (src-main/exif/photo-data-cache.ts) gives a photo that has not changed on disk as
 // readExif() gave it when the photo was kept, until readerVersion changes, which has every photo read again. A change
 // of what readExif() gives without a bump would leave the unchanged photos of every user as they were read before,
@@ -83,6 +83,8 @@ function pinnableResult(result: ExifReadResult): unknown {
  * What readExif() gave of each photo with the readerVersion here. Each of them is one that the photo data cache keeps:
  * none failed, and none has a thumbnail that could not be extracted, or one that comes with its bytes. Not a TIFF made
  * by test/test-util/tiff-with-directories-after-pixels.mjs, whose thumbnail exifr cannot extract.
+ * Pin here what a failure prints, with readerVersion of the cache bumped to its number: results changed here by hand,
+ * with the readerVersion here as it was, would pass without the bump.
  */
 const pinned = {
   readerVersion: 1,

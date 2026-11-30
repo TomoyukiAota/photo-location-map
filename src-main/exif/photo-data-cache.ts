@@ -45,7 +45,8 @@ const formatVersion = 1;
  * photo is read again: the cache would give a photo that has not changed on disk as it was read before, until the user
  * deleted the cache. The code that makes what readExif() gives says so where it is, and
  * test/src-main/exif/read-exif-pinned.spec.em.main.ts, which pins what it gives of the test photos with this, fails
- * until this is bumped.
+ * when it changes. The test does not bump this, but what its failure prints to pin passes only once this is the
+ * number printed with it.
  */
 export const readerVersion = 1;
 

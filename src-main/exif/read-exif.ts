@@ -53,7 +53,8 @@ async function frameSizeOf(read: ReadBytes): Promise<FrameSize | null> {
  *   thumbnail's shape (isExifThumbnailOnItsSide in src/app/shared/exif-thumbnail-on-its-side.ts).
  * - The photo data cache keeps what this gives (src-main/exif/photo-data-cache.ts): bump readerVersion there when it
  *   changes, here or in what this calls. test/src-main/exif/read-exif-pinned.spec.em.main.ts pins what it gives of
- *   the test photos, and fails until then.
+ *   the test photos with readerVersion, and fails when it changes; it does not bump readerVersion, but what its
+ *   failure prints to pin passes only with readerVersion bumped.
  */
 export async function readExif(filePath: string): Promise<ExifReadResult> {
   if (FilenameExtension.isCr3(extname(filePath).toLowerCase()))
