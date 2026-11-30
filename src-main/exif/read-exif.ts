@@ -15,7 +15,10 @@ import { exifrOptions } from './exifr-options.js';
 /** An error as one line for the log: its name and message, or what was thrown as a string. */
 const describe = (error: unknown): string => (error instanceof Error ? `${error.name}: ${error.message}` : String(error));
 
-/** Only the fields the app uses, so that IPC copies no more than it needs. */
+/**
+ * Only the fields the app uses, so that IPC copies no more than it needs. The photo data cache keeps them: bump
+ * readerVersion (src-main/exif/photo-data-cache.ts) when they change.
+ */
 function pickOutput(output: Record<string, unknown>): ExifReadOutput {
   const picked: ExifReadOutput = {};
   for (const key of ['DateTimeOriginal', 'ExifImageHeight', 'ExifImageWidth', 'latitude', 'longitude', 'Orientation', 'Make'] as const) {
@@ -26,7 +29,8 @@ function pickOutput(output: Record<string, unknown>): ExifReadOutput {
 
 /**
  * The size of a JPEG's frame, read through the file that exifr opened to parse its EXIF data; null for another file,
- * or where the file could not be read, for which the renderer takes the size in the EXIF data.
+ * or where the file could not be read, for which the renderer takes the size in the EXIF data. The photo data cache
+ * keeps it: bump readerVersion (src-main/exif/photo-data-cache.ts) when it changes.
  */
 async function frameSizeOf(read: ReadBytes): Promise<FrameSize | null> {
   try {
@@ -47,6 +51,9 @@ async function frameSizeOf(read: ReadBytes): Promise<FrameSize | null> {
  * - The frame's size is read through the file that exifr opened for the parse, which `parseMs` counts too
  *   (managedExifr.parseWithRead()): the size of the pixels for certain, against which the renderer checks the
  *   thumbnail's shape (isExifThumbnailOnItsSide in src/app/shared/exif-thumbnail-on-its-side.ts).
+ * - The photo data cache keeps what this gives (src-main/exif/photo-data-cache.ts): bump readerVersion there when it
+ *   changes, here or in what this calls. test/src-main/exif/read-exif-pinned.spec.em.main.ts pins what it gives of
+ *   the test photos, and fails until then.
  */
 export async function readExif(filePath: string): Promise<ExifReadResult> {
   if (FilenameExtension.isCr3(extname(filePath).toLowerCase()))
@@ -77,7 +84,8 @@ export async function readExif(filePath: string): Promise<ExifReadResult> {
 /**
  * What the page is told of the thumbnail `bytes` of a photo whose EXIF data say `orientation`, which assumes 1 where
  * they say none, as the page did: its size as shown, for a JPEG that the page decodes, which it shows from the main
- * process when it shows it (exifThumbnailJpeg); or that it is cut short; or its bytes, for another one.
+ * process when it shows it (exifThumbnailJpeg); or that it is cut short; or its bytes, for another one. The photo data
+ * cache keeps what this gives: bump readerVersion (src-main/exif/photo-data-cache.ts) when it changes.
  */
 export function exifThumbnailRead(bytes: Uint8Array, orientation = 1): ExifThumbnailRead {
   if (isCutShort(bytes))
@@ -98,7 +106,11 @@ export async function exifThumbnailJpeg(filePath: string, orientation: number): 
 }
 
 
-/** Reads the data needed to open a folder. CR3 previews are read separately when a view asks for one. */
+/**
+ * Reads the data needed to open a folder. CR3 previews are read separately when a view asks for one. The photo data
+ * cache keeps what this gives: bump readerVersion (src-main/exif/photo-data-cache.ts) when it changes, as when the CR3
+ * reader (src-main/cr3/) reads another box.
+ */
 async function readCr3Exif(filePath: string): Promise<ExifReadResult> {
   const parseStart = performance.now();
   try {

@@ -147,6 +147,11 @@ async function jpegRangeOf(handle: FileHandle, box: Box, kind: 'thumbnail' | 'pr
   return { kind, coding: version === 1 ? 'hevc' : 'jpeg', width, height, offset, length };
 }
 
+/**
+ * The boxes of a CR3 that hold its metadata, which readExif() reads of a CR3 photo (src-main/cr3/cr3-metadata.ts). The
+ * photo data cache keeps what readExif() gives: bump readerVersion (src-main/exif/photo-data-cache.ts) when what is
+ * read of them changes.
+ */
 const metadataKeys: Readonly<Partial<Record<string, keyof Cr3MetadataRanges>>> = {
   CMT1: 'ifd0',
   CMT2: 'exif',

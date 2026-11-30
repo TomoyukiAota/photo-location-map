@@ -42,7 +42,10 @@ const formatVersion = 1;
 
 /**
  * Bumped when what readExif() gives of a photo changes, as when it reads another field of the EXIF data, so that every
- * photo is read again.
+ * photo is read again: the cache would give a photo that has not changed on disk as it was read before, until the user
+ * deleted the cache. The code that makes what readExif() gives says so where it is, and
+ * test/src-main/exif/read-exif-pinned.spec.em.main.ts, which pins what it gives of the test photos with this, fails
+ * until this is bumped.
  */
 export const readerVersion = 1;
 
