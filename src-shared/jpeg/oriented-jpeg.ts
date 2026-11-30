@@ -45,6 +45,9 @@ function orientationSegment(orientation: number): Uint8Array {
  *   JPEG's own, which a camera's thumbnail seldom has, are left out, so that only the photo's orientation turns it.
  * - Orientation 1, or a value that EXIF does not have, gets no segment: the JPEG is shown as it is, as the canvas drew
  *   it.
+ * - readExif() gives the size that this gives of a photo's EXIF thumbnail, or that it gives none
+ *   (src-main/exif/read-exif.ts), which the photo data cache keeps: bump readerVersion
+ *   (src-main/exif/photo-data-cache.ts) when it changes.
  */
 export function orientedJpeg(jpeg: Uint8Array, orientation: number): OrientedJpeg | null {
   if (jpeg[0] !== 0xff || jpeg[1] !== 0xd8)

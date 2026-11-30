@@ -13,6 +13,8 @@ import { standsAlone } from './jpeg-segments.js';
  *   their lengths, as their content can hold 0xFF 0xD9, as a comment or a table can. Inside a scan's data, a 0xFF is
  *   followed by a zero or a restart marker, never by 0xD9. A whole thumbnail ends with EOI, or with a few bytes after
  *   it, so that a folder of photos costs the few segments of each and a comparison or two.
+ * - readExif() tells a photo's EXIF thumbnail cut short by this (src-main/exif/read-exif.ts), which the photo data
+ *   cache keeps: bump readerVersion (src-main/exif/photo-data-cache.ts) when what this tells changes.
  */
 export function isCutShort(jpeg: Uint8Array): boolean {
   if (jpeg[0] !== 0xff || jpeg[1] !== 0xd8)

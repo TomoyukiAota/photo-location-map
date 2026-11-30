@@ -49,6 +49,11 @@ async function readDirectory(handle: FileHandle, range: Cr3FileRange | undefined
   }
 }
 
+/**
+ * The metadata of a CR3, from its IFD0, ExifIFD and GPSInfo, as exifr reads them with `options`. With exifrOptions,
+ * what readExif() gives of a CR3 photo (src-main/exif/read-exif.ts), which the photo data cache keeps: bump
+ * readerVersion (src-main/exif/photo-data-cache.ts) when it changes.
+ */
 export async function readCr3Metadata(
   handle: FileHandle, metadata: Cr3Container['metadata'], options: ParseOptions = exifrOptions,
 ): Promise<Record<string, unknown>> {

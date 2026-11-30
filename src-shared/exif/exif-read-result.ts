@@ -2,7 +2,8 @@ import type { FrameSize } from '../jpeg/jpeg-segments.js';
 
 /**
  * The EXIF fields that the app uses, as exifr gives them with `translateValues: false` and its `pick` option
- * (src-main/exif/read-exif.ts). Plain data, which IPC copies as it is; Date stays a Date.
+ * (src-main/exif/read-exif.ts). Plain data, which IPC copies as it is; Date stays a Date. The photo data cache keeps
+ * them: bump readerVersion (src-main/exif/photo-data-cache.ts) when they change.
  */
 export interface ExifReadOutput {
   DateTimeOriginal?: Date;
@@ -22,6 +23,8 @@ export interface ExifReadOutput {
  * - 'cut-short': a JPEG whose end is missing (isCutShort in src-shared/jpeg/cut-short-jpeg.ts), which the page would
  *   show the first rows of, so that the photo is one without a thumbnail of its EXIF data.
  * - 'other': another thumbnail, which the page turns on a canvas from its bytes, as it did every one before.
+ * The photo data cache keeps it, but for 'other': bump readerVersion (src-main/exif/photo-data-cache.ts) when what the
+ * main process finds changes.
  * TL;DR: Its bytes are not sent, but for 'other', which seldom comes, so that a folder's thumbnails are read only as
  * they are shown.
  * Details: Every photo's thumbnail was sent when its folder opened, and the page made a Blob and an object URL of each:
@@ -44,6 +47,8 @@ export type ExifThumbnailRead =
  *   the size of a JPEG's frame, its pixels as they are stored, before the orientation turns them, which the EXIF data
  *   may not give as it is (jpegFrameSize in src-shared/jpeg/jpeg-segments.ts); null for another file, or one whose
  *   frame header was not found.
+ * The photo data cache keeps it, but for a failure and the cases that its comment lists: bump readerVersion
+ * (src-main/exif/photo-data-cache.ts) when it changes.
  */
 export type ExifReadResult =
   | { parse: 'failed'; error: string }

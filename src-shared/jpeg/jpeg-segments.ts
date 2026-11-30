@@ -29,7 +29,9 @@ export type ReadBytes = (offset: number, length: number) => Promise<Uint8Array |
  * TL;DR: The size of the pixels for certain, which a photo's EXIF data give only as far as the app that last wrote
  * them kept it (isExifThumbnailOnItsSide in src/app/shared/exif-thumbnail-on-its-side.ts).
  * Details: Of each segment before the frame header, only its marker and its length are read, 4 bytes, and of the
- * frame header its size: the contents are skipped, the EXIF segment's, which is the largest, among them.
+ * frame header its size: the contents are skipped, the EXIF segment's, which is the largest, among them. readExif()
+ * gives what this finds as a JPEG's frame (src-main/exif/read-exif.ts), which the photo data cache keeps: bump
+ * readerVersion (src-main/exif/photo-data-cache.ts) when it changes.
  */
 export async function jpegFrameSize(
   read: ReadBytes, acceptsFrame?: (marker: number, precision: number) => boolean,
