@@ -10,8 +10,9 @@ import { Thumbnail } from '../shared/model/thumbnail.model';
  * here, apart from the viewers, so that a viewer made again for the photo, as a row of the tree is when its folder is
  * expanded again, shows what it shows for a photo without one at once.
  * Details:
- * - A thumbnail is known by its object URL, which no other thumbnail has: those of a folder opened before are
- *   revoked, and nothing asks about them again.
+ * - A thumbnail is known by its address, which no other thumbnail has: that of a JPEG names the photo, its orientation
+ *   and its modification time (exifThumbnailUrl in src-shared/main-window-schemes.ts), so that the thumbnail of the
+ *   photo changed since is another, and one turned on a canvas has an object URL of its own.
  * - Chromium fires the error only for a JPEG whose tables or headers it cannot read, as one with a Huffman or
  *   quantization table of a number that JPEG does not have, a sampling factor of 0, a frame of 2 components or a scan of
  *   a component that the frame does not have: the header of a frame that orientedJpeg() reads is not enough. A
@@ -23,16 +24,16 @@ import { Thumbnail } from '../shared/model/thumbnail.model';
  */
 @Service()
 export class UndecodableThumbnailService {
-  private readonly objectUrls = signal<ReadonlySet<string>>(new Set());
+  private readonly urls = signal<ReadonlySet<string>>(new Set());
 
   /** Whether the page could not decode the thumbnail. */
   public isUndecodable(thumbnail: Thumbnail): boolean {
-    return this.objectUrls().has(thumbnail.objectUrl);
+    return this.urls().has(thumbnail.url);
   }
 
   /** Remembers that the page could not decode the thumbnail. */
   public add(thumbnail: Thumbnail): void {
-    if (!this.objectUrls().has(thumbnail.objectUrl))
-      this.objectUrls.update(objectUrls => new Set(objectUrls).add(thumbnail.objectUrl));
+    if (!this.urls().has(thumbnail.url))
+      this.urls.update(urls => new Set(urls).add(thumbnail.url));
   }
 }

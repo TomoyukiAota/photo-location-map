@@ -2,8 +2,9 @@ import { net } from 'electron';
 import * as fs from 'fs';
 import * as path from 'path';
 import { pathToFileURL } from 'url';
-import { appPageOrigin, devServerPageOrigin, photoFilePathOf } from '../../src-shared/main-window-schemes.js';
+import { appPageOrigin, devServerPageOrigin, exifThumbnailOrientationOf, photoFilePathOf } from '../../src-shared/main-window-schemes.js';
 import { plmThumbnailCacheDir } from '../../src-shared/thumbnail/cache/thumbnail-cache-util.js';
+import { exifThumbnailJpeg } from '../exif/read-exif.js';
 import { userChosenFolderPaths } from '../ipc/user-chosen-folders.js';
 import { LiveReload } from '../live-reload.js';
 
@@ -46,7 +47,8 @@ export function showablePath(filePath: string): Promise<string | undefined> {
 
 /**
  * The file that a request of the page for a photo or a thumbnail stands for (photoFileUrl), if the page may show it:
- * a file, by its absolute path; otherwise 404, which does not tell whether such a file is there. Only to be read.
+ * a file, by its absolute path; or the thumbnail in the photo's EXIF data, turned, for an address of
+ * exifThumbnailUrl; otherwise 404, which does not tell whether such a file is there. Only to be read.
  */
 export async function respondToPhotoFileRequest(request: Request, showable = showablePath, pageOrigin = appPageOrigin): Promise<Response> {
   if (request.method !== 'GET')
@@ -62,6 +64,13 @@ export async function respondToPhotoFileRequest(request: Request, showable = sho
   const isFile = await fs.promises.stat(filePath).then(stats => stats.isFile(), () => false);
   if (!isFile)
     return notFound();
+  const exifThumbnailOrientation = exifThumbnailOrientationOf(request.url);
+  if (exifThumbnailOrientation !== undefined) {
+    const jpeg = await exifThumbnailJpeg(filePath, exifThumbnailOrientation);
+    if (!jpeg)
+      return notFound();
+    return new Response(new Uint8Array(jpeg), { headers: { 'Content-Type': 'image/jpeg', 'Access-Control-Allow-Origin': pageOrigin } });
+  }
   const file = await net.fetch(pathToFileURL(filePath).href, { bypassCustomProtocolHandlers: true });
   // TL;DR: The app's page may read the pixels of what it shows, which the search for faces looks at
   // (src/app/face-search/), and no other origin may.

@@ -1,4 +1,4 @@
-import { orientedJpeg } from '../shared/oriented-jpeg.js';
+import { orientedJpeg } from '../../../src-shared/jpeg/oriented-jpeg.js';
 
 // TL;DR: Makes the thumbnail of a JPEG or PNG photo in the page from the bytes of its file: WebCodecs' ImageDecoder
 // decodes them, Chromium's own decoder, to a smaller size where it can, and the page encodes a JPEG of the size that

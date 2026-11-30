@@ -1,3 +1,4 @@
+import { getRotatedSize } from '../../../src-shared/exif/rotated-size.js';
 import { Dimensions } from './model/dimensions.model.js';
 import { ThumbnailObjectUrlStorage } from './thumbnail-object-url-storage.js';
 
@@ -54,27 +55,4 @@ export function rotateImage(dataUrl: string, orientation: number): Promise<Rotat
 
     img.src = dataUrl;
   });
-}
-
-/**
- * Get rotated width and height using EXIF orientation.
- * @param {number} srcWidth width to rotate
- * @param {number} srcHeight height to rotate
- * @param {number} orientation EXIF orientation
- */
-export function getRotatedSize(srcWidth: number, srcHeight: number, orientation: number): { width: number, height: number } {
-  let dstWidth, dstHeight;
-  if (4 < orientation && orientation < 9) {
-    // noinspection JSSuspiciousNameCombination
-    dstWidth = srcHeight;
-    // noinspection JSSuspiciousNameCombination
-    dstHeight = srcWidth;
-  } else {
-    dstWidth = srcWidth;
-    dstHeight = srcHeight;
-  }
-  return {
-    width: dstWidth,
-    height: dstHeight
-  };
 }

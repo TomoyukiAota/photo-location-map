@@ -4,13 +4,17 @@ import * as os from 'os';
 import * as path from 'path';
 import { isWithinRealFolder, respondToPhotoFileRequest, showablePath, showablePathIn } from '../../../src-main/file-server/photo-files.js';
 import { forgetUserChosenFolders, rememberUserChosenFolder } from '../../../src-main/ipc/user-chosen-folders.js';
-import { photoFilePathOf, photoFileUrl } from '../../../src-shared/main-window-schemes.js';
+import {
+  exifThumbnailOrientationOf, exifThumbnailUrl, madeThumbnailUrl, photoFilePathOf, photoFileUrl,
+} from '../../../src-shared/main-window-schemes.js';
+import { repositoryPath } from '../../test-util/repository.js';
 
 describe('The photos of the main window\'s page (in main process)', () => {
   let root: string;
   let opened: string;
   let cache: string;
   let photo: string;
+  let camerasPhoto: string;
   let secret: string;
 
   before(() => {
@@ -23,6 +27,9 @@ describe('The photos of the main window\'s page (in main process)', () => {
     // Characters that an address would read otherwise, in a name that every file system takes (Windows takes no "?").
     photo = path.join(opened, 'day 1', 'IMG #1 50%.jpg');
     fs.writeFileSync(photo, 'photo');
+    // A photo with a thumbnail in its EXIF data, of 160 x 120.
+    camerasPhoto = path.join(opened, 'day 1', 'IMG_4676.JPG');
+    fs.copyFileSync(repositoryPath('test', 'test-resources', 'actual-photos', 'Kobe', 'IMG_4676.JPG'), camerasPhoto);
     secret = path.join(root, 'outside', 'secret.jpg');
     fs.writeFileSync(secret, 'not to be shown');
     fs.writeFileSync(path.join(cache, 'IMG_0002.HEIC.plm.jpg'), 'thumbnail');
@@ -78,6 +85,34 @@ describe('The photos of the main window\'s page (in main process)', () => {
     const request = { url: photoFileUrl(photo), method: 'GET', headers: new Headers({ Origin: 'https://example.com' }) } as Request;
     const devServerAnswer = await respondToPhotoFileRequest(request, filePath => showablePathIn(filePath, [opened]), 'http://localhost:4200');
     assert.strictEqual(devServerAnswer.headers.get('access-control-allow-origin'), 'http://localhost:4200');
+  });
+
+  it('gives an address of a photo\'s EXIF thumbnail whose path comes back whole, with the orientation, which no other address has', () => {
+    const url = exifThumbnailUrl(photo, 6, 1764460800000);
+    assert.strictEqual(photoFilePathOf(url), photo);
+    assert.strictEqual(exifThumbnailOrientationOf(url), 6);
+    assert.notStrictEqual(url, exifThumbnailUrl(photo, 6, 1764460800001), 'A photo changed since has another address.');
+    for (const other of [photoFileUrl(photo), madeThumbnailUrl(photo, 400), photoFileUrl('/a/b?exif-thumbnail=6')])
+      assert.strictEqual(exifThumbnailOrientationOf(other), undefined, other);
+  });
+
+  it('answers the EXIF thumbnail of a photo of an opened folder, turned as its address says, for the app\'s page alone', async () => {
+    const answer = await respond(exifThumbnailUrl(camerasPhoto, 6, 0));
+    assert.strictEqual(answer.status, 200);
+    assert.strictEqual(answer.headers.get('content-type'), 'image/jpeg');
+    assert.strictEqual(answer.headers.get('access-control-allow-origin'), 'plm-app://app');
+    const jpeg = new Uint8Array(await answer.arrayBuffer());
+    // The EXIF segment of the orientation alone, right after the SOI, which says 6 (orientedJpeg()).
+    assert.deepStrictEqual([...jpeg.subarray(0, 4)], [0xff, 0xd8, 0xff, 0xe1]);
+    assert.strictEqual(jpeg[31], 6);
+    assert(jpeg.length < 20000, 'The thumbnail, not the photo.');
+  });
+
+  it('answers nothing for the EXIF thumbnail of a file without one, or of a photo of another folder', async () => {
+    assert.strictEqual((await respond(exifThumbnailUrl(photo, 1, 0))).status, 404);
+    const elsewhere = path.join(root, 'outside', 'IMG_4676.JPG');
+    fs.copyFileSync(camerasPhoto, elsewhere);
+    assert.strictEqual((await respond(exifThumbnailUrl(elsewhere, 1, 0))).status, 404);
   });
 
   it('answers nothing of another folder, as a file that is not there, however the path is written', async () => {

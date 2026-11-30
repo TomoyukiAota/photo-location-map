@@ -25,7 +25,7 @@ export function faceSearchImageKindOf(photo: Photo): FaceSearchImageKind {
 
 /** The address of an image of the photo that the page can decode, for those of kind 'photo' and 'exifThumbnail'. */
 export function faceSearchImageUrlOf(photo: Photo, kind: 'photo' | 'exifThumbnail'): string {
-  return kind === 'photo' ? photoFileUrl(photo.path) : photo.exif.thumbnail.objectUrl;
+  return kind === 'photo' ? photoFileUrl(photo.path) : photo.exif.thumbnail.url;
 }
 
 /**
@@ -37,7 +37,8 @@ export function faceSearchImageUrlOf(photo: Photo, kind: 'photo' | 'exifThumbnai
  *   it did not need to do for objects as small as Blobs are on its side: 2.2 GB after 900 photos. Decoded through
  *   img elements, the main process stayed at 161 MB, and the page at 253 MB at most.
  * - crossorigin, with the CORS of plm-file: for the page's origin (src-main/file-server/photo-files.ts), so that the
- *   worker may read the pixels. An object URL of the page's own, as an EXIF thumbnail's, needs no CORS.
+ *   worker may read the pixels, of a photo or of its EXIF thumbnail. An object URL of the page's own, as that of an
+ *   EXIF thumbnail turned on a canvas, needs no CORS.
  * - Decoding a photo of 8 to 12 megapixels took 20 to 40 ms on an Apple M5, as long to any size: Chromium decodes
  *   it whole, then scales it.
  */

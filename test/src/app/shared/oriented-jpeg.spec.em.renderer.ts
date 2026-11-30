@@ -1,9 +1,9 @@
 import assert from 'assert';
 import * as fs from 'fs';
 import * as path from 'path';
-import { bridge } from '../../../../src-shared/bridge/plm-bridge.js';
+import { managedExifr } from '../../../../electron-util/managed-exifr.js';
+import { orientedJpeg } from '../../../../src-shared/jpeg/oriented-jpeg.js';
 import { rotateImage } from '../../../../src/app/shared/image-rotation.js';
-import { orientedJpeg } from '../../../../src/app/shared/oriented-jpeg.js';
 import { ThumbnailObjectUrlStorage } from '../../../../src/app/shared/thumbnail-object-url-storage.js';
 import { repositoryPath } from '../../../test-util/repository.js';
 
@@ -125,12 +125,12 @@ describe('orientedJpeg', () => {
       .map(photo => repositoryPath('test', 'test-resources', 'actual-photos', ...photo.split('/')));
     for (const photo of photos) {
       assert(fs.existsSync(photo), photo);
-      // As the page reads a photo's thumbnail, from the main process (src/app/shared/exif-fetcher/using-exifr/).
-      const read = await bridge().exif.read(photo);
-      assert(read.parse === 'ok' && read.thumbnail, `${path.basename(photo)} has a thumbnail`);
-      const dataUrl = `data:image/jpg;base64,${btoa(String.fromCharCode(...read.thumbnail))}`;
+      // As the main process reads a photo's thumbnail when the page shows it (exifThumbnailJpeg in src-main/exif/).
+      const thumbnail = await managedExifr.thumbnail(photo);
+      assert(thumbnail, `${path.basename(photo)} has a thumbnail`);
+      const dataUrl = `data:image/jpg;base64,${btoa(String.fromCharCode(...thumbnail))}`;
       for (const orientation of [1, 2, 3, 4, 5, 6, 7, 8]) {
-        const url = urlOfOrientedJpeg(read.thumbnail, orientation);
+        const url = urlOfOrientedJpeg(thumbnail, orientation);
         const shown = pixelsOf(await decodedImage(url));
         const onCanvas = pixelsOf(await decodedImage((await rotateImage(dataUrl, orientation)).objectUrl));
         // The same decoder of JPEG, and the same pixels moved: no difference on an Apple M5.

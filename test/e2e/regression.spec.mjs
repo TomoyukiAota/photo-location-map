@@ -6045,7 +6045,10 @@ test('the Thumbnails tab chooses the sizes of the thumbnails in the sidebar and 
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('app-settings-dialog')).toHaveCount(0);
   await expect.poll(async () => (await shown(inTree))?.size).toBe('160x120');
-  expect(await shown(inTree)).toEqual(expect.objectContaining({ src: expect.stringMatching(/^blob:/), box: 200 }));
+  // The thumbnail of the photo's EXIF data, which the main process reads when the page shows it.
+  expect(await shown(inTree)).toEqual(expect.objectContaining({
+    src: expect.stringMatching(/Kobe\.JPG\?exif-thumbnail=1&modified=\d+$/), box: 200,
+  }));
   await expect.poll(async () => (await shown(inPopup))?.box).toBe(200);
 });
 test('the thumbnail status bar offers the fast thumbnails, which are the thumbnails that the photos hold', async () => {
