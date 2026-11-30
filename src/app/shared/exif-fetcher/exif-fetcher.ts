@@ -42,9 +42,9 @@ export class ExifFetcher {
 
     const startMs = performance.now();
     const pairsOfRequests = await this.queue.addAll(requestsOf(photos).map(request => async () => {
-      const exifs = await fetchExifOfPhotos(request);
-      LoadingFolderProgress.incrementNumberOfLoadedFiles(request.length);
-      return request.map((photo, k) => new PathExifPair(photo.path, exifs[k]));
+      const exifs = await fetchExifOfPhotos(request.photos, request.lastOfFolder);
+      LoadingFolderProgress.incrementNumberOfLoadedFiles(request.photos.length);
+      return request.photos.map((photo, k) => new PathExifPair(photo.path, exifs[k]));
     }));
     const pathExifPairs = pairsOfRequests.flat();
     perfMark('exif:all-done', { ...exifPerfStats });
@@ -66,11 +66,18 @@ export class ExifFetcher {
   }
 }
 
+/** A request of photos of one folder, and whether it is the last of the folder, after which all of them are asked for. */
+export interface PhotosRequest {
+  readonly photos: PhotoToRead[];
+  readonly lastOfFolder: boolean;
+}
+
 /**
  * The requests of `photos`: those of each folder together, in the order in which the folders come, at most
- * photosPerRequest in one, so that the main process takes a folder's file of its cache once for each.
+ * photosPerRequest in one, the last of a folder marked, so that the main process reads the folder's file of its cache
+ * at the first and writes it after the last (src-main/exif/photo-data-cache.ts).
  */
-export function requestsOf(photos: readonly PhotoToRead[]): PhotoToRead[][] {
+export function requestsOf(photos: readonly PhotoToRead[]): PhotosRequest[] {
   const byFolder = new Map<string, PhotoToRead[]>();
   for (const photo of photos) {
     const folder = folderOf(photo.path);
@@ -80,10 +87,10 @@ export function requestsOf(photos: readonly PhotoToRead[]): PhotoToRead[][] {
     else
       byFolder.set(folder, [photo]);
   }
-  const requests: PhotoToRead[][] = [];
+  const requests: PhotosRequest[] = [];
   for (const ofFolder of byFolder.values()) {
     for (let start = 0; start < ofFolder.length; start += photosPerRequest)
-      requests.push(ofFolder.slice(start, start + photosPerRequest));
+      requests.push({ photos: ofFolder.slice(start, start + photosPerRequest), lastOfFolder: start + photosPerRequest >= ofFolder.length });
   }
   return requests;
 }

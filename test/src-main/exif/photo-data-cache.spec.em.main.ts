@@ -22,6 +22,8 @@ describe('The photo data cache (in main process)', () => {
   };
   /** A clock an hour ahead, so that the photos written by the test are not taken for photos changed a moment ago. */
   const later = () => Date.now() + 3_600_000;
+  /** readPhotos() with the test's cache and clock, as the last request of the photos' folder unless said. */
+  const readWithCache = (filePaths: string[], lastOfFolder = true, now = later) => readPhotos(filePaths, read, { lastOfFolder, cacheDir, now });
   const photo = (name: string, content = name) => {
     const filePath = path.join(folder, name);
     fs.writeFileSync(filePath, content);
@@ -48,11 +50,11 @@ describe('The photo data cache (in main process)', () => {
 
   it('reads each photo once, and gives it from the cache the next time as it was read, without the times of reading', async () => {
     const photos = [photo('a.jpg'), photo('b.jpg')];
-    const first = await readPhotos(photos, read, cacheDir, later);
+    const first = await readWithCache(photos);
     assert.deepStrictEqual(readPaths, photos);
     assert.strictEqual(first.fromCache, 0);
 
-    const again = await readPhotos(photos, read, cacheDir, later);
+    const again = await readWithCache(photos);
     assert.deepStrictEqual(readPaths, photos, 'Nothing is read again.');
     assert.strictEqual(again.fromCache, 2);
     assert.deepStrictEqual(again.results, first.results.map(result => ({ ...result, parseMs: 0, thumbnailMs: 0 })));
@@ -60,54 +62,75 @@ describe('The photo data cache (in main process)', () => {
     assert(date instanceof Date && date.getTime() === Date.UTC(2017, 11, 16, 11, 11, 22), 'The date is a Date again.');
   });
 
+  it('reads a folder\'s file at its first request, and writes it once after the last, with every photo of the requests', async () => {
+    const photos = ['a.jpg', 'b.jpg', 'c.jpg', 'd.jpg'].map(name => photo(name));
+    await readWithCache(photos.slice(0, 2), false);
+    assert.deepStrictEqual(fs.existsSync(cacheDir) ? cachedNames(folder) : [], [], 'Nothing is written before the last request.');
+    await readWithCache(photos.slice(2), true);
+    assert.deepStrictEqual(cachedNames(folder), ['a.jpg', 'b.jpg', 'c.jpg', 'd.jpg']);
+
+    readPaths = [];
+    const again = [await readWithCache(photos.slice(0, 2), false), await readWithCache(photos.slice(2), true)];
+    assert.deepStrictEqual(readPaths, []);
+    assert.deepStrictEqual(again.map(each => each.fromCache), [2, 2]);
+  });
+
   it('reads a photo again when its size, its modification time or its ctime changed, even with its modification time set back', async () => {
     const [a, b, c] = [photo('a.jpg', 'aaaa'), photo('b.jpg', 'bbbb'), photo('c.jpg', 'cccc')];
-    await readPhotos([a, b, c], read, cacheDir, later);
+    // Times of whole seconds, which utimes sets back exactly: a Date would drop what the file system keeps below them.
+    const anHourAgo = Math.floor(Date.now() / 1000) - 3600;
+    for (const filePath of [a, b, c])
+      fs.utimesSync(filePath, anHourAgo, anHourAgo);
+    await readWithCache([a, b, c]);
     readPaths = [];
     // a: another size; b: another modification time; c: rewritten at the same size, with its modification time set
     // back, as exiftool -P does, which only its ctime tells.
-    const { atime, mtime } = fs.statSync(c);
     fs.writeFileSync(a, 'aaaaa');
-    fs.utimesSync(b, atime, new Date(mtime.getTime() - 60_000));
+    fs.utimesSync(b, anHourAgo, anHourAgo - 60);
     await new Promise(resolve => setTimeout(resolve, 20));
+    const before = fs.statSync(c);
     fs.writeFileSync(c, 'CCCC');
-    fs.utimesSync(c, atime, mtime);
-    assert.strictEqual(fs.statSync(c).mtimeMs, mtime.getTime(), 'The modification time was set back.');
+    fs.utimesSync(c, anHourAgo, anHourAgo);
+    const after = fs.statSync(c);
+    assert.strictEqual(after.mtimeMs, before.mtimeMs, 'The modification time is as it was.');
+    assert.strictEqual(after.size, before.size, 'The size is as it was.');
+    assert.notStrictEqual(after.ctimeMs, before.ctimeMs, 'The ctime tells the change.');
 
-    const again = await readPhotos([a, b, c], read, cacheDir, later);
+    const again = await readWithCache([a, b, c]);
     assert.deepStrictEqual(readPaths, [a, b, c]);
     assert.strictEqual(again.fromCache, 0);
   });
 
   it('keeps no photo changed a moment ago, as its next change may come within the precision of its times', async () => {
     const photos = [photo('a.jpg')];
-    await readPhotos(photos, read, cacheDir);
-    await readPhotos(photos, read, cacheDir);
+    await readWithCache(photos, true, () => Date.now());
+    await readWithCache(photos, true, () => Date.now());
     assert.deepStrictEqual(readPaths, [...photos, ...photos]);
   });
 
-  it('keeps no photo that could not be read, nor one whose EXIF thumbnail comes with its bytes', async () => {
-    const [failed, other, empty] = [photo('failed.jpg'), photo('other.tif'), photo('empty.jpg')];
+  it('keeps no photo that could not be read, nor one whose thumbnail could not be extracted, nor one whose EXIF thumbnail comes with its bytes', async () => {
+    const [failed, notExtracted, other, empty] = [photo('failed.jpg'), photo('not extracted.tif'), photo('other.tif'), photo('empty.jpg')];
     resultOf = filePath => filePath === failed ? { parse: 'failed', error: 'Error: EIO' }
-      : filePath === other ? { parse: 'ok', output: {}, frame: null, thumbnail: { kind: 'other', bytes: new Uint8Array([1, 2]) }, parseMs: 1, thumbnailMs: 1 }
-        : { parse: 'empty' };
-    await readPhotos([failed, other, empty], read, cacheDir, later);
+      : filePath === notExtracted ? { parse: 'ok', output: {}, frame: null, thumbnail: null, thumbnailError: 'RangeError: Offset is outside the bounds of the DataView', parseMs: 1, thumbnailMs: 1 }
+        : filePath === other ? { parse: 'ok', output: {}, frame: null, thumbnail: { kind: 'other', bytes: new Uint8Array([1, 2]) }, parseMs: 1, thumbnailMs: 1 }
+          : { parse: 'empty' };
+    await readWithCache([failed, notExtracted, other, empty]);
     readPaths = [];
 
-    const again = await readPhotos([failed, other, empty], read, cacheDir, later);
-    assert.deepStrictEqual(readPaths, [failed, other]);
+    const again = await readWithCache([failed, notExtracted, other, empty]);
+    assert.deepStrictEqual(readPaths, [failed, notExtracted, other]);
     assert.strictEqual(again.fromCache, 1);
-    assert.deepStrictEqual(again.results[2], { parse: 'empty' });
+    assert.deepStrictEqual(again.results[3], { parse: 'empty' });
   });
 
-  it('leaves out the photos that are no longer there when it writes a folder\'s file anew, and keeps those of other requests', async () => {
+  it('leaves out the photos that the requests of a folder no longer asked for, as the page asks for all of a folder\'s', async () => {
     const [a, b, c] = [photo('a.jpg'), photo('b.jpg'), photo('c.jpg')];
-    await readPhotos([a, b], read, cacheDir, later);
-    assert.deepStrictEqual(cachedNames(folder), ['a.jpg', 'b.jpg']);
+    await readWithCache([a, b], false);
+    await readWithCache([c], true);
+    assert.deepStrictEqual(cachedNames(folder), ['a.jpg', 'b.jpg', 'c.jpg']);
     fs.rmSync(b);
 
-    // A request of c alone, as the photos of a large folder come in several: a is still there, b is not.
-    await readPhotos([c], read, cacheDir, later);
+    await readWithCache([a, c]);
     assert.deepStrictEqual(cachedNames(folder), ['a.jpg', 'c.jpg']);
   });
 
@@ -117,9 +140,9 @@ describe('The photo data cache (in main process)', () => {
     const inOther = path.join(other, 'a.jpg');
     fs.writeFileSync(inOther, 'another a');
     const a = photo('a.jpg');
-    await readPhotos([a, inOther], read, cacheDir, later);
+    await readWithCache([a, inOther]);
 
-    const again = await readPhotos([inOther, a], read, cacheDir, later);
+    const again = await readWithCache([inOther, a]);
     assert.strictEqual(again.fromCache, 2);
     assert.deepStrictEqual(again.results.map(result => result.parse === 'ok' && result.output.Make), ['a.jpg', 'a.jpg']);
     assert.deepStrictEqual(cachedNames(folder), ['a.jpg']);
@@ -128,11 +151,11 @@ describe('The photo data cache (in main process)', () => {
 
   it('reads the photos again when the cache\'s file cannot be read', async () => {
     const photos = [photo('a.jpg')];
-    await readPhotos(photos, read, cacheDir, later);
+    await readWithCache(photos);
     for (const name of fs.readdirSync(cacheDir))
       fs.writeFileSync(path.join(cacheDir, name), 'not gzip');
 
-    const again = await readPhotos(photos, read, cacheDir, later);
+    const again = await readWithCache(photos);
     assert.strictEqual(again.fromCache, 0);
     assert.deepStrictEqual(cachedNames(folder), ['a.jpg'], 'The file is written anew.');
   });
@@ -140,14 +163,14 @@ describe('The photo data cache (in main process)', () => {
   it('measures and deletes what the cache holds, after which the photos are read again', async () => {
     const photos = [photo('a.jpg'), photo('b.jpg')];
     assert.strictEqual(await photoDataCacheSize(cacheDir), 0, 'No cache yet.');
-    await readPhotos(photos, read, cacheDir, later);
+    await readWithCache(photos);
     assert(await photoDataCacheSize(cacheDir) > 0);
 
     await deletePhotoDataCache(cacheDir);
     assert.strictEqual(await photoDataCacheSize(cacheDir), 0);
     assert(fs.existsSync(cacheDir), 'The folder stays, as a file manager can have it open.');
     readPaths = [];
-    assert.strictEqual((await readPhotos(photos, read, cacheDir, later)).fromCache, 0);
+    assert.strictEqual((await readWithCache(photos)).fromCache, 0);
     assert.deepStrictEqual(readPaths, photos);
   });
 });

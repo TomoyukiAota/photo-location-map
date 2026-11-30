@@ -46,6 +46,8 @@ export class CacheTabComponent {
       : t(this.photoDataSizeUnavailable() ? 'settings.cache.sizeUnavailable' : 'settings.cache.sizeLoading');
     return t('settings.cacheTab.photoData.size', { size });
   });
+  /** Whether the photos' cache can be deleted: it holds something, or its size could not be measured, which says nothing. */
+  protected readonly canDeletePhotoData = computed(() => this.photoDataSizeUnavailable() || (this.photoDataBytes() ?? 0) > 0);
   /** How many places the map's cache keeps, once they are counted. */
   protected readonly mapPlaces = signal<number | null>(null);
   protected readonly mapDescription = t('settings.cacheTab.map.description', { max: formatted(maxCachedPlaces) });
@@ -62,6 +64,7 @@ export class CacheTabComponent {
   private async measurePhotoDataCache(): Promise<void> {
     try {
       this.photoDataBytes.set(await bridge().photoDataCache.size());
+      this.photoDataSizeUnavailable.set(false);
     } catch (error) {
       Logger.error('Failed to measure the photo data cache.', error);
       this.photoDataBytes.set(null);

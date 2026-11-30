@@ -87,9 +87,10 @@ export interface PlmBridge {
   readonly exif: {
     /**
      * What the main process read of the photos at `filePaths`, of one folder, in their order: from the cache of what it
-     * read, for each photo that has not changed since (src-main/exif/photo-data-cache.ts).
+     * read, for each photo that has not changed since (src-main/exif/photo-data-cache.ts). `lastOfFolder` says that every
+     * photo of the folder has been asked for with this request, so that the folder's file of the cache is written.
      */
-    readPhotos(filePaths: string[]): Promise<PhotosRead>;
+    readPhotos(filePaths: string[], lastOfFolder: boolean): Promise<PhotosRead>;
   };
   readonly photoDataCache: {
     /** The size of the cache's files, in bytes. */

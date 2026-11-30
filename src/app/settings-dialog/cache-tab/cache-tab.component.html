@@ -7,7 +7,7 @@
 <div class="setting-container">
   <p class="cache-tab-description">{{ 'settings.cacheTab.photoData.description' | t }}</p>
   <p class="cache-tab-photo-data-size" aria-live="polite">{{ photoDataSize() }}</p>
-  <button mat-stroked-button class="cache-tab-delete-photo-data" [disabled]="!photoDataBytes()" (click)="deletePhotoDataCache()">
+  <button mat-stroked-button class="cache-tab-delete-photo-data" [disabled]="!canDeletePhotoData()" (click)="deletePhotoDataCache()">
     {{ 'settings.cacheTab.photoData.delete' | t }}
   </button>
 </div>

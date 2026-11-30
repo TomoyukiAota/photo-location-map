@@ -133,7 +133,7 @@ const plm = {
     show: request => ipcRenderer.invoke(channels.folderDialogShow, request),
     isDirectory: directoryPath => ipcRenderer.invoke(channels.folderDialogIsDirectory, directoryPath),
   },
-  exif: { readPhotos: filePaths => ipcRenderer.invoke(channels.exifReadPhotos, filePaths) },
+  exif: { readPhotos: (filePaths, lastOfFolder) => ipcRenderer.invoke(channels.exifReadPhotos, filePaths, lastOfFolder) },
   photoDataCache: {
     size: () => ipcRenderer.invoke(channels.photoDataCacheSize),
     delete: () => ipcRenderer.invoke(channels.photoDataCacheDelete),

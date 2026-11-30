@@ -5308,7 +5308,7 @@ test('the main window\'s page runs isolated, without Node.js, and reaches the ma
       return await other.webContents.executeJavaScript(`(async () => {
         const { ipcRenderer } = require('electron');
         let exif, photo;
-        try { await ipcRenderer.invoke('ipc-constants-read-exif-of-photos', ['/photo.jpg']); exif = 'answered'; } catch (error) { exif = error.message; }
+        try { await ipcRenderer.invoke('ipc-constants-read-exif-of-photos', ['/photo.jpg'], true); exif = 'answered'; } catch (error) { exif = error.message; }
         try { await ipcRenderer.invoke('ipc-constants-photo-data-viewer-photo'); photo = 'answered'; } catch (error) { photo = error.message; }
         return { startup: ipcRenderer.sendSync('ipc-constants-get-startup-metadata'),
           settings: ipcRenderer.sendSync('ipc-constants-user-data-storage-snapshot'), exif, photo };
@@ -6332,6 +6332,11 @@ test('a folder opened again takes the photos that did not change from the photo 
   await writeFile(path.join(folder, 'west.JPG'), jpegWithLocationAndDate(source, 34.6873, 135.520, '2013:05:01 10:00:00'));
   await writeFile(path.join(folder, 'north.JPG'), jpegWithLocationAndDate(source, 34.7040, 135.545, '2016:05:01 10:00:00'));
   await writeFile(east, jpegWithLocationAndDate(source, 34.6873, 135.570, '2019:05:01 10:00:00'));
+  // Times of whole seconds, which utimes sets back exactly below: a Date would drop what the file system keeps below
+  // them, and the photo would be read again for its modification time, not for its ctime.
+  const anHourAgo = Math.floor(Date.now() / 1000) - 3600;
+  for (const name of ['west.JPG', 'north.JPG', 'east.JPG'])
+    await utimes(path.join(folder, name), anHourAgo, anHourAgo);
   await dismissWelcome();
   const logFile = await app.evaluate(({ app }) => {
     const require = globalThis.__plmTestRequire;
@@ -6356,11 +6361,14 @@ test('a folder opened again takes the photos that did not change from the photo 
 
   // East's photo rewritten at the same size, at another date, and its modification time set back, as exiftool -P
   // does: only its ctime says that it changed, and it is read again.
-  const { atime, mtime } = await stat(east);
+  const before = await stat(east);
   const rewritten = jpegWithLocationAndDate(source, 34.6873, 135.570, '2020:05:01 10:00:00');
-  expect(rewritten.length).toBe((await stat(east)).size);
+  expect(rewritten.length).toBe(before.size);
   await writeFile(east, rewritten);
-  await utimes(east, atime, mtime);
+  await utimes(east, anHourAgo, anHourAgo);
+  const after = await stat(east);
+  expect([after.size, after.mtimeMs]).toEqual([before.size, before.mtimeMs]);
+  expect(after.ctimeMs).not.toBe(before.ctimeMs);
   await olderThanRecent();
   await openFolderWithPicker(folder);
   await expectRepresentedPhotos(3);

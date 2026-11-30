@@ -85,6 +85,8 @@ describe('CacheTabComponent', () => {
     element = fixture.nativeElement;
 
     await rendered(() => expect(text('.cache-tab-photo-data-size')).toBe('Cache size: Unavailable'));
+    // The cache may still be deleted: its size not measured says nothing of it.
+    expect(button('.cache-tab-delete-photo-data').disabled).toBe(false);
   });
 
   it('deletes all caches once the user confirms only, the map\'s and the photos\' first, then the thumbnails\' with a restart', async () => {

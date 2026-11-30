@@ -18,9 +18,9 @@ import { ExifReadError, exifReadFailures } from '../exif-read-failures.js';
 // With exifr in the renderer process, 1) it is slower, and 2) loading files fails when many files are loaded.
 // One request for photos of a folder, which the main process takes from the cache of what it read of them where they
 // have not changed since (src-main/exif/photo-data-cache.ts).
-async function readPhotosInMainProcess(filePaths: string[]): Promise<ExifReadResult[]> {
+async function readPhotosInMainProcess(filePaths: string[], lastOfFolder: boolean): Promise<ExifReadResult[]> {
   const startMs = performance.now();
-  const read = await bridge().exif.readPhotos(filePaths);
+  const read = await bridge().exif.readPhotos(filePaths, lastOfFolder);
   exifPerfStats.readMs += performance.now() - startMs;
   exifPerfStats.fromCache += read.fromCache;
   for (const result of read.results) {
@@ -43,13 +43,14 @@ export interface PhotoToRead {
 
 /**
  * The Exif of each of `photos`, which are of one folder, in their order: null for a photo without EXIF data or one
- * that could not be read. Never rejects.
+ * that could not be read. `lastOfFolder` says that every photo of the folder has been asked for with these, so that the
+ * main process writes the folder's file of its cache (src-main/exif/photo-data-cache.ts). Never rejects.
  */
-export async function fetchExifOfPhotos(photos: readonly PhotoToRead[]): Promise<Exif[]> {
+export async function fetchExifOfPhotos(photos: readonly PhotoToRead[], lastOfFolder: boolean): Promise<Exif[]> {
   const startMs = performance.now();
   let results: ExifReadResult[];
   try {
-    results = await readPhotosInMainProcess(photos.map(photo => photo.path));
+    results = await readPhotosInMainProcess(photos.map(photo => photo.path), lastOfFolder);
   } catch (error) {
     for (const photo of photos) {
       Logger.info(`[using exifr] Failed to fetch EXIF from ${photo.path}`, error);
@@ -63,9 +64,9 @@ export async function fetchExifOfPhotos(photos: readonly PhotoToRead[]): Promise
     .finally(() => addExifFileTime(photo.path, performance.now() - startMs))));
 }
 
-/** The photo's Exif, as fetchExifOfPhotos() gives it, for one photo. */
+/** The photo's Exif, as fetchExifOfPhotos() gives it, for one photo, not all of its folder's. */
 export async function fetchExifUsingExifr(filePath: string, modifiedMs: number): Promise<Exif> {
-  return (await fetchExifOfPhotos([{ path: filePath, modifiedMs }]))[0];
+  return (await fetchExifOfPhotos([{ path: filePath, modifiedMs }], false))[0];
 }
 
 /** The Exif of what the main process read of the photo at `filePath`; null where it read none, counted by why. */

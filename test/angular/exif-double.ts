@@ -8,7 +8,7 @@ export interface PhotoToRead {
   readonly modifiedMs: number;
 }
 
-export function fetchExifOfPhotos(_photos: readonly PhotoToRead[]): Promise<Exif[]> {
+export function fetchExifOfPhotos(_photos: readonly PhotoToRead[], _lastOfFolder: boolean): Promise<Exif[]> {
   throw new Error('EXIF decoding requires the real Electron test environment');
 }
 
