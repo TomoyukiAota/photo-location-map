@@ -94,6 +94,7 @@
     "moreOptions": "Više opcija",
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Zakreni minijaturu",
+    "generatingThumbnail": "Izrada minijature...",
     "menu": {
       "show": "Prikaži",
       "revealInMap": "Na karti",

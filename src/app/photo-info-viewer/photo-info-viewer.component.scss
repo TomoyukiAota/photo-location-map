@@ -1,10 +1,6 @@
+@use "../../styles/balanced-lines" as *;
+@use "../../styles/color" as *;
 @use "../../styles/icon-button" as *;
-
-@keyframes flicker {
-  0%   { opacity: 0.2; }
-  50%  { opacity: 1;   }
-  100% { opacity: 0.2; }
-}
 
 @keyframes fade-in {
   from { opacity: 0; }
@@ -164,17 +160,80 @@
   &, &:hover { box-shadow: none; }
 }
 
-// The image that stands in for a thumbnail that is being made, or that cannot be made.
+// The image that stands in for a thumbnail that cannot be made (that of a thumbnail being made has its own size, below).
 .photo-info-viewer-thumbnail.photo-info-viewer-thumbnail-placeholder {
   max-width: 80% !important;
   max-height: 80% !important;
 }
 
-// The image that says that the thumbnail is being made: hidden while the thumbnail may still come soon, as most come in
-// a few frames, then flickering. The wait is generatingThumbnailDelayMs in photo-info-viewer.component.ts.
-.photo-info-viewer-generating-thumbnail {
+// The box while its thumbnail is being made: a picture with an hourglass (IconDataUrl.generatingThumbnail), and the
+// text that says so under it, in the middle of the box. Both show once the thumbnail has been waited for 500 ms, as most
+// come in a few frames (generatingThumbnailDelayMs in photo-info-viewer.component.ts), and fade in; then nothing moves.
+// TL;DR: Nothing of it is in the template, and nothing of it moves, so that it costs nothing however many photos wait.
+// Details:
+// - The img shows the picture, with the text as its alt for screen readers. The text under it is the box's ::after,
+//   from --plm-generating-thumbnail-text, which AppComponent sets once from t() on the application's root element, and
+//   which screen readers do not read (`/ ""`). A viewer, of which there is one for every photo of the tree, has no
+//   element, binding or object more for it, and a box that shows a thumbnail no style more.
+// - A row of the tree keeps its thumbnail's image once it has come near the view, and a tile of a cluster's popup has
+//   it wherever it is: after a scroll through a large folder of HEIF photos, thousands may wait. An animation of each
+//   costs the page's main thread in proportion. In Electron, with 2,000 of them waiting, the flicker that this replaced
+//   took 665 ms of each second, a turning ring 930 to 990 ms with frames dropped, and nothing that moves 20 ms
+//   (docs/tasks/20261201_generating-thumbnail-indicator/STATUS.md). An hourglass says without moving that the thumbnail
+//   is waited for, where a ring that stands still looks stuck.
+// - The picture is 30% of the box, from 36 to 96 pixels, and 44 in a tile. The text takes more lines where its language
+//   needs them, in 90% of the box, and the picture's row gives way to them, so that the text never leaves the box: the
+//   picture shrinks, with the hourglass that is drawn in it.
+// - Neither turns with the thumbnail.
+.photo-info-viewer-thumbnail-container:has(> .photo-info-viewer-generating-thumbnail) {
+  --plm-indicator: clamp(36px, calc(var(--plm-thumbnail-box, 200px) * 0.3), 96px);
+  display: inline-grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, var(--plm-indicator)) auto;
+  align-content: safe center;
+  justify-items: center;
+  row-gap: calc(var(--plm-indicator) * 0.18);
+  // Inherited by the text of ::after.
+  @include balanced-lines;
+
+  &::after {
+    content: var(--plm-generating-thumbnail-text) / "";
+    max-width: 90%;
+    font-size: 12px;
+    line-height: 1.3;
+    color: $placeholder-text;
+    text-align: center;
+    opacity: 0;
+    animation: fade-in 0.3s ease 500ms forwards;
+  }
+}
+
+:host([data-place="leaflet-map-popup"]) .photo-info-viewer-thumbnail-container:has(> .photo-info-viewer-generating-thumbnail) {
+  --plm-indicator: clamp(36px, calc(var(--plm-popup-thumbnail-box, 200px) * 0.3), 96px);
+}
+
+:host([data-place="leaflet-map-tile"]) .photo-info-viewer-thumbnail-container:has(> .photo-info-viewer-generating-thumbnail) {
+  --plm-indicator: 44px;
+
+  &::after {
+    font-size: 11px;
+  }
+}
+
+.photo-info-viewer-thumbnail.photo-info-viewer-generating-thumbnail {
+  align-self: center;
+  width: var(--plm-indicator);
+  height: var(--plm-indicator);
+  max-width: 100% !important;  // !important to override the placeholder's size above
+  max-height: 100% !important; // !important to override the placeholder's size above
+  object-fit: contain;
+  transform: none !important;  // !important to override the turn that the rotate button gives in the style attribute
   opacity: 0;
-  animation: flicker 3s 500ms infinite;
+  animation: fade-in 0.3s ease 500ms forwards;
+
+  &, &:hover {
+    box-shadow: none;
+  }
 }
 
 // As long as fadeInAfterGenerationMs of the component allows, with its late start.

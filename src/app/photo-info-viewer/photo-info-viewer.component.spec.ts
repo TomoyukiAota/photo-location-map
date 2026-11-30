@@ -215,7 +215,7 @@ describe('PhotoInfoViewerComponent', () => {
         });
       });
 
-      it('is an image that flickers while the thumbnail is being made, then the thumbnail of the cache', async () => {
+      it('is a picture with an hourglass while the thumbnail is being made, then the thumbnail of the cache', async () => {
         await TestBed.inject(JpegPngThumbnailService).prepare([photoAt(drawing)]);
         await show(photoAt(drawing), 'leaflet-map-popup');
         expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.generatingThumbnail);
@@ -497,17 +497,20 @@ describe('PhotoInfoViewerComponent', () => {
         fixture.detectChanges();
       }
 
-      it('is an image that flickers while the thumbnail is being made, then the thumbnail, which fades in once', async () => {
+      it('is a picture with an hourglass while the thumbnail is being made, then the thumbnail, which fades in once', async () => {
         await showHeifPhoto();
         await pass(0);
         expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.generatingThumbnail);
         expect(thumbnail().classList.contains('photo-info-viewer-generating-thumbnail')).toBe(true);
         expect(thumbnail().classList.contains('photo-info-viewer-thumbnail-placeholder')).toBe(true);
+        // What a screen reader says of the picture: the text that the box shows under it, from its style.
+        expect(thumbnail().getAttribute('alt')).toBe('Generating thumbnail...');
 
         finished = true;
         await pass(thumbnailCheckIntervalMs);
         expect(thumbnail().getAttribute('src')).toBe(madeAddress('/cache/photos/IMG_0002.HEIC.plm.jpg'));
         expect(thumbnail().className).toBe('photo-info-viewer-thumbnail photo-info-viewer-fade-in-after-thumbnail-generation');
+        expect(thumbnail().hasAttribute('alt')).toBe(false);
 
         // The class goes once the animation is over, so that the thumbnail does not fade in again in a popup that is
         // opened again.
