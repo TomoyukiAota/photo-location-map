@@ -287,6 +287,7 @@
       "confirmDelete": "Pēc sīktēlu kešatmiņas dzēšanas šī lietotne tiks restartēta.\nVai vēlaties turpināt?"
     },
     "cacheTab": {
+      "size": "Kešatmiņas lielums: {{size}}",
       "thumbnails": {
         "title": "Sīktēlu kešatmiņa",
         "description": "Sīktēlu kešatmiņas iestatījumi ir cilnē “Sīktēli”.",
@@ -295,7 +296,6 @@
       "photoData": {
         "title": "Fotoattēlu datu kešatmiņa",
         "description": "Lai mape nākamreiz atvērtos ātrāk, no tās fotoattēliem nolasītie datumi, atrašanās vietas un citi dati tiek saglabāti kešatmiņā un izmantoti fotoattēliem, kas kopš tā laika nav mainījušies.",
-        "size": "Kešatmiņas lielums: {{size}}",
         "delete": "Dzēst fotoattēlu datu kešatmiņu",
         "confirmDelete": "Vai vēlaties dzēst fotoattēlu datu kešatmiņu? Fotoattēli tiks nolasīti no jauna, kad nākamreiz tiks atvērtas to mapes."
       },

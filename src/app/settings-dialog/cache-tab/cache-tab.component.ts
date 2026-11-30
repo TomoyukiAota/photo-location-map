@@ -17,7 +17,7 @@ function formatted(count: number): string {
  * The Cache tab of the settings dialog: each cache of the application, and the deleting of all of them.
  * TL;DR: The cache of the thumbnails is on the Thumbnails tab (CacheSettingsComponent), which this opens. The cache of
  * what was read of the photos (src-main/exif/photo-data-cache.ts) is measured and deleted here, and the cache of the
- * dates of the map's imagery (WaybackDateCache) counted and deleted. All of them are deleted at once here.
+ * dates of the map's imagery (WaybackDateCache) measured, counted and deleted. All of them are deleted at once here.
  * Details:
  * - Deleting the photos' cache or the map's, once the user confirms, needs no restart: the photos of an opened folder
  *   are in the page, and are read again the next time their folder opens; the map asks Wayback again for the places
@@ -44,21 +44,32 @@ export class CacheTabComponent {
     const bytes = this.photoDataBytes();
     const size = bytes !== null ? formatCacheSize(bytes, { kilobytesBelowAMegabyte: true })
       : t(this.photoDataSizeUnavailable() ? 'settings.cache.sizeUnavailable' : 'settings.cache.sizeLoading');
-    return t('settings.cacheTab.photoData.size', { size });
+    return t('settings.cacheTab.size', { size });
   });
   /** Whether the photos' cache can be deleted: it holds something, or its size could not be measured, which says nothing. */
   protected readonly canDeletePhotoData = computed(() => this.photoDataSizeUnavailable() || (this.photoDataBytes() ?? 0) > 0);
   /** How many places the map's cache keeps, once they are counted. */
   protected readonly mapPlaces = signal<number | null>(null);
+  /** The size of what the map's cache holds in bytes, once it is measured; null until then. */
+  protected readonly mapBytes = signal<number | null>(null);
+  /** The measurings of the map's cache begun, so that one that ends after a later one, as after a deletion, is not shown. */
+  private mapMeasurings = 0;
   protected readonly mapDescription = t('settings.cacheTab.map.description', { max: formatted(maxCachedPlaces) });
+  protected readonly mapSize = computed(() => {
+    const bytes = this.mapBytes();
+    const size = bytes !== null ? formatCacheSize(bytes, { kilobytesBelowAMegabyte: true }) : t('settings.cache.sizeLoading');
+    return t('settings.cacheTab.size', { size });
+  });
   protected readonly mapCount = computed(() => {
     const count = this.mapPlaces();
     return count === null ? '' : t('settings.cacheTab.map.count', { count: formatted(count) });
   });
+  /** Whether the map's cache can be deleted: it keeps places, or the list of Wayback's releases, which its size counts. */
+  protected readonly canDeleteMap = computed(() => (this.mapPlaces() ?? 0) > 0 || (this.mapBytes() ?? 0) > 0);
 
   constructor() {
     void this.measurePhotoDataCache();
-    this.waybackDateCache.count().then(count => this.mapPlaces.set(count));
+    void this.measureMapCache();
   }
 
   private async measurePhotoDataCache(): Promise<void> {
@@ -70,6 +81,20 @@ export class CacheTabComponent {
       this.photoDataBytes.set(null);
       this.photoDataSizeUnavailable.set(true);
     }
+  }
+
+  /**
+   * Counts the places of the map's cache, which the cache knows, then measures what the cache holds, which it reads
+   * (WaybackDateCache.size()).
+   */
+  private async measureMapCache(): Promise<void> {
+    const measuring = ++this.mapMeasurings;
+    const places = await this.waybackDateCache.count();
+    if (measuring === this.mapMeasurings)
+      this.mapPlaces.set(places);
+    const bytes = await this.waybackDateCache.size();
+    if (measuring === this.mapMeasurings)
+      this.mapBytes.set(bytes);
   }
 
   /** Once the user confirms, deletes what was read of the photos, which their folders read again when they open. */
@@ -93,7 +118,7 @@ export class CacheTabComponent {
       return;
     Logger.info('Delete the map cache.');
     await this.waybackDateCache.clear();
-    this.mapPlaces.set(0);
+    await this.measureMapCache();
   }
 
   /**

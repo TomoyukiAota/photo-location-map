@@ -287,6 +287,7 @@
       "confirmDelete": "Aplikasi ini akan dimulakan semula selepas cache lakaran kecil dipadam.\nAdakah anda mahu meneruskan?"
     },
     "cacheTab": {
+      "size": "Saiz cache: {{size}}",
       "thumbnails": {
         "title": "Cache lakaran kecil",
         "description": "Tetapan cache lakaran kecil berada di tab “Lakaran Kecil”.",
@@ -295,7 +296,6 @@
       "photoData": {
         "title": "Cache data foto",
         "description": "Supaya folder dibuka dengan lebih pantas pada kali seterusnya, tarikh, lokasi dan data lain yang dibaca daripada fotonya disimpan dalam cache, dan digunakan untuk foto yang tidak berubah sejak itu.",
-        "size": "Saiz cache: {{size}}",
         "delete": "Padam cache data foto",
         "confirmDelete": "Adakah anda mahu memadam cache data foto? Foto akan dibaca semula apabila foldernya dibuka pada kali seterusnya."
       },

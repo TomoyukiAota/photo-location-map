@@ -287,6 +287,7 @@
       "confirmDelete": "Esta aplicação será reiniciada depois de apagar a cache de miniaturas.\nPretende continuar?"
     },
     "cacheTab": {
+      "size": "Tamanho da cache: {{size}}",
       "thumbnails": {
         "title": "Cache de miniaturas",
         "description": "As definições da cache de miniaturas estão no separador «Miniaturas».",
@@ -295,7 +296,6 @@
       "photoData": {
         "title": "Cache de dados das fotografias",
         "description": "Para que uma pasta abra mais depressa da próxima vez, as datas, as localizações e outros dados lidos das suas fotografias são guardados em cache e usados para as fotografias que não mudaram desde então.",
-        "size": "Tamanho da cache: {{size}}",
         "delete": "Apagar a cache de dados das fotografias",
         "confirmDelete": "Pretende apagar a cache de dados das fotografias? As fotografias serão lidas novamente da próxima vez que as respetivas pastas forem abertas."
       },
