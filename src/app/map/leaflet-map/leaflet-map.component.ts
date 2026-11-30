@@ -1,7 +1,7 @@
 import { AfterViewInit, Component, ComponentRef, ElementRef, Injector, OnDestroy, Type, effect, untracked, viewChild, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import * as turf from '@turf/turf';
-import { Control, LayersControlEvent, LeafletEvent, LeafletKeyboardEvent, LeafletMouseEvent, Map as LeafletMap, Marker, Popup, PopupEvent } from 'leaflet';
+import { Control, DivIcon, LayersControlEvent, LeafletEvent, LeafletKeyboardEvent, LeafletMouseEvent, Map as LeafletMap, Marker, Popup, PopupEvent } from 'leaflet';
 import throttle from 'lodash-es/throttle.js';
 import { Analytics } from '../../../../src-shared/analytics/analytics';
 import { bridge } from '../../../../src-shared/bridge/plm-bridge';
@@ -48,6 +48,14 @@ declare let L: any;
 const maxZoomToShowPhotos = 13;
 const individualPinSize = 24;
 const ungroupedMarkersPerFrame = 400;
+
+function individualPinIcon(className = 'plm-leaflet-map-ungrouped-icon'): DivIcon {
+  return L.divIcon({
+    iconSize: [individualPinSize, individualPinSize],
+    popupAnchor: [0, -individualPinSize / 2],
+    className,
+  });
+}
 
 /** The photo of a marker on the map (createPhotoMarker()). */
 const photoOf = (marker: Marker): Photo => (marker.options as any).photo;
@@ -805,11 +813,7 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
         html: createDivIconHtml(photo),
       }),
     } : {
-      icon: L.divIcon({
-        iconSize: [individualPinSize, individualPinSize],
-        popupAnchor: [0, -individualPinSize / 2],
-        className: 'plm-leaflet-map-ungrouped-icon',
-      }),
+      icon: individualPinIcon(),
       title: photo.name,
     });
     (marker.options as any).photo = photo;
@@ -886,8 +890,25 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
 
   private showOverlappingPhotoPicker(anchor: Marker, photos: readonly Photo[]): void {
     const popup: Popup = L.popup({ autoPan: false, maxWidth: 100000 }, anchor).setLatLng(anchor.getLatLng());
+    let hoveredPin: Marker | undefined;
     const picker = this.leafletContentService.create(OverlappingPhotoPickerComponent, {
       photos,
+      hoverPhoto: (photo: Photo | null) => {
+        if (!photo) {
+          hoveredPin?.remove();
+          return;
+        }
+        const position = this.photoPosition(photo);
+        // A pin in the tooltip pane is visible even where the rest of the pins, including the popup's anchor, overlap.
+        hoveredPin ??= L.marker(position, {
+          icon: individualPinIcon('plm-leaflet-map-ungrouped-icon plm-pin-tile-hovered'),
+          pane: 'tooltipPane',
+          interactive: false,
+          keyboard: false,
+          pmIgnore: true,
+        });
+        hoveredPin.setLatLng(position).addTo(this.map);
+      },
       choosePhoto: (photo: Photo) => {
         const marker = this.markers.get(photo.path);
         if (marker) {
@@ -907,6 +928,7 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
     this.markersOfPopup.set(popup, [anchor]);
     this.overlappingPhotoPickerPopup = popup;
     popup.once('remove', () => {
+      hoveredPin?.remove();
       if (this.overlappingPhotoPickerPopup === popup)
         this.overlappingPhotoPickerPopup = null;
       picker.destroy();

@@ -23,12 +23,14 @@ describe('OverlappingPhotoPickerComponent', () => {
   async function show(photos: Photo[]) {
     const fixture = TestBed.createComponent(OverlappingPhotoPickerComponent);
     const choosePhoto = vi.fn();
+    const hoverPhoto = vi.fn();
     const dismiss = vi.fn();
     fixture.componentRef.setInput('photos', photos);
     fixture.componentRef.setInput('choosePhoto', choosePhoto);
+    fixture.componentRef.setInput('hoverPhoto', hoverPhoto);
     fixture.componentRef.setInput('dismiss', dismiss);
     await fixture.whenStable();
-    return { fixture, element: fixture.nativeElement as HTMLElement, choosePhoto, dismiss };
+    return { fixture, element: fixture.nativeElement as HTMLElement, choosePhoto, hoverPhoto, dismiss };
   }
 
   it('uses the path to distinguish same-named photos and responds to choosing one or pressing Escape', async () => {
@@ -47,6 +49,17 @@ describe('OverlappingPhotoPickerComponent', () => {
     expect(choosePhoto).toHaveBeenCalledWith(second);
     buttons[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(dismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports the hovered photo until the pointer leaves its tile', async () => {
+    const second = photo('/photos/b.jpg');
+    const { element, hoverPhoto } = await show([photo('/photos/a.jpg'), second]);
+    const tile = element.querySelectorAll('.photo-choice')[1];
+
+    tile.dispatchEvent(new MouseEvent('mouseenter'));
+    tile.dispatchEvent(new MouseEvent('mouseleave'));
+
+    expect(hoverPhoto.mock.calls).toEqual([[second], [null]]);
   });
 
   it('shows large lists in batches and focuses the first newly shown photo', async () => {

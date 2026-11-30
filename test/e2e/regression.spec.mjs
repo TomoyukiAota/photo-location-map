@@ -3603,6 +3603,63 @@ test('Group Photo Markers can be turned off, keeps coincident photos accessible,
   await expect(clusters()).toHaveCount(1);
   await expect(markers()).toHaveCount(0);
 });
+test('hovering overlapping photo tiles highlights the corresponding ungrouped pins', async () => {
+  const folder = path.join(profile, 'photos taken at nearby places');
+  await mkdir(folder);
+  const source = await readFile(path.join(photoFolder, 'Kobe/IMG_4676.JPG'));
+  const westLocation = [34.6873, 135.5262];
+  const eastLocation = [34.6873, 135.5264];
+  await writeFile(path.join(folder, 'West.JPG'), jpegWithLocationAndDate(source, ...westLocation, '2025:05:01 10:00:00'));
+  await writeFile(path.join(folder, 'East.JPG'), jpegWithLocationAndDate(source, ...eastLocation, '2025:05:01 11:00:00'));
+  await reloadRecordingPopups();
+  await dismissWelcome();
+  await openFolderWithPicker(folder);
+  await expect(page.locator('.marker-cluster')).toHaveCount(1);
+  await app.evaluate(({ Menu }) => Menu.getApplicationMenu().getMenuItemById('view-group-photo-markers').click());
+
+  const pinNamed = name => page.locator('.plm-leaflet-map-ungrouped-icon').and(page.getByRole('button', { name, exact: true }));
+  const west = pinNamed('West.JPG');
+  const east = pinNamed('East.JPG');
+  const highlighted = page.locator('.plm-pin-tile-hovered');
+  const picker = page.locator('app-overlapping-photo-picker');
+  const westTile = picker.getByRole('button', { name: /^West\.JPG/ });
+  const eastTile = picker.getByRole('button', { name: /^East\.JPG/ });
+  const pinColor = pin => pin.evaluate(icon => getComputedStyle(icon, '::after').backgroundColor);
+  const paneOrder = pin => pin.evaluate(icon => Number(getComputedStyle(icon.parentElement).zIndex));
+
+  await expect(west).toBeVisible();
+  // At zoom 15 the two pins have distinct pixel positions but visibly overlap.
+  await page.evaluate(location => window.__plmLeafletMap.setView(location, 15, { animate: false }), westLocation);
+  await untilStillAtZoom(15);
+  await west.press('Enter');
+  await expect(westTile).toBeFocused();
+  await expect.poll(() => pinColor(west)).toBe('rgb(181, 54, 35)');
+  await expect.poll(() => pinColor(east)).toBe('rgb(35, 60, 145)');
+  const offset = (await east.boundingBox()).x - (await west.boundingBox()).x;
+  expect(offset).toBeGreaterThan(0);
+  expect(offset).toBeLessThan(10);
+
+  await eastTile.hover();
+  await expect(highlighted).toBeVisible();
+  await expect.poll(() => pinColor(highlighted)).toBe('rgb(255, 204, 50)');
+  expect(await highlighted.boundingBox()).toEqual(await east.boundingBox());
+  expect(await paneOrder(highlighted)).toBeGreaterThan(await paneOrder(west));
+  await expect(highlighted).toHaveCSS('pointer-events', 'none');
+
+  await westTile.hover();
+  await expect(highlighted).toHaveCount(1);
+  expect(await highlighted.boundingBox()).toEqual(await west.boundingBox());
+  await picker.getByRole('heading').hover();
+  await expect(highlighted).toHaveCount(0);
+  await expect.poll(() => pinColor(west)).toBe('rgb(181, 54, 35)');
+  await expect.poll(() => pinColor(east)).toBe('rgb(35, 60, 145)');
+
+  await eastTile.hover();
+  await expect(highlighted).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(picker).toHaveCount(0);
+  await expect(highlighted).toHaveCount(0);
+});
 test('a photo\'s information, in the tree and in a popup of the map, opens the photo, its folder and its Live Photos movie, and keeps its thumbnail turned', async () => {
   // The same Angular component in both places, with what it keeps in services: a row of the tree and the content of a
   // popup are made again, and show the thumbnail as it was turned.

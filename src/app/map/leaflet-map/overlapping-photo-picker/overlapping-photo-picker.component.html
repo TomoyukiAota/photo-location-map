@@ -4,7 +4,9 @@
     @for (photo of shownPhotos(); track photo.path) {
       <li>
         <button #photoButton class="photo-choice" type="button"
-                [attr.aria-label]="photoLabel(photo)" (click)="selectPhoto($event, photo)"></button>
+                [attr.aria-label]="photoLabel(photo)"
+                (mouseenter)="hoverPhoto()(photo)" (mouseleave)="hoverPhoto()(null)"
+                (click)="selectPhoto($event, photo)"></button>
         <app-photo-info-viewer appNearView inert [photo]="photo" place="leaflet-map-tile" />
       </li>
     }

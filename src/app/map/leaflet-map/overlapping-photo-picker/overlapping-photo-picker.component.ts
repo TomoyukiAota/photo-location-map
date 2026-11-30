@@ -19,6 +19,7 @@ const photosPerBatch = 50;
 export class OverlappingPhotoPickerComponent {
   public readonly photos = input.required<readonly Photo[]>();
   public readonly choosePhoto = input.required<(photo: Photo) => void>();
+  public readonly hoverPhoto = input.required<(photo: Photo | null) => void>();
   public readonly dismiss = input.required<() => void>();
 
   private readonly injector = inject(Injector);
