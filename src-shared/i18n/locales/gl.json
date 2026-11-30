@@ -289,6 +289,7 @@
       "confirmDelete": "Esta aplicación reiniciarase despois de eliminar a caché de miniaturas.\nQueres continuar?"
     },
     "cacheTab": {
+      "size": "Tamaño da caché: {{size}}",
       "thumbnails": {
         "title": "Caché de miniaturas",
         "description": "A configuración da caché de miniaturas está na lapela «Miniaturas».",
@@ -297,7 +298,6 @@
       "photoData": {
         "title": "Caché de datos das fotos",
         "description": "Para que un cartafol se abra máis rápido a próxima vez, as datas, as localizacións e outros datos lidos das súas fotos gárdanse na caché e úsanse para as fotos que non cambiaron desde entón.",
-        "size": "Tamaño da caché: {{size}}",
         "delete": "Eliminar a caché de datos das fotos",
         "confirmDelete": "Queres eliminar a caché de datos das fotos? As fotos volveranse ler a próxima vez que se abran os seus cartafoles."
       },

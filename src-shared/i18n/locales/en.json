@@ -289,6 +289,7 @@
       "confirmDelete": "This application will restart after deleting the thumbnail cache.\nDo you want to continue?"
     },
     "cacheTab": {
+      "size": "Cache size: {{size}}",
       "thumbnails": {
         "title": "Thumbnail Cache",
         "description": "The settings of the thumbnail cache are on the Thumbnails tab.",
@@ -297,7 +298,6 @@
       "photoData": {
         "title": "Photo Data Cache",
         "description": "To open a folder faster the next time, the dates, locations and other data read from its photos are cached, and used for the photos that have not changed since.",
-        "size": "Cache size: {{size}}",
         "delete": "Delete Photo Data Cache",
         "confirmDelete": "Do you want to delete the photo data cache? The photos will be read again the next time their folders are opened."
       },

@@ -289,6 +289,7 @@
       "confirmDelete": "Ištrynus miniatiūrų talpyklą, ši programa bus paleista iš naujo.\nAr norite tęsti?"
     },
     "cacheTab": {
+      "size": "Talpyklos dydis: {{size}}",
       "thumbnails": {
         "title": "Miniatiūrų talpykla",
         "description": "Miniatiūrų talpyklos nustatymai yra skirtuke „Miniatiūros“.",
@@ -297,7 +298,6 @@
       "photoData": {
         "title": "Nuotraukų duomenų talpykla",
         "description": "Kad aplankas kitą kartą atsidarytų greičiau, iš jo nuotraukų nuskaitytos datos, vietos ir kiti duomenys išsaugomi talpykloje ir naudojami nuotraukoms, kurios nuo to laiko nepasikeitė.",
-        "size": "Talpyklos dydis: {{size}}",
         "delete": "Ištrinti nuotraukų duomenų talpyklą",
         "confirmDelete": "Ar norite ištrinti nuotraukų duomenų talpyklą? Nuotraukos bus nuskaitytos iš naujo, kai kitą kartą bus atidaryti jų aplankai."
       },

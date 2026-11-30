@@ -289,6 +289,7 @@
       "confirmDelete": "Aplikacja uruchomi się ponownie po usunięciu pamięci podręcznej miniaturek.\nCzy chcesz kontynuować?"
     },
     "cacheTab": {
+      "size": "Rozmiar pamięci podręcznej: {{size}}",
       "thumbnails": {
         "title": "Pamięć podręczna miniaturek",
         "description": "Ustawienia pamięci podręcznej miniaturek znajdują się na karcie „Miniaturki”.",
@@ -297,7 +298,6 @@
       "photoData": {
         "title": "Pamięć podręczna danych zdjęć",
         "description": "Aby folder otwierał się następnym razem szybciej, daty, lokalizacje i inne dane odczytane z jego zdjęć są zapisywane w pamięci podręcznej i używane dla zdjęć, które od tego czasu się nie zmieniły.",
-        "size": "Rozmiar pamięci podręcznej: {{size}}",
         "delete": "Usuń pamięć podręczną danych zdjęć",
         "confirmDelete": "Czy chcesz usunąć pamięć podręczną danych zdjęć? Zdjęcia zostaną odczytane ponownie przy następnym otwarciu ich folderów."
       },

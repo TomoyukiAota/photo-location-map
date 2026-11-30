@@ -289,6 +289,7 @@
       "confirmDelete": "Deze app wordt opnieuw gestart nadat de miniaturencache is verwijderd.\nWil je doorgaan?"
     },
     "cacheTab": {
+      "size": "Grootte van de cache: {{size}}",
       "thumbnails": {
         "title": "Cache voor miniaturen",
         "description": "De instellingen van de cache voor miniaturen staan op het tabblad Miniaturen.",
@@ -297,7 +298,6 @@
       "photoData": {
         "title": "Cache voor fotogegevens",
         "description": "Om een map de volgende keer sneller te openen, worden de datums, locaties en andere gegevens die uit de foto’s zijn gelezen in de cache opgeslagen, en gebruikt voor de foto’s die sindsdien niet zijn gewijzigd.",
-        "size": "Grootte van de cache: {{size}}",
         "delete": "Verwijder cache voor fotogegevens",
         "confirmDelete": "Wil je de cache voor fotogegevens verwijderen? De foto’s worden opnieuw gelezen wanneer hun mappen de volgende keer worden geopend."
       },

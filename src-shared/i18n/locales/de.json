@@ -289,6 +289,7 @@
       "confirmDelete": "Diese App wird nach dem Löschen des Miniatur-Caches neu gestartet.\nMöchten Sie fortfahren?"
     },
     "cacheTab": {
+      "size": "Größe des Caches: {{size}}",
       "thumbnails": {
         "title": "Cache für Miniaturen",
         "description": "Die Einstellungen des Caches für Miniaturen befinden sich auf dem Tab „Miniaturen“.",
@@ -297,7 +298,6 @@
       "photoData": {
         "title": "Cache für Fotodaten",
         "description": "Damit sich ein Ordner beim nächsten Mal schneller öffnet, werden die aus seinen Fotos gelesenen Daten wie Aufnahmezeit und Ort zwischengespeichert und für die Fotos verwendet, die sich seitdem nicht geändert haben.",
-        "size": "Größe des Caches: {{size}}",
         "delete": "Cache für Fotodaten löschen",
         "confirmDelete": "Möchten Sie den Cache für Fotodaten löschen? Die Fotos werden beim nächsten Öffnen ihrer Ordner erneut gelesen."
       },

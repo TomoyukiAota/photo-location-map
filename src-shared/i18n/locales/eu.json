@@ -289,6 +289,7 @@
       "confirmDelete": "Aplikazioa berrabiarazi egingo da miniaturen cachea ezabatu ondoren.\nJarraitu nahi duzu?"
     },
     "cacheTab": {
+      "size": "Cachearen tamaina: {{size}}",
       "thumbnails": {
         "title": "Miniaturen cachea",
         "description": "Miniaturen cachearen ezarpenak «Miniaturak» fitxan daude.",
@@ -297,7 +298,6 @@
       "photoData": {
         "title": "Argazkien datuen cachea",
         "description": "Karpeta bat hurrengoan azkarrago irekitzeko, bere argazkietatik irakurritako datak, kokapenak eta bestelako datuak cachean gordetzen dira, eta ordutik aldatu ez diren argazkietarako erabiltzen dira.",
-        "size": "Cachearen tamaina: {{size}}",
         "delete": "Ezabatu argazkien datuen cachea",
         "confirmDelete": "Argazkien datuen cachea ezabatu nahi duzu? Argazkiak berriro irakurriko dira haien karpetak hurrengoan irekitzean."
       },

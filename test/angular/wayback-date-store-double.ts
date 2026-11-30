@@ -23,6 +23,14 @@ export class WaybackDateStoreDouble implements WaybackDateStore {
     this.places.set(place.key, place);
   }
 
+  public async placesAfter(after: string | undefined, count: number): Promise<CachedPlace[]> {
+    // Ordered as IndexedDB orders the keys, which are strings: by their UTF-16 code units, as < compares them.
+    return [...this.places.values()]
+      .filter(place => after === undefined || place.key > after)
+      .sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0)
+      .slice(0, count);
+  }
+
   public async count(): Promise<number> {
     return this.places.size;
   }

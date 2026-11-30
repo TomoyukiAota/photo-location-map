@@ -289,6 +289,7 @@
       "confirmDelete": "Aplikasi ini akan dimulai ulang setelah cache gambar mini dihapus.\nIngin melanjutkan?"
     },
     "cacheTab": {
+      "size": "Ukuran cache: {{size}}",
       "thumbnails": {
         "title": "Cache gambar mini",
         "description": "Pengaturan cache gambar mini ada di tab “Gambar Mini”.",
@@ -297,7 +298,6 @@
       "photoData": {
         "title": "Cache data foto",
         "description": "Agar folder terbuka lebih cepat lain kali, tanggal, lokasi, dan data lain yang dibaca dari fotonya disimpan dalam cache, dan digunakan untuk foto yang belum berubah sejak itu.",
-        "size": "Ukuran cache: {{size}}",
         "delete": "Hapus cache data foto",
         "confirmDelete": "Ingin menghapus cache data foto? Foto akan dibaca ulang saat foldernya dibuka lagi."
       },

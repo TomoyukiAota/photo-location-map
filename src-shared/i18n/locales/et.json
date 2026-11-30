@@ -289,6 +289,7 @@
       "confirmDelete": "Pärast pisipiltide vahemälu kustutamist taaskäivitatakse see rakendus.\nKas soovite jätkata?"
     },
     "cacheTab": {
+      "size": "Vahemälu suurus: {{size}}",
       "thumbnails": {
         "title": "Pisipiltide vahemälu",
         "description": "Pisipiltide vahemälu seaded on vahekaardil „Pisipildid“.",
@@ -297,7 +298,6 @@
       "photoData": {
         "title": "Fotode andmete vahemälu",
         "description": "Et kaust järgmisel korral kiiremini avaneks, salvestatakse selle fotodest loetud kuupäevad, asukohad ja muud andmed vahemällu ning neid kasutatakse fotode puhul, mis pole vahepeal muutunud.",
-        "size": "Vahemälu suurus: {{size}}",
         "delete": "Kustuta fotode andmete vahemälu",
         "confirmDelete": "Kas soovite fotode andmete vahemälu kustutada? Fotod loetakse uuesti, kui nende kaustad järgmisel korral avatakse."
       },
