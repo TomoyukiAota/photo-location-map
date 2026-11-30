@@ -3,9 +3,8 @@ import type { TiffJpegForThumbnail } from '../../src-shared/bridge/plm-bridge.js
 import { isCutShort } from '../../src-shared/jpeg/cut-short-jpeg.js';
 import { logged } from '../../src-shared/log/logged-line.js';
 import { Logger } from '../../src-shared/log/logger.js';
-import { readAt, readTiffStructure, sourceForThumbnail, type TiffImage } from './tiff-file.js';
+import { fileVersionOf, readAt, readTiffStructure, sourceForThumbnail, type TiffFileVersion, type TiffImage } from './tiff-file.js';
 import { decodeTiffThumbnail } from './tiff-thumbnail-decoder.js';
-import type { TiffFileVersion } from './tiff-thumbnail-worker.js';
 
 // TL;DR: What the main window's page makes the thumbnail of a TIFF photo from: a JPEG that the file holds, or a JPEG
 // that the app makes of one of its images in a utility process, either turned by the page as the file's orientation
@@ -25,8 +24,10 @@ export async function readTiffJpegForThumbnail(filePath: string, longerSide: num
     let lastModified: string;
     const handle = await open(filePath, 'r');
     try {
-      const { dev, ino, size, mtime, mtimeMs } = await handle.stat();
-      lastModified = mtime.toISOString();
+      // The time as the rest of the app has it: a stat of BigInts can give it a millisecond earlier, as it does not
+      // round. The version of the file by the latter, which is exact.
+      lastModified = (await handle.stat()).mtime.toISOString();
+      const version = fileVersionOf(await handle.stat({ bigint: true }));
       const structure = await readTiffStructure(handle);
       const source = structure && sourceForThumbnail(structure, longerSide);
       if (!source)
@@ -35,8 +36,7 @@ export async function readTiffJpegForThumbnail(filePath: string, longerSide: num
         const bytes = await readAt(handle, source.jpeg.offset, source.jpeg.length);
         return isCutShort(bytes) ? null : { bytes, orientation: structure.orientation, lastModified };
       }
-      decode = { image: source.image, littleEndian: structure.littleEndian, orientation: structure.orientation,
-        version: { dev, ino, size, mtimeMs } };
+      decode = { image: source.image, littleEndian: structure.littleEndian, orientation: structure.orientation, version };
     } finally {
       await handle.close();
     }

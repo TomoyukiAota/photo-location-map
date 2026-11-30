@@ -3,7 +3,7 @@ import * as fs from 'fs';
 import jpegJs from 'jpeg-js';
 import * as os from 'os';
 import * as path from 'path';
-import { readTiffStructure } from '../../../src-main/tiff/tiff-file.js';
+import { fileVersionOf, readTiffStructure } from '../../../src-main/tiff/tiff-file.js';
 import { readTiffJpegForThumbnail } from '../../../src-main/tiff/tiff-thumbnail.js';
 import { decodeToJpeg } from '../../../src-main/tiff/tiff-thumbnail-worker.js';
 import { jpegOfColor, tiffFile } from '../../test-util/tiff-file.mjs';
@@ -59,10 +59,11 @@ describe('The JPEG from which the page makes the thumbnail of a TIFF photo (in m
     const handle = await fs.promises.open(file, 'r');
     try {
       const structure = await readTiffStructure(handle);
-      const { dev, ino, size, mtimeMs } = await handle.stat();
-      const version = { dev, ino, size, mtimeMs };
+      const version = fileVersionOf(await handle.stat({ bigint: true }));
       await decodeToJpeg(file, structure.images[0], true, 400, version);
-      for (const changed of [{ mtimeMs: mtimeMs - 1000 }, { size: size + 1 }, { ino: ino + 1 }, { dev: dev + 1 }])
+      // One more of each, exactly, as an inode of Windows is past 2^53.
+      const next = (value: string) => String(BigInt(value) + 1n);
+      for (const changed of [{ mtimeNs: next(version.mtimeNs) }, { size: next(version.size) }, { ino: next(version.ino) }, { dev: next(version.dev) }])
         await assert.rejects(decodeToJpeg(file, structure.images[0], true, 400, { ...version, ...changed }), /changed after/, JSON.stringify(changed));
 
       // Another program writes the file between the reads of two of its six strips.
@@ -71,7 +72,7 @@ describe('The JPEG from which the page makes the thumbnail of a TIFF photo (in m
       let reads = 0;
       prototype.read = function (this: unknown, ...args: unknown[]) {
         if (++reads === 2)
-          fs.utimesSync(file, new Date(), new Date(mtimeMs + 5000));
+          fs.utimesSync(file, new Date(), new Date(fs.statSync(file).mtimeMs + 5000));
         return read.apply(this, args);
       };
       try {

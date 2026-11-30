@@ -2,8 +2,8 @@ import { utilityProcess, UtilityProcess } from 'electron';
 import * as pathModule from 'path';
 import { logged, shown } from '../../src-shared/log/logged-line.js';
 import { Logger } from '../../src-shared/log/logger.js';
-import type { TiffImage } from './tiff-file.js';
-import type { TiffFileVersion, TiffThumbnailAnswer, TiffThumbnailRequest } from './tiff-thumbnail-worker.js';
+import type { TiffFileVersion, TiffImage } from './tiff-file.js';
+import type { TiffThumbnailAnswer, TiffThumbnailRequest } from './tiff-thumbnail-worker.js';
 
 // TL;DR: The utility process that decodes images of TIFF files (tiff-thumbnail-worker.ts): started at the first
 // request, kept while requests come, and ended once idle, or once it has decoded many.

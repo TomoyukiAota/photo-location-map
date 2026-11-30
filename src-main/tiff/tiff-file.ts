@@ -1,3 +1,4 @@
+import type { BigIntStats } from 'fs';
 import { open, type FileHandle } from 'fs/promises';
 import { isBrowserDecodableFrame, jpegFrameSize } from '../../src-shared/jpeg/jpeg-segments.js';
 
@@ -112,6 +113,25 @@ export interface TiffStructure {
 }
 
 class TiffFormatError extends Error {}
+
+/**
+ * Which file a TIFF file is, and which version of it: its device and its inode, its size, and when it was last
+ * written, in nanoseconds. As text, as Windows gives inodes past 2^53, which a number would round to another's.
+ */
+export interface TiffFileVersion {
+  readonly dev: string;
+  readonly ino: string;
+  readonly size: string;
+  readonly mtimeNs: string;
+}
+
+/** The version of a file by its stats, read with `{ bigint: true }`. */
+export const fileVersionOf = ({ dev, ino, size, mtimeNs }: BigIntStats): TiffFileVersion =>
+  ({ dev: String(dev), ino: String(ino), size: String(size), mtimeNs: String(mtimeNs) });
+
+/** Whether two versions are of the same file, unchanged. */
+export const isSameFileVersion = (a: TiffFileVersion, b: TiffFileVersion) =>
+  a.dev === b.dev && a.ino === b.ino && a.size === b.size && a.mtimeNs === b.mtimeNs;
 
 /** Reads `length` bytes at `position`, all of them, or throws. */
 export async function readAt(handle: FileHandle, position: number, length: number): Promise<Buffer> {
