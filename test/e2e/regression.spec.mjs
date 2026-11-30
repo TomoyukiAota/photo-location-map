@@ -3554,8 +3554,9 @@ test('Group photo markers can be turned off in the settings, keeps coincident ph
   await openFolderWithPicker(folder);
   await expect(page.locator('app-loaded-files-status-bar')).toContainText('2 files have location data.');
 
-  const groupPhotoMarkers = page.getByRole('checkbox', { name: 'Group photo markers' });
-  const settingsDialog = page.locator('app-settings-dialog');
+  // Functions, as the case launches the application again, with a page of its own.
+  const groupPhotoMarkers = () => page.getByRole('checkbox', { name: 'Group photo markers' });
+  const settingsDialog = () => page.locator('app-settings-dialog');
   const markers = () => page.locator('.plm-leaflet-map-ungrouped-icon');
   const clusters = () => page.locator('.marker-cluster');
   const rowOf = name => page.locator('mat-tree-node').filter({ hasText: name });
@@ -3576,22 +3577,22 @@ test('Group photo markers can be turned off in the settings, keeps coincident ph
   // The map takes the setting while the checkbox is changed, as the status bar takes Show status bar, and Cancel puts
   // it back.
   await settings('Appearance');
-  await expect(groupPhotoMarkers).toBeChecked();
-  await groupPhotoMarkers.uncheck();
+  await expect(groupPhotoMarkers()).toBeChecked();
+  await groupPhotoMarkers().uncheck();
   await expect(clusters()).toHaveCount(0);
   await expect(markers()).toHaveCount(2);
   await expect(popup).toHaveCount(0);
   expect(await mapView()).toEqual(viewBefore);
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await expect(settingsDialog).toHaveCount(0);
+  await expect(settingsDialog()).toHaveCount(0);
   await expect(clusters()).toHaveCount(1);
   await expect(markers()).toHaveCount(0);
   // Save keeps it.
   await settings('Appearance');
-  await expect(groupPhotoMarkers).toBeChecked();
-  await groupPhotoMarkers.uncheck();
+  await expect(groupPhotoMarkers()).toBeChecked();
+  await groupPhotoMarkers().uncheck();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(settingsDialog).toHaveCount(0);
+  await expect(settingsDialog()).toHaveCount(0);
   await expect(clusters()).toHaveCount(0);
   await expect(markers()).toHaveCount(2);
   expect(await mapView()).toEqual(viewBefore);
@@ -3632,12 +3633,12 @@ test('Group photo markers can be turned off in the settings, keeps coincident ph
   await expect(markers()).toHaveCount(2);
   await expect(clusters()).toHaveCount(0);
   await settings('Appearance');
-  await expect(groupPhotoMarkers).not.toBeChecked();
-  await groupPhotoMarkers.check();
+  await expect(groupPhotoMarkers()).not.toBeChecked();
+  await groupPhotoMarkers().check();
   await expect(clusters()).toHaveCount(1);
   await expect(markers()).toHaveCount(0);
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(settingsDialog).toHaveCount(0);
+  await expect(settingsDialog()).toHaveCount(0);
   await expect(clusters()).toHaveCount(1);
 });
 test('hovering overlapping photo tiles highlights the corresponding ungrouped pins', async () => {
