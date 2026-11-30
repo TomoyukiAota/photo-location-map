@@ -288,6 +288,7 @@
       "confirmDelete": "Questa applicazione verrà riavviata dopo l’eliminazione della cache delle miniature.\nVuoi continuare?"
     },
     "cacheTab": {
+      "size": "Dimensione della cache: {{size}}",
       "thumbnails": {
         "title": "Cache delle miniature",
         "description": "Le impostazioni della cache delle miniature si trovano nella scheda «Miniature».",
@@ -296,7 +297,6 @@
       "photoData": {
         "title": "Cache dei dati delle foto",
         "description": "Per aprire più rapidamente una cartella la volta successiva, le date, le posizioni e gli altri dati letti dalle sue foto vengono memorizzati nella cache e usati per le foto che da allora non sono cambiate.",
-        "size": "Dimensione della cache: {{size}}",
         "delete": "Elimina la cache dei dati delle foto",
         "confirmDelete": "Vuoi eliminare la cache dei dati delle foto? Le foto verranno lette di nuovo la prossima volta che si aprono le loro cartelle."
       },

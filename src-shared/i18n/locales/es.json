@@ -288,6 +288,7 @@
       "confirmDelete": "Esta aplicación se reiniciará después de eliminar la caché de miniaturas.\n¿Quieres continuar?"
     },
     "cacheTab": {
+      "size": "Tamaño de la caché: {{size}}",
       "thumbnails": {
         "title": "Caché de miniaturas",
         "description": "La configuración de la caché de miniaturas está en la pestaña «Miniaturas».",
@@ -296,7 +297,6 @@
       "photoData": {
         "title": "Caché de datos de las fotos",
         "description": "Para que una carpeta se abra más rápido la próxima vez, las fechas, las ubicaciones y otros datos leídos de sus fotos se guardan en la caché y se usan para las fotos que no han cambiado desde entonces.",
-        "size": "Tamaño de la caché: {{size}}",
         "delete": "Eliminar la caché de datos de las fotos",
         "confirmDelete": "¿Quieres eliminar la caché de datos de las fotos? Las fotos se volverán a leer la próxima vez que se abran sus carpetas."
       },

@@ -288,6 +288,7 @@
       "confirmDelete": "Ứng dụng này sẽ khởi động lại sau khi xóa bộ nhớ đệm hình thu nhỏ.\nBạn có muốn tiếp tục không?"
     },
     "cacheTab": {
+      "size": "Dung lượng bộ nhớ đệm: {{size}}",
       "thumbnails": {
         "title": "Bộ nhớ đệm hình thu nhỏ",
         "description": "Cài đặt bộ nhớ đệm hình thu nhỏ nằm ở thẻ “Hình thu nhỏ”.",
@@ -296,7 +297,6 @@
       "photoData": {
         "title": "Bộ nhớ đệm dữ liệu ảnh",
         "description": "Để thư mục mở nhanh hơn vào lần sau, ngày, vị trí và các dữ liệu khác đọc từ ảnh trong thư mục được lưu vào bộ nhớ đệm và dùng cho những ảnh không thay đổi kể từ đó.",
-        "size": "Dung lượng bộ nhớ đệm: {{size}}",
         "delete": "Xóa bộ nhớ đệm dữ liệu ảnh",
         "confirmDelete": "Bạn có muốn xóa bộ nhớ đệm dữ liệu ảnh không? Ảnh sẽ được đọc lại vào lần tới khi mở thư mục của chúng."
       },

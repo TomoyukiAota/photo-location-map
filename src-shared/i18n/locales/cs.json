@@ -288,6 +288,7 @@
       "confirmDelete": "Aplikace se po smazání mezipaměti miniatur restartuje.\nChcete pokračovat?"
     },
     "cacheTab": {
+      "size": "Velikost mezipaměti: {{size}}",
       "thumbnails": {
         "title": "Mezipaměť miniatur",
         "description": "Nastavení mezipaměti miniatur je na kartě „Miniatury“.",
@@ -296,7 +297,6 @@
       "photoData": {
         "title": "Mezipaměť údajů o fotkách",
         "description": "Aby se složka příště otevřela rychleji, ukládají se data pořízení, polohy a další údaje přečtené z jejích fotek do mezipaměti a použijí se pro fotky, které se od té doby nezměnily.",
-        "size": "Velikost mezipaměti: {{size}}",
         "delete": "Smazat mezipaměť údajů o fotkách",
         "confirmDelete": "Chcete smazat mezipaměť údajů o fotkách? Fotky se znovu načtou, až se příště otevřou jejich složky."
       },

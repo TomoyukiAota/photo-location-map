@@ -988,9 +988,10 @@ test('welcome, about and every available settings tab keep their appearance', as
   await expect(page.getByRole('button', { name: 'Delete Thumbnail Cache', exact: true })).toBeInViewport();
   await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toBeInViewport();
   await shot('settings-thumbnails-cache', [page.locator('.location-value')]);
-  // The Cache tab, from its top, with no place of the map kept in a new profile. Its link opens the Thumbnails tab.
+  // The Cache tab, from its top, with nothing of the map kept in a new profile. Its link opens the Thumbnails tab.
   await page.locator('app-settings-dialog mat-list-item').filter({ hasText: 'Cache' }).click();
   await expect(page.locator('app-cache-tab')).toBeVisible();
+  await expect(page.locator('app-cache-tab .cache-tab-map-size')).toHaveText('Cache size: 0 kB');
   await expect(page.locator('app-cache-tab .cache-tab-map-count')).toHaveText('Places cached: 0');
   await settingsContent.evaluate(content => content.scrollTop = 0);
   await shot('settings-cache');
@@ -2089,10 +2090,13 @@ test('the dates of Wayback\'s imagery at a place looked at before are shown afte
   await lookAtTheRing();
   expect(asked).toEqual([]);
 
-  // The Cache tab counts the places kept, the one that the photo is fitted at and the one at zoom 16, and deletes them
-  // once the user confirms, without a restart. The places are then asked about again.
+  // The Cache tab measures what is kept, a few kilobytes as JSON, and counts the places, the one that the photo is
+  // fitted at and the one at zoom 16, and deletes them once the user confirms, without a restart. The places are then
+  // asked about again.
   await settings('Cache');
+  const size = page.locator('app-cache-tab .cache-tab-map-size');
   const count = page.locator('app-cache-tab .cache-tab-map-count');
+  await expect(size).toHaveText(/^Cache size: [1-9]\d* kB$/);
   await expect(count).toHaveText(/^Places cached: [1-9]\d*$/);
   const deleteMapCache = page.getByRole('button', { name: 'Delete Map Cache', exact: true });
   await deleteMapCache.click();
@@ -2100,6 +2104,7 @@ test('the dates of Wayback\'s imagery at a place looked at before are shown afte
   await expect(count).toHaveText(/^Places cached: [1-9]\d*$/);
   await deleteMapCache.click();
   await answerConfirmation(['Do you want to delete the map cache?'], 'OK');
+  await expect(size).toHaveText('Cache size: 0 kB');
   await expect(count).toHaveText('Places cached: 0');
   await expect(deleteMapCache).toBeDisabled();
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
@@ -6381,6 +6386,8 @@ test('deleting all caches empties the thumbnails\' cache and the map\'s before t
   await launch();
   await dismissWelcome();
   await settings('Cache');
+  // Nothing in the page's IndexedDB, where the place was put.
+  await expect(page.locator('app-cache-tab .cache-tab-map-size')).toHaveText('Cache size: 0 kB');
   await expect(page.locator('app-cache-tab .cache-tab-map-count')).toHaveText('Places cached: 0');
 });
 test('a folder opened again takes the photos that did not change from the photo data cache, which the Cache tab measures and deletes', async () => {

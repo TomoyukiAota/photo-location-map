@@ -288,6 +288,7 @@
       "confirmDelete": "Az alkalmazás a bélyegképek gyorsítótárának törlése után újraindul.\nFolytatja?"
     },
     "cacheTab": {
+      "size": "A gyorsítótár mérete: {{size}}",
       "thumbnails": {
         "title": "Bélyegképek gyorsítótára",
         "description": "A bélyegképek gyorsítótárának beállításai a „Bélyegképek” lapon találhatók.",
@@ -296,7 +297,6 @@
       "photoData": {
         "title": "Fényképadatok gyorsítótára",
         "description": "Hogy egy mappa legközelebb gyorsabban nyíljon meg, a fényképeiből beolvasott dátumok, helyek és más adatok a gyorsítótárba kerülnek, és a program ezeket használja azokhoz a fényképekhez, amelyek azóta nem változtak.",
-        "size": "A gyorsítótár mérete: {{size}}",
         "delete": "A fényképadatok gyorsítótárának törlése",
         "confirmDelete": "Törli a fényképadatok gyorsítótárát? A fényképeket a program újra beolvassa, amikor legközelebb megnyitja a mappáikat."
       },
