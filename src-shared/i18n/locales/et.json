@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Välimus",
       "showStatusBar": "Kuva olekuriba",
+      "groupPhotoMarkers": "Rühmita fotomarkerid",
       "autoOpenSinglePhotoAfterZoomIn": "Pärast kaardi suurendamist kuva foto automaatselt, kui kaardil on ainult üks fotomarker",
       "stickyFolders": {
         "title": "Kinnitatud kaustad",
@@ -335,7 +336,6 @@
       "zoomOut": "Vähenda",
       "toggleFullScreen": "Lülita täisekraan sisse/välja",
       "mapFullScreen": "Kaart täisekraanil",
-      "groupPhotoMarkers": "Rühmita fotomarkerid",
       "showPrevious": "Kuva varem pildistatud foto",
       "showNext": "Kuva hiljem pildistatud foto"
     },

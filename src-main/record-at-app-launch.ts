@@ -136,6 +136,7 @@ const recordLoadedUserSettings = () => {
   Analytics.trackEvent('Loaded User Settings', `Thumbnail Quality`, `Thumbnail Quality: ${settings.thumbnailQuality}`);
   Analytics.trackEvent('Loaded User Settings', `Sidebar Thumbnail Size`, `Sidebar Thumbnail Size: ${settings.sidebarThumbnailSize}`);
   Analytics.trackEvent('Loaded User Settings', `Map Thumbnail Size`, `Map Thumbnail Size: ${settings.mapThumbnailSize}`);
+  Analytics.trackEvent('Loaded User Settings', `Group Photo Markers`, `Group Photo Markers: ${settings.groupPhotoMarkers}`);
   Analytics.trackEvent('Loaded User Settings', `Sticky Folder Rows Maximum`, `Sticky Folder Rows Maximum: ${settings.stickyFolderRowsMaximum}`);
   Analytics.trackEvent('Loaded User Settings', `Sticky Folder Rows Left Out`, `Sticky Folder Rows Left Out: ${settings.stickyFolderRowsLeftOut}`);
 };

@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Weergave",
       "showStatusBar": "Toon statusbalk",
+      "groupPhotoMarkers": "Fotomarkeringen groeperen",
       "autoOpenSinglePhotoAfterZoomIn": "De foto automatisch tonen na inzoomen als er maar één fotomarkering is",
       "stickyFolders": {
         "title": "Vastgezette mappen",
@@ -335,7 +336,6 @@
       "zoomOut": "Zoom uit",
       "toggleFullScreen": "Schermvullende weergave aan/uit",
       "mapFullScreen": "Kaart schermvullend",
-      "groupPhotoMarkers": "Fotomarkeringen groeperen",
       "showPrevious": "Toon eerder gemaakte foto",
       "showNext": "Toon later gemaakte foto"
     },

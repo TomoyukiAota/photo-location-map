@@ -4,7 +4,6 @@ import * as turf from '@turf/turf';
 import { Control, DivIcon, LayersControlEvent, LeafletEvent, LeafletKeyboardEvent, LeafletMouseEvent, Map as LeafletMap, Marker, Popup, PopupEvent } from 'leaflet';
 import throttle from 'lodash-es/throttle.js';
 import { Analytics } from '../../../../src-shared/analytics/analytics';
-import { bridge } from '../../../../src-shared/bridge/plm-bridge';
 import { recordUnhandledError } from '../../../../src-shared/analytics/record-error';
 import { currentLanguage, t } from '../../../../src-shared/i18n/i18n';
 import { getLanguage } from '../../../../src-shared/i18n/languages';
@@ -30,6 +29,7 @@ import { LeafletContentService } from './leaflet-content.service';
 import { leafletMapLogger as logger } from './leaflet-map-logger';
 import { MapControlLayout, observeMapControlLayout } from './map-control-layout';
 import { OverlappingPhotoPickerComponent } from './overlapping-photo-picker/overlapping-photo-picker.component';
+import { PhotoMarkerGroupingService } from './photo-marker-grouping.service';
 import { PhotosOfOpenPopup } from './photos-of-open-popup';
 import { PhotoRouteOverlay } from './photo-route-overlay';
 import { keepPopupThroughZoom, PopupClosedByDoubleClick } from './popup-through-zoom';
@@ -79,6 +79,7 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
   private injector = inject(Injector);
   private leafletContentService = inject(LeafletContentService);
   private mapDateService = inject(MapDateService);
+  private photoMarkerGroupingService = inject(PhotoMarkerGroupingService);
   private photoRevealService = inject(PhotoRevealService);
   private pinnedPhotoService = inject(PinnedPhotoService);
   private showPreviousNextService = inject(ShowPreviousNextService);
@@ -113,8 +114,8 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
   // The Leaflet.markercluster group of the photos on the map, and the marker of each of them by the photo's path.
   private markerClusterGroup: any = null;
   private readonly markers = new Map<string, Marker>();
-  private groupPhotoMarkers = UserDataStorage.readOrDefault(UserDataStoragePath.LeafletMap.GroupPhotoMarkers, 'true') !== 'false';
-  private unsubscribePhotoMarkerGrouping: (() => void) | undefined;
+  // Whether the markers on the map are grouped, which follows PhotoMarkerGroupingService (setPhotoMarkerGrouping()).
+  private groupPhotoMarkers = this.photoMarkerGroupingService.grouped();
   private ungroupedMarkerFrame: number | null = null;
   private readonly ungroupedPhotoPopups = new WeakMap<Marker, Popup>();
   private overlappingPhotoPickerPopup: Popup | null = null;
@@ -172,7 +173,6 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
   }
 
   public ngAfterViewInit(): void {
-    this.unsubscribePhotoMarkerGrouping = bridge().photoMarkerGrouping.onChanged(grouped => this.setPhotoMarkerGrouping(grouped));
     this.watchSize();
     // Renders the photos whenever other photos are pinned, once the map is made. Created here because the map needs its
     // container.
@@ -183,11 +183,16 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
         this.updateMap([...pinnedPhotos]);
       });
     }, { injector: this.injector });
+    // Groups the markers or ungroups them as the Group photo markers setting changes, which the settings dialog does
+    // while its checkbox is changed, and as Cancel there restores it.
+    effect(() => {
+      const grouped = this.photoMarkerGroupingService.grouped();
+      untracked(() => this.setPhotoMarkerGrouping(grouped));
+    }, { injector: this.injector });
     this.makeMapLater();
   }
 
   public ngOnDestroy(): void {
-    this.unsubscribePhotoMarkerGrouping?.();
     this.resizeObserver?.disconnect();
     // A render still waiting would draw into the removed view.
     clearTimeout(this.makeMapTimer);

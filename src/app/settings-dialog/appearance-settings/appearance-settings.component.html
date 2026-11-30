@@ -4,6 +4,10 @@
                 (change)="handleShowStatusBarCheckboxChanged()">
     <label class="appearance-checkbox-label">{{ 'settings.appearance.showStatusBar' | t }}</label>
   </mat-checkbox>
+  <mat-checkbox [(ngModel)]="shouldGroupPhotoMarkers"
+                (change)="handleGroupPhotoMarkersCheckboxChanged()">
+    <span class="appearance-checkbox-label">{{ 'settings.appearance.groupPhotoMarkers' | t }}</span>
+  </mat-checkbox>
   <mat-checkbox [(ngModel)]="autoOpenSinglePhotoAfterZoomIn"
                 (change)="notifySettingsChanged()">
     <span class="appearance-checkbox-label">{{ 'settings.appearance.autoOpenSinglePhotoAfterZoomIn' | t }}</span>
