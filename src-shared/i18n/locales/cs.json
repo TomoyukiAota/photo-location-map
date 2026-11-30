@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Kvalita miniatur a výkon aplikace",
       "highQuality": "Upřednostnit kvalitu miniatur",
-      "highQualityDescription": "Miniatury se vždy vytvářejí ze souborů fotek. U souborů RAW se vytvářejí z obrázku, který fotoaparát do souboru zaznamenal.",
+      "highQualityDescription": "Miniatury se vždy vytvářejí ze souborů fotek.",
       "size": "Velikost miniatur",
       "sidebarSize": "Postranní panel",
       "mapSize": "Mapa",
@@ -277,7 +277,7 @@
     },
     "cache": {
       "title": "Mezipaměť miniatur",
-      "generationRequired": "Pro soubory JPEG/PNG bez dostatečně velké miniatury v datech EXIF, pro soubory RAW, když je upřednostněna kvalita miniatur, a pro <heifLink>soubory HEIF</heifLink>, které tento počítač neumí dekódovat grafickým hardwarem, je třeba vytvářet miniatury, což nějakou dobu trvá.",
+      "generationRequired": "Pro soubory JPEG/PNG bez dostatečně velké miniatury v datech EXIF a pro <heifLink>soubory HEIF</heifLink>, které tento počítač neumí dekódovat grafickým hardwarem, je třeba vytvářet miniatury, což nějakou dobu trvá.",
       "thereforeCached": "Vytvořené miniatury se proto ukládají do mezipaměti.",
       "usedNextTime": "Příště se použije mezipaměť, takže se miniatury nebudou vytvářet znovu.",
       "size": "Velikost mezipaměti:",

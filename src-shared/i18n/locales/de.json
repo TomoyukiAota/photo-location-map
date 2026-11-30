@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Qualität der Miniaturen und Leistung der App",
       "highQuality": "Qualität der Miniaturen bevorzugen",
-      "highQualityDescription": "Die Miniaturen werden immer aus den Fotodateien erstellt. Bei RAW-Dateien werden sie aus dem Bild erstellt, das die Kamera in der Datei gespeichert hat.",
+      "highQualityDescription": "Die Miniaturen werden immer aus den Fotodateien erstellt.",
       "size": "Größe der Miniaturen",
       "sidebarSize": "Seitenleiste",
       "mapSize": "Karte",
@@ -277,7 +277,7 @@
     },
     "cache": {
       "title": "Cache für Miniaturen",
-      "generationRequired": "Für JPEG-/PNG-Dateien ohne ausreichend große Miniatur in ihren EXIF-Daten, für RAW-Dateien, wenn die Qualität der Miniaturen bevorzugt wird, und für <heifLink>HEIF-Dateien</heifLink>, die die Grafikhardware dieses Computers nicht decodieren kann, müssen Miniaturen erstellt werden, was Zeit braucht.",
+      "generationRequired": "Für JPEG-/PNG-Dateien ohne ausreichend große Miniatur in ihren EXIF-Daten und für <heifLink>HEIF-Dateien</heifLink>, die die Grafikhardware dieses Computers nicht decodieren kann, müssen Miniaturen erstellt werden, was Zeit braucht.",
       "thereforeCached": "Daher werden die erstellten Miniaturen im Cache gespeichert.",
       "usedNextTime": "Ab dem nächsten Mal wird der Cache verwendet, sodass die Miniaturen nicht erneut erstellt werden.",
       "size": "Größe des Caches:",

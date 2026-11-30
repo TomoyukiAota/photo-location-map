@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Kwaliteit van miniaturen en prestaties van de app",
       "highQuality": "Voorrang aan de kwaliteit van miniaturen",
-      "highQualityDescription": "Miniaturen worden altijd aangemaakt uit de fotobestanden. Voor RAW-bestanden worden ze aangemaakt uit de afbeelding die de camera in het bestand heeft opgeslagen.",
+      "highQualityDescription": "Miniaturen worden altijd aangemaakt uit de fotobestanden.",
       "size": "Formaat van miniaturen",
       "sidebarSize": "Zijbalk",
       "mapSize": "Kaart",
@@ -277,7 +277,7 @@
     },
     "cache": {
       "title": "Cache voor miniaturen",
-      "generationRequired": "Voor JPEG/PNG-bestanden zonder een voldoende grote miniatuur in hun EXIF-gegevens, voor RAW-bestanden wanneer de kwaliteit van miniaturen voorrang krijgt en voor <heifLink>HEIF-bestanden</heifLink> die de grafische hardware van deze computer niet kan decoderen, moeten miniaturen worden aangemaakt, en dat kost tijd.",
+      "generationRequired": "Voor JPEG/PNG-bestanden zonder een voldoende grote miniatuur in hun EXIF-gegevens en voor <heifLink>HEIF-bestanden</heifLink> die de grafische hardware van deze computer niet kan decoderen, moeten miniaturen worden aangemaakt, en dat kost tijd.",
       "thereforeCached": "Daarom worden de aangemaakte miniaturen in de cache bewaard.",
       "usedNextTime": "Vanaf de volgende keer wordt de cache gebruikt, zodat de miniaturen niet opnieuw worden aangemaakt.",
       "size": "Grootte van de cache:",

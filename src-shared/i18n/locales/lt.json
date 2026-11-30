@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Miniatiūrų kokybė ir programos našumas",
       "highQuality": "Pirmenybė miniatiūrų kokybei",
-      "highQualityDescription": "Miniatiūros visada kuriamos iš nuotraukų failų. RAW failų miniatiūros kuriamos iš vaizdo, kurį fotoaparatas įrašė į failą.",
+      "highQualityDescription": "Miniatiūros visada kuriamos iš nuotraukų failų.",
       "size": "Miniatiūrų dydis",
       "sidebarSize": "Šoninė juosta",
       "mapSize": "Žemėlapis",
@@ -277,7 +277,7 @@
     },
     "cache": {
       "title": "Miniatiūrų talpykla",
-      "generationRequired": "JPEG/PNG failams, kurių EXIF duomenyse nėra pakankamai didelės miniatiūros, RAW failams, kai pirmenybė teikiama miniatiūrų kokybei, ir <heifLink>HEIF failams</heifLink>, kurių šio kompiuterio grafinė aparatinė įranga negali iškoduoti, reikia kurti miniatiūras, o tai užtrunka.",
+      "generationRequired": "JPEG/PNG failams, kurių EXIF duomenyse nėra pakankamai didelės miniatiūros, ir <heifLink>HEIF failams</heifLink>, kurių šio kompiuterio grafinė aparatinė įranga negali iškoduoti, reikia kurti miniatiūras, o tai užtrunka.",
       "thereforeCached": "Todėl sukurtos miniatiūros įrašomos į talpyklą.",
       "usedNextTime": "Nuo kito karto naudojama talpykla ir miniatiūros iš naujo nekuriamos.",
       "size": "Talpyklos dydis:",

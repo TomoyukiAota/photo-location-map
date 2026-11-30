@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Calidade das miniaturas e rendemento da aplicación",
       "highQuality": "Priorizar a calidade das miniaturas",
-      "highQualityDescription": "As miniaturas xéranse sempre a partir dos ficheiros das fotos. Nos ficheiros RAW, xéranse a partir da imaxe que a cámara gravou no ficheiro.",
+      "highQualityDescription": "As miniaturas xéranse sempre a partir dos ficheiros das fotos.",
       "size": "Tamaño das miniaturas",
       "sidebarSize": "Barra lateral",
       "mapSize": "Mapa",
@@ -277,7 +277,7 @@
     },
     "cache": {
       "title": "Caché de miniaturas",
-      "generationRequired": "Para os ficheiros JPEG/PNG sen unha miniatura o bastante grande nos seus datos EXIF, para os ficheiros RAW cando se prioriza a calidade das miniaturas e para os <heifLink>ficheiros HEIF</heifLink> que este ordenador non pode descodificar co seu hardware gráfico, hai que xerar miniaturas, e iso leva tempo.",
+      "generationRequired": "Para os ficheiros JPEG/PNG sen unha miniatura o bastante grande nos seus datos EXIF e para os <heifLink>ficheiros HEIF</heifLink> que este ordenador non pode descodificar co seu hardware gráfico, hai que xerar miniaturas, e iso leva tempo.",
       "thereforeCached": "Por iso, as miniaturas xeradas gárdanse na caché.",
       "usedNextTime": "A partir da seguinte vez úsase a caché e non se volven xerar as miniaturas.",
       "size": "Tamaño da caché:",

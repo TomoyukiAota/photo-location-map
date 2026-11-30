@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Küçük resim kalitesi ve uygulama performansı",
       "highQuality": "Küçük resim kalitesine öncelik ver",
-      "highQualityDescription": "Küçük resimler her zaman fotoğraf dosyalarından oluşturulur. RAW dosyalarında, kameranın dosyaya kaydettiği görüntüden oluşturulur.",
+      "highQualityDescription": "Küçük resimler her zaman fotoğraf dosyalarından oluşturulur.",
       "size": "Küçük resim boyutu",
       "sidebarSize": "Kenar çubuğu",
       "mapSize": "Harita",
@@ -277,7 +277,7 @@
     },
     "cache": {
       "title": "Küçük resim önbelleği",
-      "generationRequired": "EXIF verisinde yeterince büyük küçük resmi olmayan JPEG/PNG dosyaları, küçük resim kalitesine öncelik verildiğinde RAW dosyaları ve bu bilgisayarın grafik donanımının kodunu çözemediği <heifLink>HEIF dosyaları</heifLink> için küçük resim oluşturulması gerekir ve bu zaman alır.",
+      "generationRequired": "EXIF verisinde yeterince büyük küçük resmi olmayan JPEG/PNG dosyaları ve bu bilgisayarın grafik donanımının kodunu çözemediği <heifLink>HEIF dosyaları</heifLink> için küçük resim oluşturulması gerekir ve bu zaman alır.",
       "thereforeCached": "Bu nedenle oluşturulan küçük resimler önbelleğe alınır.",
       "usedNextTime": "Bir sonraki seferden itibaren önbellek kullanılır ve küçük resimler yeniden oluşturulmaz.",
       "size": "Önbellek boyutu:",

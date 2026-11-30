@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Qualità delle miniature e prestazioni dell’applicazione",
       "highQuality": "Privilegia la qualità delle miniature",
-      "highQualityDescription": "Le miniature vengono sempre create dai file delle foto. Per i file RAW, vengono create dall’immagine che la fotocamera ha registrato nel file.",
+      "highQualityDescription": "Le miniature vengono sempre create dai file delle foto.",
       "size": "Dimensione delle miniature",
       "sidebarSize": "Barra laterale",
       "mapSize": "Mappa",
@@ -277,7 +277,7 @@
     },
     "cache": {
       "title": "Cache delle miniature",
-      "generationRequired": "Per i file JPEG/PNG senza una miniatura abbastanza grande nei dati EXIF, per i file RAW quando si privilegia la qualità delle miniature e per i <heifLink>file HEIF</heifLink> che l’hardware grafico di questo computer non può decodificare è necessario creare le miniature, il che richiede tempo.",
+      "generationRequired": "Per i file JPEG/PNG senza una miniatura abbastanza grande nei dati EXIF e per i <heifLink>file HEIF</heifLink> che l’hardware grafico di questo computer non può decodificare è necessario creare le miniature, il che richiede tempo.",
       "thereforeCached": "Per questo le miniature create vengono salvate nella cache.",
       "usedNextTime": "Dalla prossima volta verrà usata la cache, evitando di creare di nuovo le miniature.",
       "size": "Dimensione della cache:",

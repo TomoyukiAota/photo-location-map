@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "썸네일 화질과 앱 성능",
       "highQuality": "썸네일 화질 우선",
-      "highQualityDescription": "항상 사진 파일에서 썸네일을 생성합니다. RAW 파일은 카메라가 파일에 기록한 이미지에서 생성합니다.",
+      "highQualityDescription": "항상 사진 파일에서 썸네일을 생성합니다.",
       "size": "썸네일 크기",
       "sidebarSize": "사이드바",
       "mapSize": "지도",
@@ -277,7 +277,7 @@
     },
     "cache": {
       "title": "썸네일 캐시",
-      "generationRequired": "EXIF에 충분히 큰 썸네일이 없는 JPEG/PNG 파일, 썸네일 화질을 우선할 때의 RAW 파일, 이 컴퓨터가 그래픽 하드웨어로 디코딩할 수 없는 <heifLink>HEIF 파일</heifLink>은 썸네일을 생성해야 하며, 생성에는 시간이 걸립니다.",
+      "generationRequired": "EXIF에 충분히 큰 썸네일이 없는 JPEG/PNG 파일과 이 컴퓨터가 그래픽 하드웨어로 디코딩할 수 없는 <heifLink>HEIF 파일</heifLink>은 썸네일을 생성해야 하며, 생성에는 시간이 걸립니다.",
       "thereforeCached": "따라서 생성한 썸네일을 캐시에 저장합니다.",
       "usedNextTime": "다음부터는 캐시를 사용하므로 썸네일을 다시 생성하지 않습니다.",
       "size": "캐시 크기:",

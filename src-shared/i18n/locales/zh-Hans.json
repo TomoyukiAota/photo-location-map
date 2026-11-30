@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "缩略图画质与应用性能",
       "highQuality": "缩略图画质优先",
-      "highQualityDescription": "始终从照片文件生成缩略图。对于 RAW 文件，则从相机记录在文件中的图像生成。",
+      "highQualityDescription": "始终从照片文件生成缩略图。",
       "size": "缩略图尺寸",
       "sidebarSize": "边栏",
       "mapSize": "地图",
@@ -277,7 +277,7 @@
     },
     "cache": {
       "title": "缩略图缓存",
-      "generationRequired": "EXIF 中没有足够大的缩略图的 JPEG/PNG 文件、选择缩略图画质优先时的 RAW 文件，以及这台计算机的图形硬件无法解码的<heifLink>HEIF 文件</heifLink>，需要生成缩略图，而生成需要一些时间。",
+      "generationRequired": "EXIF 中没有足够大的缩略图的 JPEG/PNG 文件，以及这台计算机的图形硬件无法解码的<heifLink>HEIF 文件</heifLink>，需要生成缩略图，而生成需要一些时间。",
       "thereforeCached": "因此，生成的缩略图会被缓存。",
       "usedNextTime": "下次起将使用缓存，不再重新生成缩略图。",
       "size": "缓存大小：",

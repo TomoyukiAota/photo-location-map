@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Sīktēlu kvalitāte un lietotnes veiktspēja",
       "highQuality": "Priekšroka sīktēlu kvalitātei",
-      "highQualityDescription": "Sīktēli vienmēr tiek veidoti no fotoattēlu failiem. RAW failiem tie tiek veidoti no attēla, ko kamera ierakstīja failā.",
+      "highQualityDescription": "Sīktēli vienmēr tiek veidoti no fotoattēlu failiem.",
       "size": "Sīktēlu izmērs",
       "sidebarSize": "Sānjosla",
       "mapSize": "Karte",
@@ -277,7 +277,7 @@
     },
     "cache": {
       "title": "Sīktēlu kešatmiņa",
-      "generationRequired": "JPEG/PNG failiem, kuru EXIF datos nav pietiekami liela sīktēla, RAW failiem, kad priekšroka dota sīktēlu kvalitātei, un <heifLink>HEIF failiem</heifLink>, kurus šī datora grafikas aparatūra nevar dekodēt, ir jāveido sīktēli, un tas aizņem laiku.",
+      "generationRequired": "JPEG/PNG failiem, kuru EXIF datos nav pietiekami liela sīktēla, un <heifLink>HEIF failiem</heifLink>, kurus šī datora grafikas aparatūra nevar dekodēt, ir jāveido sīktēli, un tas aizņem laiku.",
       "thereforeCached": "Tāpēc izveidotie sīktēli tiek saglabāti kešatmiņā.",
       "usedNextTime": "Sākot ar nākamo reizi, tiek izmantota kešatmiņa, un sīktēli netiek veidoti atkārtoti.",
       "size": "Kešatmiņas lielums:",
