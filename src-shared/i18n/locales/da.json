@@ -94,6 +94,8 @@
     "moreOptions": "Flere muligheder",
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Roter miniature",
+    "generatingThumbnail": "Opretter miniature...",
+    "noThumbnail": "Ingen miniature tilgængelig",
     "menu": {
       "show": "Vis",
       "revealInMap": "På kortet",

@@ -37,6 +37,8 @@ describe('FaceSearchService', () => {
   let regions: Set<string>;
   /** The thumbnail of each HEIF photo, by the photo's path, once the attempt to make it has finished. */
   let thumbnails: Map<string, string>;
+  /** The HEIF photos of which no thumbnail could be made, as of a file cut short. */
+  let failedThumbnails: Set<string>;
 
   /** A photo with a location, of the file's extension, with an EXIF thumbnail when `exifThumbnail` is given. */
   function photo(path: string, exifThumbnail?: string): Photo {
@@ -56,6 +58,7 @@ describe('FaceSearchService', () => {
     decodingHeld = new Map();
     regions = new Set();
     thumbnails = new Map();
+    failedThumbnails = new Set();
     close = vi.fn();
     // A dialog that says it has closed once it is closed, as MatDialog's does.
     open = vi.fn(() => {
@@ -86,7 +89,8 @@ describe('FaceSearchService', () => {
           provide: HeifThumbnailService,
           useValue: {
             watch: vi.fn(),
-            stateOf: (path: string) => thumbnails.has(path) ? { kind: 'generated', filePath: thumbnails.get(path), longerSide: 400 }
+            stateOf: (path: string) => failedThumbnails.has(path) ? { kind: 'failed' }
+              : thumbnails.has(path) ? { kind: 'generated', filePath: thumbnails.get(path), longerSide: 400 }
               : { kind: 'pending', provisionalUrl: null },
           },
         },
@@ -228,6 +232,19 @@ describe('FaceSearchService', () => {
     expect(score).toHaveBeenCalledTimes(2);
     expect(TestBed.inject(HeifThumbnailService).watch).toHaveBeenCalledWith(heif.path);
     expect(select).toHaveBeenCalledWith([heif.path]);
+  });
+
+  it('cannot look at a HEIF photo of which no thumbnail could be made, without decoding anything for it', async () => {
+    const [jpeg, heif] = [photo('/trip/a.jpg'), photo('/trip/cut-short.HEIC')];
+    scores.set(photoFileUrl(jpeg.path), 0.9);
+    failedThumbnails.add(heif.path);
+    selectPhotos([heif, jpeg]);
+
+    await service.narrowDownSelectedPhotos();
+
+    expect(score.mock.calls.map(([image]) => image.url)).toEqual([photoFileUrl(jpeg.path)]);
+    expect(select).toHaveBeenCalledWith([jpeg.path]);
+    expect(state()).toEqual({ kind: 'notLookedAt', count: 1 });
   });
 
   it('leaves the selection as it is when canceled, and keeps what it found until then', async () => {

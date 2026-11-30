@@ -94,6 +94,8 @@
     "moreOptions": "更多选项",
     "livePhotos": "Live Photos",
     "rotateThumbnail": "旋转缩略图",
+    "generatingThumbnail": "正在生成缩略图...",
+    "noThumbnail": "没有可用的缩略图",
     "menu": {
       "show": "显示",
       "revealInMap": "在地图上",

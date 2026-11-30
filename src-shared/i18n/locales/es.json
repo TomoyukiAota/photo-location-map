@@ -94,6 +94,8 @@
     "moreOptions": "Más opciones",
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Girar miniatura",
+    "generatingThumbnail": "Generando miniatura...",
+    "noThumbnail": "No hay ninguna miniatura disponible",
     "menu": {
       "show": "Mostrar",
       "revealInMap": "En el mapa",

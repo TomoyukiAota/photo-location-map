@@ -1,6 +1,7 @@
 import { inject, Service, signal, untracked } from '@angular/core';
 import { createPrependedLogger } from '../../../src-shared/log/create-prepended-logger';
 import { logged } from '../../../src-shared/log/logged-line';
+import { isFilePathTooLongOnWindows } from '../../../src-shared/max-file-path-length-on-windows/max-file-path-length-on-windows';
 import { GeneratedThumbnailService } from '../photo-info-viewer/generated-thumbnail.service';
 import { ThumbnailSizeService } from '../shared/thumbnail-size/thumbnail-size.service';
 import { ThumbnailGenerationService } from '../thumbnail-generation/service/thumbnail-generation.service';
@@ -16,9 +17,16 @@ export type HeifThumbnailState =
   | { readonly kind: 'decoded', readonly url: string }
   /**
    * Made by the main process, in the cache, at `longerSide`, which its address says (madeThumbnailUrl); the file is not
-   * there when it could not be made.
+   * there when it could not be made, as for a path in the cache too long for Windows, which the viewer says.
    */
-  | { readonly kind: 'generated', readonly filePath: string, readonly longerSide: number };
+  | { readonly kind: 'generated', readonly filePath: string, readonly longerSide: number }
+  /**
+   * Made by neither: the photo holds no small thumbnail, and neither the page nor the main process could decode its
+   * image, as of a file cut short.
+   */
+  | { readonly kind: 'failed' };
+
+const failed: HeifThumbnailState = { kind: 'failed' };
 
 interface PhotoState {
   readonly provisionalUrl?: string;
@@ -70,9 +78,15 @@ export class HeifThumbnailService {
       return { kind: 'decoded', url: state.decodedUrl };
     if (state?.generated) {
       const filePath = this.generatedThumbnailService.filePathOf(photoPath);
-      // A thumbnail that the main process could not make leaves the small one, which it would otherwise replace.
-      if (filePath !== undefined && state.provisionalUrl && this.generatedThumbnailService.hasFailed(photoPath))
-        return { kind: 'decoded', url: state.provisionalUrl };
+      // A thumbnail that the main process could not make leaves the small one, which it would otherwise replace. Without
+      // one, the photo has none, rather than the address of a file that is not there, which showed the browser's sign of
+      // a broken image; unless the path in the cache is too long for Windows, which the viewer says of that address.
+      if (filePath !== undefined && this.generatedThumbnailService.hasFailed(photoPath)) {
+        if (state.provisionalUrl)
+          return { kind: 'decoded', url: state.provisionalUrl };
+        if (!isFilePathTooLongOnWindows(filePath))
+          return failed;
+      }
       if (filePath !== undefined)
         return { kind: 'generated', filePath, longerSide: this.generatedThumbnailService.longerSideOf(photoPath) };
     }

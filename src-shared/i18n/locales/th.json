@@ -94,6 +94,8 @@
     "moreOptions": "ตัวเลือกเพิ่มเติม",
     "livePhotos": "Live Photos",
     "rotateThumbnail": "หมุนภาพขนาดย่อ",
+    "generatingThumbnail": "กำลังสร้างภาพขนาดย่อ...",
+    "noThumbnail": "ไม่มีภาพขนาดย่อ",
     "menu": {
       "show": "แสดง",
       "revealInMap": "บนแผนที่",

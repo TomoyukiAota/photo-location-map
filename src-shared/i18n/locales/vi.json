@@ -94,6 +94,8 @@
     "moreOptions": "Tùy chọn khác",
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Xoay hình thu nhỏ",
+    "generatingThumbnail": "Đang tạo hình thu nhỏ...",
+    "noThumbnail": "Không có hình thu nhỏ",
     "menu": {
       "show": "Hiển thị",
       "revealInMap": "Trên bản đồ",

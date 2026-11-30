@@ -94,6 +94,8 @@
     "moreOptions": "Daugiau parinkčių",
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Pasukti miniatiūrą",
+    "generatingThumbnail": "Kuriama miniatiūra...",
+    "noThumbnail": "Miniatiūros nėra",
     "menu": {
       "show": "Rodyti",
       "revealInMap": "Žemėlapyje",

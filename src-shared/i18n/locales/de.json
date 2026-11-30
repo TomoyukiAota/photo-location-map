@@ -94,6 +94,8 @@
     "moreOptions": "Weitere Optionen",
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Miniatur drehen",
+    "generatingThumbnail": "Miniatur wird erstellt...",
+    "noThumbnail": "Keine Miniatur verfügbar",
     "menu": {
       "show": "Anzeigen",
       "revealInMap": "Auf der Karte",

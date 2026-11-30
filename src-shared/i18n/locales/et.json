@@ -94,6 +94,8 @@
     "moreOptions": "Rohkem valikuid",
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Pööra pisipilti",
+    "generatingThumbnail": "Pisipildi loomine...",
+    "noThumbnail": "Pisipilt pole saadaval",
     "menu": {
       "show": "Kuva",
       "revealInMap": "Kaardil",

@@ -63,6 +63,16 @@ describe('AppComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('gives the styles the text under the picture of a thumbnail that is being made, as a string of CSS', () => {
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.style.getPropertyValue('--plm-generating-thumbnail-text')).toBe('"Generating thumbnail..."');
+  });
+
+  it('gives the styles the text under the picture of a photo of which no thumbnail can be shown, as a string of CSS', () => {
+    const root: HTMLElement = fixture.nativeElement;
+    expect(root.style.getPropertyValue('--plm-no-thumbnail-text')).toBe('"No thumbnail available"');
+  });
+
   it('gives the drag events of the whole window to DropToOpenService', () => {
     const service = TestBed.inject(DropToOpenService);
     const dragStart = vi.spyOn(service, 'dragStart').mockImplementation(() => undefined);

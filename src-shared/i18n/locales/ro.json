@@ -94,6 +94,8 @@
     "moreOptions": "Mai multe opțiuni",
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Rotește miniatura",
+    "generatingThumbnail": "Se creează miniatura...",
+    "noThumbnail": "Nicio miniatură disponibilă",
     "menu": {
       "show": "Afișează",
       "revealInMap": "Pe hartă",

@@ -216,7 +216,7 @@ describe('PhotoInfoViewerComponent', () => {
         });
       });
 
-      it('is an image that flickers while the thumbnail is being made, then the thumbnail of the cache', async () => {
+      it('is a picture with an hourglass while the thumbnail is being made, then the thumbnail of the cache', async () => {
         await TestBed.inject(JpegPngThumbnailService).prepare([photoAt(drawing)]);
         await show(photoAt(drawing), 'leaflet-map-popup');
         expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.generatingThumbnail);
@@ -240,6 +240,30 @@ describe('PhotoInfoViewerComponent', () => {
         expect(thumbnail().className).toBe('photo-info-viewer-thumbnail');
       });
 
+      it('is the image that says that there is none, for a photo itself that the page cannot decode, rather than a broken image', async () => {
+        canMake = false;
+        const warn = vi.spyOn(Logger, 'warn').mockImplementation(() => undefined);
+        const photo = photoAt(drawing);
+        await TestBed.inject(JpegPngThumbnailService).prepare([photo]);
+        await show(photo, 'dir-tree-view');
+        expect(thumbnail().getAttribute('src')).toBe(`plm-file://local/${encodeURIComponent(drawing)}`);
+
+        // The error of an empty file, or of one that is not the image that its name says.
+        thumbnail().dispatchEvent(new Event('error'));
+        await fixture.whenStable();
+        expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.noThumbnail);
+        expect(thumbnail().getAttribute('alt')).toBe('No thumbnail available');
+        const said = `[Photo Info Viewer] ${drawing} could not be decoded. The image that says that it has no thumbnail is shown in its place.`;
+        expect(warn.mock.calls.filter(([line]) => String(line) === said)).toHaveLength(1);
+        // Another viewer of the photo, as its popup, shows it at once; the folder opened again, which makes new photos,
+        // tries the file again.
+        await show(photo, 'leaflet-map-popup');
+        expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.noThumbnail);
+        await show(photoAt(drawing), 'leaflet-map-popup');
+        expect(thumbnail().getAttribute('src')).toBe(`plm-file://local/${encodeURIComponent(drawing)}`);
+        warn.mockRestore();
+      });
+
       it('is made of a TIFF photo too, which shows the image that flickers until then', async () => {
         const scan = photoAt('/photos/scan.tif');
         await TestBed.inject(JpegPngThumbnailService).prepare([scan]);
@@ -260,7 +284,9 @@ describe('PhotoInfoViewerComponent', () => {
         await TestBed.inject(JpegPngThumbnailService).prepare([scan]);
         await show(scan, 'leaflet-map-popup');
 
-        expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.noThumbnailAvailable);
+        expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.noThumbnail);
+        // What screen readers say of it; the styles show the same text under it, from the application's root.
+        expect(thumbnail().getAttribute('alt')).toBe('No thumbnail available');
         expect(thumbnail().classList.contains('photo-info-viewer-thumbnail-placeholder')).toBe(true);
         expect(thumbnail().classList.contains('photo-info-viewer-generating-thumbnail')).toBe(false);
       });
@@ -525,17 +551,20 @@ describe('PhotoInfoViewerComponent', () => {
         fixture.detectChanges();
       }
 
-      it('is an image that flickers while the thumbnail is being made, then the thumbnail, which fades in once', async () => {
+      it('is a picture with an hourglass while the thumbnail is being made, then the thumbnail, which fades in once', async () => {
         await showHeifPhoto();
         await pass(0);
         expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.generatingThumbnail);
         expect(thumbnail().classList.contains('photo-info-viewer-generating-thumbnail')).toBe(true);
         expect(thumbnail().classList.contains('photo-info-viewer-thumbnail-placeholder')).toBe(true);
+        // What a screen reader says of the picture: the text that the box shows under it, from its style.
+        expect(thumbnail().getAttribute('alt')).toBe('Generating thumbnail...');
 
         finished = true;
         await pass(thumbnailCheckIntervalMs);
         expect(thumbnail().getAttribute('src')).toBe(madeAddress('/cache/photos/IMG_0002.HEIC.plm.jpg'));
         expect(thumbnail().className).toBe('photo-info-viewer-thumbnail photo-info-viewer-fade-in-after-thumbnail-generation');
+        expect(thumbnail().hasAttribute('alt')).toBe(false);
 
         // The class goes once the animation is over, so that the thumbnail does not fade in again in a popup that is
         // opened again.
@@ -543,6 +572,18 @@ describe('PhotoInfoViewerComponent', () => {
         expect(thumbnail().classList.contains('photo-info-viewer-fade-in-after-thumbnail-generation')).toBe(true);
         await pass(1);
         expect(thumbnail().className).toBe('photo-info-viewer-thumbnail');
+      });
+
+      it('is the image that says that there is none, when the main process could not make the thumbnail of a photo without a small one', async () => {
+        vi.mocked(window.plm.thumbnails.state).mockImplementation(async photoPaths => photoPaths.map((photoPath): ThumbnailState =>
+          ({ attemptFinished: true, cacheAvailable: false, thumbnailFilePath: `/cache${photoPath}.plm.jpg` })));
+        await showHeifPhoto();
+        await pass(thumbnailCheckIntervalMs);
+
+        // Not the address of the cache's file, which is not there, and showed the browser's sign of a broken image.
+        expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.noThumbnail);
+        expect(thumbnail().getAttribute('alt')).toBe('No thumbnail available');
+        expect(thumbnail().className).toBe('photo-info-viewer-thumbnail photo-info-viewer-thumbnail-placeholder');
       });
 
       it('is the thumbnail without fading in, when it comes before the image that says that it is being made shows', async () => {
@@ -670,7 +711,7 @@ describe('PhotoInfoViewerComponent', () => {
       await vi.waitFor(() => expect(thumbnail().getAttribute('src')).toBe('blob:cr3/second'));
       thumbnail().dispatchEvent(new Event('error'));
       await fixture.whenStable();
-      expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.noThumbnailAvailable);
+      expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.noThumbnail);
       expect(revokeUrl).toHaveBeenCalledWith('blob:cr3/second');
     });
 

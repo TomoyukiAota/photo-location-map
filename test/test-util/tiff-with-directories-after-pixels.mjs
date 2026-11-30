@@ -7,9 +7,11 @@ import { writeDegreesMinutesSeconds } from './jpeg-with-location-and-date.mjs';
 
 /**
  * The TIFF file: its header, 512 x 256 grey pixels (128 KB), then IFD0, then the EXIF block with DateTimeOriginal and
- * the GPS block with the location, at `dateTime` as EXIF writes it ("YYYY:MM:DD HH:MM:SS").
+ * the GPS block with the location, at `dateTime` as EXIF writes it ("YYYY:MM:DD HH:MM:SS"). `compression` is the value
+ * of its Compression tag, 1 (none) unless given. The pixels are the same whatever it says, so that a compression that
+ * the app does not decode, as JPEG 2000 (34712), makes a photo of which it can make no thumbnail.
  */
-export function tiffWithDirectoriesAfterPixels(latitude, longitude, dateTime) {
+export function tiffWithDirectoriesAfterPixels(latitude, longitude, dateTime, { compression = 1 } = {}) {
   if (!/^\d{4}:\d{2}:\d{2} \d{2}:\d{2}:\d{2}$/.test(dateTime)) throw new Error(`Not an EXIF date and time: ${dateTime}`);
   const [width, height] = [512, 256];
   const pixelsOffset = 8;
@@ -37,7 +39,7 @@ export function tiffWithDirectoriesAfterPixels(latitude, longitude, dateTime) {
   tiff.writeUInt32LE(width, entry(ifd0Entry(0), 0x0100, 4, 1)); // ImageWidth, LONG
   tiff.writeUInt32LE(height, entry(ifd0Entry(1), 0x0101, 4, 1)); // ImageLength, LONG
   tiff.writeUInt16LE(8, entry(ifd0Entry(2), 0x0102, 3, 1)); // BitsPerSample, SHORT
-  tiff.writeUInt16LE(1, entry(ifd0Entry(3), 0x0103, 3, 1)); // Compression, SHORT: none
+  tiff.writeUInt16LE(compression, entry(ifd0Entry(3), 0x0103, 3, 1)); // Compression, SHORT: none unless given
   tiff.writeUInt16LE(1, entry(ifd0Entry(4), 0x0106, 3, 1)); // PhotometricInterpretation, SHORT: black is zero
   tiff.writeUInt32LE(pixelsOffset, entry(ifd0Entry(5), 0x0111, 4, 1)); // StripOffsets, LONG
   tiff.writeUInt32LE(height, entry(ifd0Entry(6), 0x0116, 4, 1)); // RowsPerStrip, LONG

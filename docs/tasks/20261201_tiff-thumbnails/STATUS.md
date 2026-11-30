@@ -96,6 +96,9 @@ time / the most memory of the process.
   at most 32 MB of the values of a file's directories together, which several directories may share; a JPEG of the
   file up to 64 MB; a strip without compression within the bytes that it is said to have; and the utility process
   decodes a file only of the size and the time that the main process read its directories of.
+- The e2e case of the image that says that a photo has no thumbnail, which came from `main` at the same time, had two
+  TIFF files without compression, of which the app now makes thumbnails: their image is in JPEG 2000 now, which it
+  does not decode (`tiffWithDirectoriesAfterPixels()` takes the compression).
 
 ## Left for later
 
