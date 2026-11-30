@@ -4,7 +4,8 @@ import * as fs from 'fs';
 import { open } from 'fs/promises';
 import * as os from 'os';
 import * as path from 'path';
-import { readCr3Container } from '../../../src-main/cr3/cr3-container.js';
+import { readCr3Container, readCr3Range } from '../../../src-main/cr3/cr3-container.js';
+import { cr3HevcPreviewToJpeg } from '../../../src-main/cr3/cr3-hevc-preview.js';
 import { readCr3JpegForThumbnail, readCr3Preview } from '../../../src-main/cr3/cr3-preview.js';
 import { readExif } from '../../../src-main/exif/read-exif.js';
 import { ascii, box, makeCr3Fixture, makeJpeg, tiff } from '../../test-util/cr3-fixture.js';
@@ -119,6 +120,20 @@ describe('A Canon CR3 photo taken with HDR PQ, in the main process', () => {
       // below 170 of 255.
       const brightest = luminance[Math.floor(luminance.length * 0.99)];
       assert(brightest > 220, `${name}: the brightest 1% from ${brightest}`);
+    }
+  });
+
+  it('decodes no HEVC picture coded at more pixels than the limit, before the decoder takes its memory', async () => {
+    const handle = await open(hdrPhoto, 'r');
+    try {
+      const { previews } = await readCr3Container(handle);
+      const [thumbnail, preview] = await Promise.all(previews.map(image => readCr3Range(handle, image)));
+      // PRVW is coded at 1664x1088, and THMB at 320x320.
+      const limit = 1_000_000;
+      await assert.rejects(cr3HevcPreviewToJpeg(preview, 1620, 1080, undefined, limit), /coded at 1664x1088/);
+      assert(await cr3HevcPreviewToJpeg(thumbnail, 320, 214, undefined, limit));
+    } finally {
+      await handle.close();
     }
   });
 });

@@ -70,6 +70,22 @@ describe('downscaled', () => {
     assert.deepStrictEqual([...smaller.data], [100, 100, 100, 255, 100, 100, 100, 255]);
   });
 
+  it('weighs the pixels at the edges of a smaller pixel by how much of them it covers, the same at the left and the right', () => {
+    // A row of 1620 black pixels with white ones at 4 and 1615, which mirror each other, made 400 pixels: each pixel of
+    // the 400 covers 4.05 of the 1620.
+    const wide = { width: 1620, height: 1, data: new Uint8ClampedArray(1620 * 4) };
+    for (const x of [4, 1615])
+      wide.data.set([255, 255, 255, 255], x * 4);
+    for (let x = 0; x < 1620; x++)
+      wide.data[x * 4 + 3] = 255;
+    const smaller = downscaled(wide, 400);
+    assert.strictEqual(smaller.width, 400);
+    const red = (x: number) => smaller.data[x * 4];
+    assert.deepStrictEqual([red(0), red(1)], [red(399), red(398)]);
+    // 0.05 and 0.95 of a white pixel, in pixels of 4.05.
+    assert.deepStrictEqual([red(0), red(1)], [Math.round(255 * 0.05 / 4.05), Math.round(255 * 0.95 / 4.05)]);
+  });
+
   it('leaves a picture no larger than the size as it is', () => {
     const picture = row([1, 2, 3], [4, 5, 6]);
     assert.strictEqual(downscaled(picture, 2), picture);

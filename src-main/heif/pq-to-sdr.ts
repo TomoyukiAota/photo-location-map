@@ -83,8 +83,28 @@ export function pqToSdr(picture: RgbaImage): RgbaImage {
 }
 
 /**
- * The picture at most `longerSide` pixels on its longer side, each pixel the mean of those of the picture that it
- * covers; the picture itself where it is no larger.
+ * For each of `to` pixels along a side of `from` pixels, the pixels of the side that it covers, with how much of each,
+ * from 0 to 1: a pixel covers `from / to` of the side, which need not be whole.
+ */
+function coverageAlong(from: number, to: number): { index: number, weight: number }[][] {
+  const span = from / to;
+  return Array.from({ length: to }, (_, out) => {
+    const start = out * span;
+    const end = Math.min(from, (out + 1) * span);
+    const covered: { index: number, weight: number }[] = [];
+    for (let index = Math.floor(start); index < Math.ceil(end); index++)
+      covered.push({ index, weight: Math.min(index + 1, end) - Math.max(index, start) });
+    return covered;
+  });
+}
+
+/**
+ * The picture at most `longerSide` pixels on its longer side, each pixel the mean of the part of the picture that it
+ * covers, each pixel of the picture weighed by how much of it that part covers; the picture itself where it is no
+ * larger.
+ * TL;DR: Along the rows, then down the columns, as the part that a pixel covers is the product of its two sides.
+ * Details: Without the parts of the pixels at its edges, a pixel of 400 made of 1620 covered 4 of its 4.05, and a thin
+ * highlight moved by up to a pixel, differently at the left and at the right.
  */
 export function downscaled(picture: RgbaImage, longerSide: number): RgbaImage {
   const { width, height, data } = picture;
@@ -93,25 +113,37 @@ export function downscaled(picture: RgbaImage, longerSide: number): RgbaImage {
     return picture;
   const outWidth = Math.max(1, Math.round(width * scale));
   const outHeight = Math.max(1, Math.round(height * scale));
+  const across = coverageAlong(width, outWidth);
+  const down = coverageAlong(height, outHeight);
+  const spanAcross = width / outWidth;
+  const spanDown = height / outHeight;
+
+  const rows = new Float64Array(outWidth * height * 4);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < outWidth; x++) {
+      const to = (y * outWidth + x) * 4;
+      for (const { index, weight } of across[x]) {
+        const from = (y * width + index) * 4;
+        for (let channel = 0; channel < 4; channel++)
+          rows[to + channel] += data[from + channel] * weight;
+      }
+      for (let channel = 0; channel < 4; channel++)
+        rows[to + channel] /= spanAcross;
+    }
+  }
+
   const out = new Uint8ClampedArray(outWidth * outHeight * 4);
   for (let y = 0; y < outHeight; y++) {
-    const top = Math.floor((y * height) / outHeight);
-    const bottom = Math.max(top + 1, Math.floor(((y + 1) * height) / outHeight));
     for (let x = 0; x < outWidth; x++) {
-      const left = Math.floor((x * width) / outWidth);
-      const right = Math.max(left + 1, Math.floor(((x + 1) * width) / outWidth));
       const sums = [0, 0, 0, 0];
-      for (let sy = top; sy < bottom; sy++) {
-        for (let sx = left; sx < right; sx++) {
-          const from = (sy * width + sx) * 4;
-          for (let channel = 0; channel < 4; channel++)
-            sums[channel] += data[from + channel];
-        }
+      for (const { index, weight } of down[y]) {
+        const from = (index * outWidth + x) * 4;
+        for (let channel = 0; channel < 4; channel++)
+          sums[channel] += rows[from + channel] * weight;
       }
-      const count = (bottom - top) * (right - left);
       const to = (y * outWidth + x) * 4;
       for (let channel = 0; channel < 4; channel++)
-        out[to + channel] = Math.round(sums[channel] / count);
+        out[to + channel] = Math.round(sums[channel] / spanDown);
     }
   }
   return { width: outWidth, height: outHeight, data: out };

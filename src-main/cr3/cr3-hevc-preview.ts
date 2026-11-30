@@ -18,6 +18,15 @@ import { hevcConfigurationOf } from '../heif/hevc-configuration.js';
 const pqTransfer = 16;
 const bt2020Primaries = 9;
 
+/**
+ * The most pixels that a preview's coded picture is decoded at: as many as the JPEG of a preview may have
+ * (maxPreviewPixels in cr3-preview.ts), which take 64 MB in RGBA. PRVW is coded at 1664x1088, 1.8 megapixels.
+ * TL;DR: Checked before the picture is decoded, as libheif decodes the whole coded picture, of the size that its
+ * configuration gives, whatever the size of the image in it.
+ * Details: A corrupt or crafted file could give 16384x16384, a gigabyte in RGBA, and as much again in pqToSdr.
+ */
+const maxCodedPixels = 16_000_000;
+
 /** The boxes of a CR3 preview of HEVC, each from the start of its content, by their types. */
 function boxesOf(payload: Buffer): Map<string, Buffer> {
   const boxes = new Map<string, Buffer>();
@@ -36,10 +45,11 @@ function boxesOf(payload: Buffer): Map<string, Buffer> {
 /**
  * A JPEG of SDR of the HEVC picture that `payload`, a THMB or PRVW box's content after its header, holds, of
  * `width` x `height`, at most `longerSide` pixels on its longer side where it is given; rejects for one that is not
- * of PQ and BT.2020, as Canon's cameras code them with HDR PQ, or that cannot be decoded.
+ * of PQ and BT.2020, as Canon's cameras code them with HDR PQ, one coded at more than `maxPixels`, which a test gives
+ * lower, or one that cannot be decoded.
  */
-export async function cr3HevcPreviewToJpeg(payload: Buffer, width: number, height: number, longerSide?: number):
-    Promise<Uint8Array> {
+export async function cr3HevcPreviewToJpeg(payload: Buffer, width: number, height: number, longerSide?: number,
+                                           maxPixels = maxCodedPixels): Promise<Uint8Array> {
   const boxes = boxesOf(payload);
   const hvcC = boxes.get('hvcC');
   const colr = boxes.get('colr');
@@ -52,6 +62,8 @@ export async function cr3HevcPreviewToJpeg(payload: Buffer, width: number, heigh
   const hevc = hevcConfigurationOf(Buffer.from(hvcC));
   if (width > hevc.codedWidth || height > hevc.codedHeight)
     throw new Error('A CR3 preview of HEVC is larger than its coded picture.');
+  if (hevc.codedWidth * hevc.codedHeight > maxPixels)
+    throw new Error(`A CR3 preview of HEVC is coded at ${hevc.codedWidth}x${hevc.codedHeight}, larger than a preview.`);
   // Imported here, at the first photo taken with HDR PQ: the decoder starts utility processes, which only the main
   // process can, and the tests of a page read the JPEGs of other CR3 photos with this module's.
   const { decodeEmbeddedThumbnailToJpeg } = await import('../heif/embedded-thumbnail-decoder.js');
