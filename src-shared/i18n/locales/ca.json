@@ -294,6 +294,13 @@
         "description": "La configuració de la memòria cau de miniatures és a la pestanya «Miniatures».",
         "open": "Obre la pestanya «Miniatures»"
       },
+      "photoData": {
+        "title": "Memòria cau de dades de les fotos",
+        "description": "Per obrir més ràpidament una carpeta la propera vegada, les dates, les ubicacions i altres dades llegides de les seves fotos es desen a la memòria cau i s’utilitzen per a les fotos que no han canviat des d’aleshores.",
+        "size": "Mida de la memòria cau: {{size}}",
+        "delete": "Suprimeix la memòria cau de dades de les fotos",
+        "confirmDelete": "Voleu suprimir la memòria cau de dades de les fotos? Les fotos es tornaran a llegir la propera vegada que s’obrin les seves carpetes."
+      },
       "map": {
         "title": "Memòria cau del mapa",
         "description": "Per més rapidesa, les dates en què es van captar les imatges es desen a la memòria cau per a un màxim de {{max}} llocs mostrats amb Esri World Imagery Wayback.",

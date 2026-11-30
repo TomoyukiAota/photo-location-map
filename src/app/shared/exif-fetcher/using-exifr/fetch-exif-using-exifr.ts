@@ -16,25 +16,62 @@ import { ExifReadError, exifReadFailures } from '../exif-read-failures.js';
 
 // exifr runs in the main process (src-main/exif/read-exif.ts), which also finds what the embedded thumbnail is.
 // With exifr in the renderer process, 1) it is slower, and 2) loading files fails when many files are loaded.
-// One request per photo: the parse and the thumbnail together.
-async function readExifInMainProcess(filePath: string): Promise<ExifReadResult> {
+// One request for photos of a folder, which the main process takes from the cache of what it read of them where they
+// have not changed since (src-main/exif/photo-data-cache.ts).
+async function readPhotosInMainProcess(filePaths: string[]): Promise<ExifReadResult[]> {
   const startMs = performance.now();
-  const result: ExifReadResult = await bridge().exif.read(filePath);
+  const read = await bridge().exif.readPhotos(filePaths);
   exifPerfStats.readMs += performance.now() - startMs;
-  if (result.parse === 'ok') {
-    exifPerfStats.parseMs += result.parseMs;
-    exifPerfStats.thumbnailMs += result.thumbnailMs;
+  exifPerfStats.fromCache += read.fromCache;
+  for (const result of read.results) {
+    if (result.parse === 'ok') {
+      exifPerfStats.parseMs += result.parseMs;
+      exifPerfStats.thumbnailMs += result.thumbnailMs;
+    }
   }
-  return result;
+  return read.results;
 }
 
 /**
- * The photo's Exif, or null for one without EXIF data or one that could not be read. `modifiedMs` is the photo's
- * modification time, which its listing gave, for the address of its EXIF thumbnail (exifThumbnailUrl).
+ * A photo to read: its path, and its modification time, which its listing gave, for the address of its EXIF thumbnail
+ * (exifThumbnailUrl).
  */
-export function fetchExifUsingExifr(filePath: string, modifiedMs: number): Promise<Exif> {
+export interface PhotoToRead {
+  readonly path: string;
+  readonly modifiedMs: number;
+}
+
+/**
+ * The Exif of each of `photos`, which are of one folder, in their order: null for a photo without EXIF data or one
+ * that could not be read. Never rejects.
+ */
+export async function fetchExifOfPhotos(photos: readonly PhotoToRead[]): Promise<Exif[]> {
   const startMs = performance.now();
-  const exifPromise = fetchExifrParseOutput(filePath)
+  let results: ExifReadResult[];
+  try {
+    results = await readPhotosInMainProcess(photos.map(photo => photo.path));
+  } catch (error) {
+    for (const photo of photos) {
+      Logger.info(`[using exifr] Failed to fetch EXIF from ${photo.path}`, error);
+      exifReadFailures.add('read-failed', error);
+      addExifFileTime(photo.path, performance.now() - startMs);
+    }
+    return photos.map(() => null);
+  }
+  return Promise.all(photos.map((photo, k) => exifOf(results[k], photo.path, photo.modifiedMs)
+    // Counted for the log's line of the folder, which takes the place of a line per photo (exifSummaryLine).
+    .finally(() => addExifFileTime(photo.path, performance.now() - startMs))));
+}
+
+/** The photo's Exif, as fetchExifOfPhotos() gives it, for one photo. */
+export async function fetchExifUsingExifr(filePath: string, modifiedMs: number): Promise<Exif> {
+  return (await fetchExifOfPhotos([{ path: filePath, modifiedMs }]))[0];
+}
+
+/** The Exif of what the main process read of the photo at `filePath`; null where it read none, counted by why. */
+function exifOf(result: ExifReadResult, filePath: string, modifiedMs: number): Promise<Exif> {
+  return Promise.resolve(result)
+    .then(exifrReadOf)
     .catch(error => {
       Logger.info(`[using exifr] Failed to fetch EXIF from ${filePath}`, error);
       exifReadFailures.add('read-failed', error instanceof ExifReadError ? error.description : error);
@@ -48,11 +85,7 @@ export function fetchExifUsingExifr(filePath: string, modifiedMs: number): Promi
       else
         exifReadFailures.add('exif-failed', error);
       return null;
-    })
-    // Counted for the log's line of the folder, which takes the place of a line per photo (exifSummaryLine).
-    .finally(() => addExifFileTime(filePath, performance.now() - startMs));
-
-  return exifPromise;
+    });
 }
 
 interface ExifrRead {
@@ -64,8 +97,7 @@ interface ExifrRead {
 }
 
 /** The parsed EXIF, or null for a photo without EXIF. Throws, as exifr.parse did, when parsing failed. */
-async function fetchExifrParseOutput(filePath: string): Promise<ExifrRead | null> {
-  const result = await readExifInMainProcess(filePath);
+function exifrReadOf(result: ExifReadResult): ExifrRead | null {
   if (result.parse === 'failed')
     throw new ExifReadError('read-failed', result.error);
 

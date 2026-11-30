@@ -294,6 +294,13 @@
         "description": "Ustawienia pamięci podręcznej miniaturek znajdują się na karcie „Miniaturki”.",
         "open": "Otwórz kartę „Miniaturki”"
       },
+      "photoData": {
+        "title": "Pamięć podręczna danych zdjęć",
+        "description": "Aby folder otwierał się następnym razem szybciej, daty, lokalizacje i inne dane odczytane z jego zdjęć są zapisywane w pamięci podręcznej i używane dla zdjęć, które od tego czasu się nie zmieniły.",
+        "size": "Rozmiar pamięci podręcznej: {{size}}",
+        "delete": "Usuń pamięć podręczną danych zdjęć",
+        "confirmDelete": "Czy chcesz usunąć pamięć podręczną danych zdjęć? Zdjęcia zostaną odczytane ponownie przy następnym otwarciu ich folderów."
+      },
       "map": {
         "title": "Pamięć podręczna mapy",
         "description": "Aby przyspieszyć działanie, daty wykonania zdjęć są przechowywane w pamięci podręcznej dla maksymalnie {{max}} miejsc wyświetlonych za pomocą Esri World Imagery Wayback.",

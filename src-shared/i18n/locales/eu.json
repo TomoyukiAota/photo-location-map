@@ -294,6 +294,13 @@
         "description": "Miniaturen cachearen ezarpenak «Miniaturak» fitxan daude.",
         "open": "Ireki «Miniaturak» fitxa"
       },
+      "photoData": {
+        "title": "Argazkien datuen cachea",
+        "description": "Karpeta bat hurrengoan azkarrago irekitzeko, bere argazkietatik irakurritako datak, kokapenak eta bestelako datuak cachean gordetzen dira, eta ordutik aldatu ez diren argazkietarako erabiltzen dira.",
+        "size": "Cachearen tamaina: {{size}}",
+        "delete": "Ezabatu argazkien datuen cachea",
+        "confirmDelete": "Argazkien datuen cachea ezabatu nahi duzu? Argazkiak berriro irakurriko dira haien karpetak hurrengoan irekitzean."
+      },
       "map": {
         "title": "Maparen cachea",
         "description": "Azkarrago ibiltzeko, irudiak noiz atera ziren cachean gordetzen da Esri World Imagery Wayback-ekin erakutsitako gehienez {{max}} lekutarako.",

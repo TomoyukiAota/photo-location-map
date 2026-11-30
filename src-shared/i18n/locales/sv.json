@@ -294,6 +294,13 @@
         "description": "Inställningarna för cachen för miniatyrer finns på fliken ”Miniatyrer”.",
         "open": "Öppna fliken ”Miniatyrer”"
       },
+      "photoData": {
+        "title": "Cache för fotodata",
+        "description": "För att en mapp ska öppnas snabbare nästa gång sparas datum, platser och andra data som lästs från dess bilder i cachen, och används för de bilder som inte har ändrats sedan dess.",
+        "size": "Cachens storlek: {{size}}",
+        "delete": "Radera cachen för fotodata",
+        "confirmDelete": "Vill du radera cachen för fotodata? Bilderna läses in igen nästa gång deras mappar öppnas."
+      },
       "map": {
         "title": "Kartcache",
         "description": "För att det ska gå snabbare sparas datumen då bilderna togs i cachen för upp till {{max}} platser som har visats med Esri World Imagery Wayback.",

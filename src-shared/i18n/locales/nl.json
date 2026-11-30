@@ -294,6 +294,13 @@
         "description": "De instellingen van de cache voor miniaturen staan op het tabblad Miniaturen.",
         "open": "Open het tabblad Miniaturen"
       },
+      "photoData": {
+        "title": "Cache voor fotogegevens",
+        "description": "Om een map de volgende keer sneller te openen, worden de datums, locaties en andere gegevens die uit de foto’s zijn gelezen in de cache opgeslagen, en gebruikt voor de foto’s die sindsdien niet zijn gewijzigd.",
+        "size": "Grootte van de cache: {{size}}",
+        "delete": "Verwijder cache voor fotogegevens",
+        "confirmDelete": "Wil je de cache voor fotogegevens verwijderen? De foto’s worden opnieuw gelezen wanneer hun mappen de volgende keer worden geopend."
+      },
       "map": {
         "title": "Kaartcache",
         "description": "Voor de snelheid worden de opnamedata van de beelden in de cache bewaard voor maximaal {{max}} plaatsen die met Esri World Imagery Wayback zijn getoond.",

@@ -294,6 +294,13 @@
         "description": "Tetapan cache lakaran kecil berada di tab “Lakaran Kecil”.",
         "open": "Buka Tab “Lakaran Kecil”"
       },
+      "photoData": {
+        "title": "Cache data foto",
+        "description": "Supaya folder dibuka dengan lebih pantas pada kali seterusnya, tarikh, lokasi dan data lain yang dibaca daripada fotonya disimpan dalam cache, dan digunakan untuk foto yang tidak berubah sejak itu.",
+        "size": "Saiz cache: {{size}}",
+        "delete": "Padam cache data foto",
+        "confirmDelete": "Adakah anda mahu memadam cache data foto? Foto akan dibaca semula apabila foldernya dibuka pada kali seterusnya."
+      },
       "map": {
         "title": "Cache peta",
         "description": "Untuk mempercepat paparan, tarikh imej diambil disimpan dalam cache untuk sehingga {{max}} tempat yang dipaparkan dengan Esri World Imagery Wayback.",

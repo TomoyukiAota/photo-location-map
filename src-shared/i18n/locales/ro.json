@@ -294,6 +294,13 @@
         "description": "Setările cache-ului pentru miniaturi se află în fila „Miniaturi”.",
         "open": "Deschide fila „Miniaturi”"
       },
+      "photoData": {
+        "title": "Cache pentru datele fotografiilor",
+        "description": "Pentru ca un dosar să se deschidă mai repede data viitoare, datele, locațiile și alte informații citite din fotografiile sale sunt păstrate în cache și folosite pentru fotografiile care nu s-au schimbat de atunci.",
+        "size": "Dimensiunea cache-ului: {{size}}",
+        "delete": "Șterge cache-ul datelor fotografiilor",
+        "confirmDelete": "Doriți să ștergeți cache-ul datelor fotografiilor? Fotografiile vor fi citite din nou data viitoare când li se deschid dosarele."
+      },
       "map": {
         "title": "Cache pentru hartă",
         "description": "Pentru o funcționare mai rapidă, datele la care au fost realizate imaginile sunt păstrate în cache pentru cel mult {{max}} de locuri afișate cu Esri World Imagery Wayback.",

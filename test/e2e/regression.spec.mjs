@@ -1,7 +1,7 @@
 import { test, expect, _electron } from 'playwright/test';
 import { execFile } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { copyFile, mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { cpus, freemem, tmpdir, totalmem } from 'node:os';
 import path from 'node:path';
@@ -6287,6 +6287,10 @@ test('deleting all caches empties the thumbnails\' cache and the map\'s before t
   const cacheFolder = (await page.locator('app-cache-settings .location-value').textContent()).trim();
   await mkdir(path.join(cacheFolder, 'some', 'folder'), { recursive: true });
   await writeFile(path.join(cacheFolder, 'some', 'folder', 'IMG_0001.HEIC.plm.jpg'), 'thumbnail');
+  // A file of the photos' cache, in the profile's user data (src-main/exif/photo-data-cache.ts).
+  const photoDataCache = path.join(profile, 'userData', 'Photo Data Cache');
+  await mkdir(photoDataCache, { recursive: true });
+  await writeFile(path.join(photoDataCache, 'folder.json.gz'), 'photos');
   // A place in the map's cache, put where WaybackDateCache keeps its places, the page's IndexedDB, once the Cache tab
   // has counted them, which opens it.
   await page.locator('app-settings-dialog mat-list-item').filter({ hasText: 'Cache' }).click();
@@ -6314,10 +6318,73 @@ test('deleting all caches empties the thumbnails\' cache and the map\'s before t
   await waitForRealRelaunch(report, exited, pid);
   const { readdir } = await import('node:fs/promises');
   expect(await readdir(cacheFolder)).toEqual([]);
+  expect(await readdir(photoDataCache)).toEqual([]);
   await launch();
   await dismissWelcome();
   await settings('Cache');
   await expect(page.locator('app-cache-tab .cache-tab-map-count')).toHaveText('Places cached: 0');
+});
+test('a folder opened again takes the photos that did not change from the photo data cache, which the Cache tab measures and deletes', async () => {
+  const folder = path.join(profile, 'Photo data cache');
+  await mkdir(folder);
+  const source = await readFile(path.join(photoFolder, 'Kobe/IMG_4676.JPG'));
+  const east = path.join(folder, 'east.JPG');
+  await writeFile(path.join(folder, 'west.JPG'), jpegWithLocationAndDate(source, 34.6873, 135.520, '2013:05:01 10:00:00'));
+  await writeFile(path.join(folder, 'north.JPG'), jpegWithLocationAndDate(source, 34.7040, 135.545, '2016:05:01 10:00:00'));
+  await writeFile(east, jpegWithLocationAndDate(source, 34.6873, 135.570, '2019:05:01 10:00:00'));
+  await dismissWelcome();
+  const logFile = await app.evaluate(({ app }) => {
+    const require = globalThis.__plmTestRequire;
+    const configPath = require('node:path').join(app.getAppPath(), 'out/app/src-shared/log/file-config/log-file-config.js');
+    return require(configPath).LogFileConfig.filePath;
+  });
+  /** How many photos of each opening of a folder came from the cache, as the log's line of its photos says. */
+  const fromCache = async () => (await readFile(logFile, 'utf8')).split(/\r?\n/)
+    .map(line => /\[using exifr\] Read the EXIF of \d+ files in \d+ ms, (\d+) of them from the cache/.exec(line)?.[1])
+    .filter(count => count !== undefined).map(Number);
+  // A photo changed less than 3 s ago is not kept, as its next change may come within the precision of its times
+  // (src-main/exif/photo-data-cache.ts): the photos written here have to be older than that.
+  const olderThanRecent = () => page.waitForTimeout(3500);
+
+  await olderThanRecent();
+  await openFolderWithPicker(folder);
+  await expectRepresentedPhotos(3);
+  await expect.poll(fromCache).toEqual([0]);
+  await openFolderWithPicker(folder);
+  await expectRepresentedPhotos(3);
+  await expect.poll(fromCache).toEqual([0, 3]);
+
+  // East's photo rewritten at the same size, at another date, and its modification time set back, as exiftool -P
+  // does: only its ctime says that it changed, and it is read again.
+  const { atime, mtime } = await stat(east);
+  const rewritten = jpegWithLocationAndDate(source, 34.6873, 135.570, '2020:05:01 10:00:00');
+  expect(rewritten.length).toBe((await stat(east)).size);
+  await writeFile(east, rewritten);
+  await utimes(east, atime, mtime);
+  await olderThanRecent();
+  await openFolderWithPicker(folder);
+  await expectRepresentedPhotos(3);
+  await expect.poll(fromCache).toEqual([0, 3, 2]);
+  await page.evaluate(east => window.plmInternalRenderer.photoSelection.selectOnlyThis(east), east);
+  await expect(page.locator('.plm-leaflet-map-div-icon')).toHaveCount(1);
+  await expect(page.locator('.plm-leaflet-map-div-icon')).toContainText('2020');
+
+  // The Cache tab measures the cache, and deletes it without a restart: the next opening reads every photo.
+  await settings('Cache');
+  const size = page.locator('app-cache-tab .cache-tab-photo-data-size');
+  // A few hundred bytes for these three photos, in kilobytes rounded up.
+  await expect(size).toHaveText(/^Cache size: [1-9]\d* kB$/);
+  await page.getByRole('button', { name: 'Delete Photo Data Cache', exact: true }).click();
+  const confirmation = page.locator('app-confirm-dialog');
+  await expect(confirmation.locator('.message')).toHaveText(
+    'Do you want to delete the photo data cache? The photos will be read again the next time their folders are opened.');
+  await confirmation.getByRole('button', { name: 'OK', exact: true }).click();
+  await expect(size).toHaveText('Cache size: 0 kB');
+  await expect(page.getByRole('button', { name: 'Delete Photo Data Cache', exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await openFolderWithPicker(folder);
+  await expectRepresentedPhotos(3);
+  await expect.poll(fromCache).toEqual([0, 3, 2, 0]);
 });
 /**
  * What the page of Photo Data Viewer's window `viewer` shows and could not load, and what it wrote to its console and

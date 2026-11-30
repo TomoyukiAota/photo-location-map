@@ -8,6 +8,8 @@ describe('CacheTabComponent', () => {
   let store: WaybackDateStoreDouble;
   let fixture: ComponentFixture<CacheTabComponent>;
   let element: HTMLElement;
+  /** The size that the main process gives of the photos' cache. */
+  let photoDataBytes: number;
 
   const text = (selector: string) => element.querySelector(selector)?.textContent.trim();
   const button = (selector: string) => element.querySelector<HTMLButtonElement>(selector);
@@ -23,6 +25,8 @@ describe('CacheTabComponent', () => {
     for (const key of ['16/1/1', '16/1/2', '17/2/2'])
       store.places.set(key, { key, newestRelease: 3692, versions: [], seenAt: 1 });
     TestBed.configureTestingModule({ providers: [{ provide: openWaybackDateStore, useValue: async () => store }] });
+    photoDataBytes = 36_400_000;
+    vi.spyOn(window.plm.photoDataCache, 'size').mockImplementation(async () => photoDataBytes);
     fixture = TestBed.createComponent(CacheTabComponent);
     element = fixture.nativeElement;
     await fixture.whenStable();
@@ -57,17 +61,47 @@ describe('CacheTabComponent', () => {
     expect(deleteAndRestart).not.toHaveBeenCalled();
   });
 
-  it('deletes all caches once the user confirms only, the map\'s first, then the thumbnails\' with a restart', async () => {
+  it('measures the cache of the photos\' data, and deletes it once the user confirms only, without a restart', async () => {
+    const deletePhotoData = vi.spyOn(window.plm.photoDataCache, 'delete').mockImplementation(async () => { photoDataBytes = 0; });
+    const deleteAndRestart = vi.spyOn(window.plm.thumbnailCache, 'deleteAndRestart');
+    const confirm = vi.spyOn(TestBed.inject(ConfirmDialogService), 'confirm').mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    await rendered(() => expect(text('.cache-tab-photo-data-size')).toBe('Cache size: 36.4 MB'));
+    expect(element.textContent).toContain('the dates, locations and other data read from its photos are cached');
+
+    await fixture.componentInstance.deletePhotoDataCache();
+    expect(deletePhotoData).not.toHaveBeenCalled();
+    button('.cache-tab-delete-photo-data').click();
+
+    await rendered(() => expect(text('.cache-tab-photo-data-size')).toBe('Cache size: 0 kB'));
+    expect(deletePhotoData).toHaveBeenCalledExactlyOnceWith();
+    expect(button('.cache-tab-delete-photo-data').disabled).toBe(true);
+    expect(confirm).toHaveBeenCalledWith('Do you want to delete the photo data cache? The photos will be read again the next time their folders are opened.');
+    expect(deleteAndRestart).not.toHaveBeenCalled();
+  });
+
+  it('says so when the size of the photos\' cache cannot be measured', async () => {
+    vi.spyOn(window.plm.photoDataCache, 'size').mockRejectedValue(new Error('EACCES'));
+    fixture = TestBed.createComponent(CacheTabComponent);
+    element = fixture.nativeElement;
+
+    await rendered(() => expect(text('.cache-tab-photo-data-size')).toBe('Cache size: Unavailable'));
+  });
+
+  it('deletes all caches once the user confirms only, the map\'s and the photos\' first, then the thumbnails\' with a restart', async () => {
+    const deletePhotoData = vi.spyOn(window.plm.photoDataCache, 'delete');
     const deleteAndRestart = vi.spyOn(window.plm.thumbnailCache, 'deleteAndRestart');
     const confirm = vi.spyOn(TestBed.inject(ConfirmDialogService), 'confirm').mockResolvedValueOnce(false).mockResolvedValueOnce(true);
 
     await fixture.componentInstance.deleteAllCaches();
     expect(store.places.size).toBe(3);
+    expect(deletePhotoData).not.toHaveBeenCalled();
     expect(deleteAndRestart).not.toHaveBeenCalled();
     await fixture.componentInstance.deleteAllCaches();
 
     expect(store.places.size).toBe(0);
+    expect(deletePhotoData).toHaveBeenCalledExactlyOnceWith();
     expect(deleteAndRestart).toHaveBeenCalledExactlyOnceWith();
+    expect(deletePhotoData.mock.invocationCallOrder[0]).toBeLessThan(deleteAndRestart.mock.invocationCallOrder[0]);
     expect(confirm).toHaveBeenCalledWith('This application will restart after deleting all caches.\nDo you want to continue?');
   });
 });

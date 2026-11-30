@@ -1,12 +1,13 @@
 import { AfterViewInit, Component, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { bridge } from '../../../../src-shared/bridge/plm-bridge';
-import { currentLanguage, t } from '../../../../src-shared/i18n/i18n';
+import { t } from '../../../../src-shared/i18n/i18n';
 import { Logger } from '../../../../src-shared/log/logger';
 import { startupMetadata } from '../../../../src-shared/startup/startup-metadata';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 import { TagPartsPipe } from '../../shared/i18n/tag-parts.pipe';
 import { TranslatePipe } from '../../shared/i18n/translate.pipe';
 import { configureOpeningInOsBrowser } from '../../shared/open-url/configure-opening-in-os-browser';
+import { formatCacheSize } from '../cache-size';
 import { MatButton } from '@angular/material/button';
 
 /**
@@ -61,15 +62,4 @@ export class CacheSettingsComponent implements AfterViewInit {
     bridge().thumbnailCache.deleteAndRestart()
       .catch(error => Logger.error(`Failed to delete the thumbnail cache.`, error));
   }
-}
-
-function formatCacheSize(bytes: number): string {
-  const megabytes = bytes / 1_000_000;
-  const useGigabytes = megabytes >= 1000;
-  return new Intl.NumberFormat(currentLanguage, {
-    style: 'unit',
-    unit: useGigabytes ? 'gigabyte' : 'megabyte',
-    unitDisplay: 'short',
-    maximumFractionDigits: 2,
-  }).format(useGigabytes ? megabytes / 1000 : megabytes);
 }

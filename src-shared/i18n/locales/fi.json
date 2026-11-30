@@ -294,6 +294,13 @@
         "description": "Pikkukuvien välimuistin asetukset ovat ”Pikkukuvat”-välilehdellä.",
         "open": "Avaa ”Pikkukuvat”-välilehti"
       },
+      "photoData": {
+        "title": "Kuvien tietojen välimuisti",
+        "description": "Jotta kansio avautuisi seuraavalla kerralla nopeammin, sen kuvista luetut päivämäärät, sijainnit ja muut tiedot tallennetaan välimuistiin ja niitä käytetään kuville, jotka eivät ole sen jälkeen muuttuneet.",
+        "size": "Välimuistin koko: {{size}}",
+        "delete": "Poista kuvien tietojen välimuisti",
+        "confirmDelete": "Haluatko poistaa kuvien tietojen välimuistin? Kuvat luetaan uudelleen, kun niiden kansiot avataan seuraavan kerran."
+      },
       "map": {
         "title": "Kartan välimuisti",
         "description": "Nopeuden vuoksi kuvien kuvauspäivät tallennetaan välimuistiin enintään {{max}} paikalle, jotka on näytetty Esri World Imagery Waybackilla.",

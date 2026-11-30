@@ -294,6 +294,13 @@
         "description": "Postavke predmemorije minijatura nalaze se na kartici „Minijature”.",
         "open": "Otvori karticu „Minijature”"
       },
+      "photoData": {
+        "title": "Predmemorija podataka o fotografijama",
+        "description": "Kako bi se mapa sljedeći put brže otvorila, datumi, lokacije i drugi podaci pročitani iz njezinih fotografija spremaju se u predmemoriju i koriste se za fotografije koje se od tada nisu promijenile.",
+        "size": "Veličina predmemorije: {{size}}",
+        "delete": "Izbriši predmemoriju podataka o fotografijama",
+        "confirmDelete": "Želite li izbrisati predmemoriju podataka o fotografijama? Fotografije će se ponovno pročitati sljedeći put kada se otvore njihove mape."
+      },
       "map": {
         "title": "Predmemorija karte",
         "description": "Radi brzine, datumi snimanja snimaka spremaju se u predmemoriju za najviše {{max}} mjesta prikazanih pomoću Esri World Imagery Wayback.",

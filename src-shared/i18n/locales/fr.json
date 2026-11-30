@@ -294,6 +294,13 @@
         "description": "Les réglages du cache des vignettes se trouvent dans l’onglet «\u00a0Vignettes\u00a0».",
         "open": "Ouvrir l’onglet «\u00a0Vignettes\u00a0»"
       },
+      "photoData": {
+        "title": "Cache des données des photos",
+        "description": "Pour qu’un dossier s’ouvre plus vite la prochaine fois, les dates, les lieux et les autres données lus dans ses photos sont mis en cache, et utilisés pour les photos qui n’ont pas changé depuis.",
+        "size": "Taille du cache\u00a0: {{size}}",
+        "delete": "Supprimer le cache des données des photos",
+        "confirmDelete": "Voulez-vous supprimer le cache des données des photos\u00a0? Les photos seront lues de nouveau à la prochaine ouverture de leurs dossiers."
+      },
       "map": {
         "title": "Cache de la carte",
         "description": "Pour plus de rapidité, les dates de prise des images sont mises en cache pour au plus {{max}}\u00a0lieux affichés avec Esri World Imagery Wayback.",

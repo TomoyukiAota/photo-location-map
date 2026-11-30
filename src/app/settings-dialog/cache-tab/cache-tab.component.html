@@ -3,6 +3,14 @@
   <p class="cache-tab-description">{{ 'settings.cacheTab.thumbnails.description' | t }}</p>
   <button type="button" class="cache-tab-link" (click)="openThumbnailsTab.emit()">{{ 'settings.cacheTab.thumbnails.open' | t }}</button>
 </div>
+<div class="setting-title">{{ 'settings.cacheTab.photoData.title' | t }}</div>
+<div class="setting-container">
+  <p class="cache-tab-description">{{ 'settings.cacheTab.photoData.description' | t }}</p>
+  <p class="cache-tab-photo-data-size" aria-live="polite">{{ photoDataSize() }}</p>
+  <button mat-stroked-button class="cache-tab-delete-photo-data" [disabled]="!photoDataBytes()" (click)="deletePhotoDataCache()">
+    {{ 'settings.cacheTab.photoData.delete' | t }}
+  </button>
+</div>
 <div class="setting-title">{{ 'settings.cacheTab.map.title' | t }}</div>
 <div class="setting-container">
   <p class="cache-tab-description">{{ mapDescription }}</p>

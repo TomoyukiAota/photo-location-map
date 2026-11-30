@@ -294,6 +294,13 @@
         "description": "Nastavitve predpomnilnika sličic so na zavihku »Sličice«.",
         "open": "Odpri zavihek »Sličice«"
       },
+      "photoData": {
+        "title": "Predpomnilnik podatkov fotografij",
+        "description": "Da bi se mapa naslednjič odprla hitreje, se datumi, lokacije in drugi podatki, prebrani iz njenih fotografij, shranijo v predpomnilnik in uporabijo za fotografije, ki se od takrat niso spremenile.",
+        "size": "Velikost predpomnilnika: {{size}}",
+        "delete": "Izbriši predpomnilnik podatkov fotografij",
+        "confirmDelete": "Ali želite izbrisati predpomnilnik podatkov fotografij? Fotografije bodo znova prebrane, ko bodo njihove mape naslednjič odprte."
+      },
       "map": {
         "title": "Predpomnilnik zemljevida",
         "description": "Zaradi hitrosti se datumi posnetkov shranijo v predpomnilnik za največ {{max}} krajev, prikazanih z Esri World Imagery Wayback.",

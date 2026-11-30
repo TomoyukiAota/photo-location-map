@@ -1,4 +1,4 @@
-import type { ExifReadResult } from '../exif/exif-read-result.js';
+import type { PhotosRead } from '../exif/exif-read-result.js';
 import type { HeifEmbeddedThumbnail, HeifWholeImage } from '../heif/heif-images.js';
 import type { IpcParams } from '../ipc/ipc-params.js';
 import type { PhotoDataViewerIpcParams } from '../photo-data-viewer/photo-data-viewer-ipc-params.js';
@@ -84,7 +84,19 @@ export interface PlmBridge {
     /** Whether the folder that the picker starts in is still a folder; false for any other path. */
     isDirectory(directoryPath: string): Promise<boolean>;
   };
-  readonly exif: { read(filePath: string): Promise<ExifReadResult> };
+  readonly exif: {
+    /**
+     * What the main process read of the photos at `filePaths`, of one folder, in their order: from the cache of what it
+     * read, for each photo that has not changed since (src-main/exif/photo-data-cache.ts).
+     */
+    readPhotos(filePaths: string[]): Promise<PhotosRead>;
+  };
+  readonly photoDataCache: {
+    /** The size of the cache's files, in bytes. */
+    size(): Promise<number>;
+    /** Empties the cache; no restart is needed. */
+    delete(): Promise<void>;
+  };
   readonly cr3: {
     /** An embedded JPEG and the orientation at which to show it, or null when there is no usable JPEG. */
     preview(filePath: string, preferLarge: boolean): Promise<{ bytes: Uint8Array; orientation: number } | null>;

@@ -294,6 +294,13 @@
         "description": "缩略图缓存的设置位于“缩略图”选项卡中。",
         "open": "打开“缩略图”选项卡"
       },
+      "photoData": {
+        "title": "照片数据缓存",
+        "description": "为了下次更快地打开文件夹，从其照片中读取的日期、位置等数据会被缓存，并用于此后未更改的照片。",
+        "size": "缓存大小：{{size}}",
+        "delete": "删除照片数据缓存",
+        "confirmDelete": "要删除照片数据缓存吗？下次打开文件夹时将重新读取照片。"
+      },
       "map": {
         "title": "地图缓存",
         "description": "为了提高速度，使用 Esri World Imagery Wayback 显示过的地点的影像拍摄日期会被缓存，最多 {{max}} 个地点。",

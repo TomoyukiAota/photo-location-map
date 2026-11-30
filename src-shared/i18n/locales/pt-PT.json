@@ -294,6 +294,13 @@
         "description": "As definições da cache de miniaturas estão no separador «Miniaturas».",
         "open": "Abrir o separador «Miniaturas»"
       },
+      "photoData": {
+        "title": "Cache de dados das fotografias",
+        "description": "Para que uma pasta abra mais depressa da próxima vez, as datas, as localizações e outros dados lidos das suas fotografias são guardados em cache e usados para as fotografias que não mudaram desde então.",
+        "size": "Tamanho da cache: {{size}}",
+        "delete": "Apagar a cache de dados das fotografias",
+        "confirmDelete": "Pretende apagar a cache de dados das fotografias? As fotografias serão lidas novamente da próxima vez que as respetivas pastas forem abertas."
+      },
       "map": {
         "title": "Cache do mapa",
         "description": "Para maior rapidez, as datas em que as imagens foram captadas são guardadas na cache para até {{max}} locais mostrados com o Esri World Imagery Wayback.",

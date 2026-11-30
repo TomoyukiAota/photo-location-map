@@ -294,6 +294,13 @@
         "description": "Cài đặt bộ nhớ đệm hình thu nhỏ nằm ở thẻ “Hình thu nhỏ”.",
         "open": "Mở thẻ “Hình thu nhỏ”"
       },
+      "photoData": {
+        "title": "Bộ nhớ đệm dữ liệu ảnh",
+        "description": "Để thư mục mở nhanh hơn vào lần sau, ngày, vị trí và các dữ liệu khác đọc từ ảnh trong thư mục được lưu vào bộ nhớ đệm và dùng cho những ảnh không thay đổi kể từ đó.",
+        "size": "Dung lượng bộ nhớ đệm: {{size}}",
+        "delete": "Xóa bộ nhớ đệm dữ liệu ảnh",
+        "confirmDelete": "Bạn có muốn xóa bộ nhớ đệm dữ liệu ảnh không? Ảnh sẽ được đọc lại vào lần tới khi mở thư mục của chúng."
+      },
       "map": {
         "title": "Bộ nhớ đệm bản đồ",
         "description": "Để tăng tốc, ngày chụp ảnh được lưu trong bộ nhớ đệm cho tối đa {{max}} địa điểm đã hiển thị bằng Esri World Imagery Wayback.",
