@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Wygląd",
       "showStatusBar": "Pokaż pasek stanu",
+      "groupPhotoMarkers": "Grupuj znaczniki zdjęć",
       "autoOpenSinglePhotoAfterZoomIn": "Automatycznie pokazuj zdjęcie po przybliżeniu mapy, jeśli jest tylko jeden znacznik zdjęcia",
       "stickyFolders": {
         "title": "Przypięte foldery",
@@ -335,7 +336,6 @@
       "zoomOut": "Pomniejsz",
       "toggleFullScreen": "Włącz/wyłącz pełny ekran",
       "mapFullScreen": "Mapa na pełnym ekranie",
-      "groupPhotoMarkers": "Grupuj znaczniki zdjęć",
       "showPrevious": "Pokaż zdjęcie zrobione wcześniej",
       "showNext": "Pokaż zdjęcie zrobione później"
     },

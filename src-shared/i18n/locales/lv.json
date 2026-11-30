@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Izskats",
       "showStatusBar": "Rādīt statusa joslu",
+      "groupPhotoMarkers": "Grupēt fotoattēlu marķierus",
       "autoOpenSinglePhotoAfterZoomIn": "Pēc tuvināšanas automātiski rādīt fotoattēlu, ja ir tikai viens fotoattēla marķieris",
       "stickyFolders": {
         "title": "Piespraustās mapes",
@@ -335,7 +336,6 @@
       "zoomOut": "Tālināt",
       "toggleFullScreen": "Pārslēgt pilnekrāna režīmu",
       "mapFullScreen": "Karte pilnekrāna režīmā",
-      "groupPhotoMarkers": "Grupēt fotoattēlu marķierus",
       "showPrevious": "Rādīt pirms tam uzņemto fotoattēlu",
       "showNext": "Rādīt pēc tam uzņemto fotoattēlu"
     },

@@ -227,6 +227,7 @@
     "appearance": {
       "title": "ลักษณะที่ปรากฏ",
       "showStatusBar": "แสดงแถบสถานะ",
+      "groupPhotoMarkers": "จัดกลุ่มหมุดรูปภาพ",
       "autoOpenSinglePhotoAfterZoomIn": "แสดงรูปภาพโดยอัตโนมัติหลังจากขยายแผนที่หากมีหมุดรูปภาพเพียงหมุดเดียว",
       "stickyFolders": {
         "title": "โฟลเดอร์ที่ปักหมุด",
@@ -335,7 +336,6 @@
       "zoomOut": "ย่อ",
       "toggleFullScreen": "สลับโหมดเต็มหน้าจอ",
       "mapFullScreen": "แผนที่เต็มหน้าจอ",
-      "groupPhotoMarkers": "จัดกลุ่มหมุดรูปภาพ",
       "showPrevious": "แสดงรูปภาพที่ถ่ายก่อนหน้า",
       "showNext": "แสดงรูปภาพที่ถ่ายถัดมา"
     },
