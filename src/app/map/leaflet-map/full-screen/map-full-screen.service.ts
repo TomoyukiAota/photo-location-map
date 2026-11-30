@@ -12,7 +12,7 @@ const triggerNames: Readonly<Record<MapFullScreenTrigger, string>> = {
   menu: 'View Menu',
   escape: 'Esc',
   window: 'Window',
-  revealInSidebar: 'Reveal in Sidebar',
+  revealInSidebar: 'Show in Sidebar',
 };
 
 /** The input types that are not text fields, in which Esc is not the field's. */
@@ -34,9 +34,9 @@ function isTextField(target: EventTarget | null): boolean {
  *   enter and leave it. Esc leaves it when nothing else takes the key: a popup of the map, a menu or a dialog that
  *   Esc closes takes it first, a dialog that Esc does not close keeps the map as it is, and so does a text field.
  * - The window leaving full screen by its own means, as View > Toggle Full Screen, ends it too.
- * - Reveal in Sidebar leaves it, to show the photo's row (MoreOptionsMenuComponent). Select Previous and Select Next go
- *   on in it, on the map: the folder tree shows the photo's row once the sidebar is shown again
- *   (DirectoryTreeViewComponent).
+ * - Show in Sidebar leaves it, to show the photo's row (MoreOptionsMenuComponent). Select Previous and Select Next, and
+ *   Show Photo Taken Before and After, go on in it, on the map: the folder tree shows the photo's row once the sidebar
+ *   is shown again (DirectoryTreeViewComponent).
  * - Not saved: the application starts with the sidebar and the chart.
  */
 @Service()

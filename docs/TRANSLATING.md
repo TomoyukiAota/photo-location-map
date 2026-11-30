@@ -168,20 +168,31 @@ npm run test:unit:ng
   it. Say before and after with the pair of words that your language has for
   them, which need not be the words for before and after: Japanese has 前 and
   次, as in 前へ and 次へ.
-- `photoInfo.menu.revealInMap` and `revealInSidebar`, with
-  `directoryTree.contextMenu.revealInMap`, are items of a photo's menus that
-  show the photo in the other part of the window: on the map, from the list of
-  folders, and in the list of folders, from the map. The sidebar is the part of
-  the window that has the list of folders: use the word that your language's
+- `photoInfo.menu.showPrevious` and `showNext` are the same items in the Show
+  submenu of a photo's menu, which show that photo, in the list of folders and
+  on the map, without selecting it. Write them as `selectPrevious` and
+  `selectNext` are written: the submenu says what they do.
+- `directoryTree.contextMenu.revealInMap` is an item of the menu of the list
+  of folders that shows a photo on the map. `photoInfo.menu.revealInMap` and
+  `revealInSidebar` are items of the Show submenu of a photo's menu that show
+  the photo in the other part of the window: on the map, from the list of
+  folders, and in the list of folders, from the map. They say where, without a
+  word for showing, which the submenu says: Show, then In Map, reads as the
+  item of the list of folders, Show in Map. The sidebar is the part of the
+  window that has the list of folders: use the word that your language's
   operating system has for a sidebar, as Finder has one on macOS.
-- `photoInfo.menu.selection` and `google` name the two submenus of a photo's
-  menu. The first has `selectOnlyThis`, `selectPrevious` and `selectNext`,
-  which say what it selects, without a word for selecting. English names it
-  with the verb, Select, so that each of its items reads as what it selects;
-  the application menu's Selection menu (`menu.selection.title`), which has
-  Undo and Redo too, has the noun. Use the word that your language names such
-  a menu with, which may be the Selection menu's: Japanese has 選択 for both.
-  The second has the items that open Google's sites, and is the company's
+- `photoInfo.menu.show`, `selection` and `google` name the three submenus of a
+  photo's menu. The first has `revealInMap` or `revealInSidebar`,
+  `showPrevious` and `showNext`, which say what it shows and where, without a
+  word for showing. English names it with the verb, Show, so that each of its
+  items reads as what it shows; Japanese has 表示, as in マップで表示. The
+  second has `selectOnlyThis`, `selectPrevious` and `selectNext`, which say
+  what it selects, without a word for selecting. English names it with the
+  verb, Select, so that each of its items reads as what it selects; the
+  application menu's Selection menu (`menu.selection.title`), which has Undo
+  and Redo too, has the noun. Use the word that your language names such a
+  menu with, which may be the Selection menu's: Japanese has 選択 for both.
+  The third has the items that open Google's sites, and is the company's
   name.
 - `menu.selection.narrowDownToPhotosWithFaces` is an item of the Selection
   menu that keeps selected only the selected photos in which a face is found,
@@ -258,6 +269,11 @@ npm run test:unit:ng
   `Ctrl+←`. Name it as keyboards and Windows name it in your language, as in
   the shortcut above: `Strg` in German, and `Ctrl` where the key keeps its
   English name. macOS shows the shortcut with symbols alone, `⌘←`.
+- `common.shiftKey` is the name of the Shift key, which a menu shows on
+  Windows and Linux in a shortcut with Shift, after the Ctrl key: `Ctrl+Shift+←`.
+  Name it as in the shortcut of `photoInfo.pathTooLong` above: `Umschalt` in
+  German, `Maj` in French, and `Shift` where the key keeps its English name.
+  macOS shows it as a symbol, `⇧⌘←`.
 - In a language written from right to left, the application puts each value of
   a placeholder on its own in the text, so that a path, a number or a name in
   Latin letters keeps its order: write the text around the placeholder as you

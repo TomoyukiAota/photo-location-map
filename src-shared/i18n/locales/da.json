@@ -6,7 +6,8 @@
     "ok": "OK",
     "cancel": "Annuller",
     "close": "Luk",
-    "ctrlKey": "Ctrl"
+    "ctrlKey": "Ctrl",
+    "shiftKey": "Skift"
   },
   "dateTime": {
     "weekdayPattern": "ddd"
@@ -96,13 +97,16 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Roter miniature",
     "menu": {
+      "show": "Vis",
+      "revealInMap": "På kortet",
+      "revealInSidebar": "I sidepanelet",
+      "showPrevious": "Billede taget før",
+      "showNext": "Billede taget efter",
       "selection": "Valg",
       "selectOnlyThis": "Kun denne fil",
       "selectPrevious": "Billede taget før",
       "selectNext": "Billede taget efter",
       "openFolder": "Åbn mappe",
-      "revealInMap": "Vis på kortet",
-      "revealInSidebar": "Vis i sidepanelet",
       "google": "Google",
       "openGoogleMaps": "Åbn Google Maps",
       "openGoogleStreetView": "Åbn Google Street View",

@@ -1,13 +1,22 @@
 import { afterRenderEffect, Component, computed, ElementRef, input, linkedSignal, untracked, viewChild, viewChildren } from '@angular/core';
+import { compareNames } from '../directory-tree-view/dir-tree-view-sort/dir-tree-view-sort-comparison';
 import { PhotoInfoViewerComponent } from '../photo-info-viewer/photo-info-viewer.component';
 import { NearViewDirective } from '../shared/near-view/near-view.directive';
 import { Photo } from '../shared/model/photo.model';
+import { comparePaths } from '../shared/service/shooting-order';
 
-/** The photos in the order of their shooting times, then those without one by their names. */
+/**
+ * The photos in the order of their shooting times, then those without one by their names.
+ * TL;DR: Photos taken at the same time, as those of a burst, are by name, then by path, as Show Photo Taken Before and
+ * After go through them (shootingOrderOf()), so that a step goes from one tile to the next.
+ * Details: A photo without a shooting time comes last here, whereas that order puts it at its file's modified time,
+ * which a photo does not know.
+ */
 export function sortByShootingTime(photos: readonly Photo[]): Photo[] {
   const dateAvailablePhotos = photos.filter(photo => !!photo?.exif?.dateTimeOriginal?.moment);
   const dateUnavailablePhotos = photos.filter(photo => !photo?.exif?.dateTimeOriginal?.moment);
-  dateAvailablePhotos.sort((a, b) => a.exif.dateTimeOriginal.moment.diff(b.exif.dateTimeOriginal.moment));
+  dateAvailablePhotos.sort((a, b) => a.exif.dateTimeOriginal.moment.diff(b.exif.dateTimeOriginal.moment)
+    || compareNames(a.name, b.name) || comparePaths(a.path, b.path));
   dateUnavailablePhotos.sort((a, b) => a?.name?.localeCompare?.(b?.name));
   return [...dateAvailablePhotos, ...dateUnavailablePhotos];
 }

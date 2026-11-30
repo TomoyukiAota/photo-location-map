@@ -6,7 +6,8 @@
     "ok": "Ados",
     "cancel": "Utzi",
     "close": "Itxi",
-    "ctrlKey": "Ctrl"
+    "ctrlKey": "Ctrl",
+    "shiftKey": "Shift"
   },
   "dateTime": {
     "weekdayPattern": "ddd"
@@ -96,13 +97,16 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Biratu miniatura",
     "menu": {
+      "show": "Erakutsi",
+      "revealInMap": "Mapan",
+      "revealInSidebar": "Alboko barran",
+      "showPrevious": "Aurretik ateratako argazkia",
+      "showNext": "Ondoren ateratako argazkia",
       "selection": "Hautapena",
       "selectOnlyThis": "Fitxategi hau bakarrik",
       "selectPrevious": "Aurretik ateratako argazkia",
       "selectNext": "Ondoren ateratako argazkia",
       "openFolder": "Ireki karpeta",
-      "revealInMap": "Erakutsi mapan",
-      "revealInSidebar": "Erakutsi alboko barran",
       "google": "Google",
       "openGoogleMaps": "Ireki Google Maps",
       "openGoogleStreetView": "Ireki Google Street View",

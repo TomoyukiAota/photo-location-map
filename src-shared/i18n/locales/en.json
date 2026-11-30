@@ -6,7 +6,8 @@
     "ok": "OK",
     "cancel": "Cancel",
     "close": "Close",
-    "ctrlKey": "Ctrl"
+    "ctrlKey": "Ctrl",
+    "shiftKey": "Shift"
   },
   "dateTime": {
     "weekdayPattern": "ddd"
@@ -79,7 +80,7 @@
       "scrollToHere": "Scroll to Here",
       "selectOnlyThisFile": "Select Only This",
       "selectOnlyThisFolder": "Select Only This",
-      "revealInMap": "Reveal in Map",
+      "revealInMap": "Show in Map",
       "open": "Open",
       "openFolder": "Open Folder"
     }
@@ -96,13 +97,16 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Rotate Thumbnail",
     "menu": {
+      "show": "Show",
+      "revealInMap": "In Map",
+      "revealInSidebar": "In Sidebar",
+      "showPrevious": "Photo Taken Before",
+      "showNext": "Photo Taken After",
       "selection": "Select",
       "selectOnlyThis": "Only This",
       "selectPrevious": "Photo Taken Before",
       "selectNext": "Photo Taken After",
       "openFolder": "Open Folder",
-      "revealInMap": "Reveal in Map",
-      "revealInSidebar": "Reveal in Sidebar",
       "google": "Google",
       "openGoogleMaps": "Open Google Maps",
       "openGoogleStreetView": "Open Google Street View",

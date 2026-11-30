@@ -5,7 +5,7 @@ import { DirectoryTreeViewSelectionService } from '../../directory-tree-view/dir
 import { DateTimeOriginal } from '../model/date-time-original';
 import { Exif } from '../model/exif.model';
 import { Photo } from '../model/photo.model';
-import { PhotoRevealService, SidebarRevealRequest } from './photo-reveal.service';
+import { MapRevealRequest, PhotoRevealService, SidebarRevealRequest } from './photo-reveal.service';
 import { PinnedPhotoService } from './pinned-photo.service';
 import { SelectedPhotoService } from './selected-photo.service';
 
@@ -23,7 +23,8 @@ describe('PhotoRevealService', () => {
   let pinnedPhotoService: PinnedPhotoService;
   let chartConfigService: DateTimeTakenChartConfigService;
   let selectionService: DirectoryTreeViewSelectionService;
-  let revealedInMap: Photo[];
+  let revealedInMap: MapRevealRequest[];
+  let popupCloses: number;
   let additions: string[];
   let zoomResets: number;
 
@@ -39,9 +40,11 @@ describe('PhotoRevealService', () => {
     chartConfigService = TestBed.inject(DateTimeTakenChartConfigService);
     selectionService = TestBed.inject(DirectoryTreeViewSelectionService);
     revealedInMap = [];
+    popupCloses = 0;
     additions = [];
     zoomResets = 0;
     service.revealInMapRequested.subscribe(each => revealedInMap.push(each));
+    service.mapPopupCloseRequested.subscribe(() => popupCloses++);
     selectionService.additionRequested.subscribe(path => additions.push(path));
     chartConfigService.zoomResetFromOutside.subscribe(() => zoomResets++);
   });
@@ -51,7 +54,7 @@ describe('PhotoRevealService', () => {
 
     service.revealInMap(in2019);
 
-    expect(revealedInMap).toEqual([in2019]);
+    expect(revealedInMap).toEqual([{ photo: in2019, move: 'toMiddle' }]);
     expect(additions).toEqual([]);
     expect(zoomResets).toBe(0);
     expect(names(selectedPhotoService.selectedPhotos())).toEqual(['2013.jpg', '2019.jpg']);
@@ -67,7 +70,7 @@ describe('PhotoRevealService', () => {
 
     expect(additions).toEqual(['/photos/2019.jpg']);
     expect(zoomResets).toBe(0);
-    expect(revealedInMap).toEqual([in2019]);
+    expect(revealedInMap).toEqual([{ photo: in2019, move: 'toMiddle' }]);
     expect(names(pinnedPhotoService.pinnedPhotos())).toEqual(['2013.jpg', '2019.jpg']);
   });
 
@@ -83,7 +86,7 @@ describe('PhotoRevealService', () => {
     expect(additions).toEqual([]);
     // Pinned by the time the map hears the request, with the photos without a shooting time.
     expect(names(pinnedPhotoService.pinnedPhotos())).toEqual(['2013.jpg', 'unknown.jpg', '2019.jpg']);
-    expect(revealedInMap).toEqual([in2013]);
+    expect(revealedInMap).toEqual([{ photo: in2013, move: 'toMiddle' }]);
   });
 
   it('shows the photos without a shooting time again for one of them that the chart\'s checkbox leaves out', () => {
@@ -95,6 +98,25 @@ describe('PhotoRevealService', () => {
     expect(zoomResets).toBe(1);
     expect(chartConfigService.showDateUnknownPhotos()).toBe(true);
     expect(names(pinnedPhotoService.pinnedPhotos())).toEqual(['2013.jpg', 'unknown.jpg']);
+  });
+
+  it('asks the map to reveal a photo that it shows as a click opens its popup, without pinning one, for Show Photo Taken Before and After', () => {
+    selectedPhotoService.setSelectedPhotos([in2013, unknown]);
+    chartConfigService.setShowDateUnknownPhotos(false);
+
+    service.revealInMapWithoutPinning(in2013);
+    expect(revealedInMap).toEqual([{ photo: in2013, move: 'asClick' }]);
+    expect(popupCloses).toBe(0);
+
+    // Not selected, and left out by the chart's checkbox: the map shows neither, and closes its popup.
+    service.revealInMapWithoutPinning(in2019);
+    service.revealInMapWithoutPinning(unknown);
+    expect(popupCloses).toBe(2);
+    expect(revealedInMap).toHaveLength(1);
+    expect(additions).toEqual([]);
+    expect(zoomResets).toBe(0);
+    expect(chartConfigService.showDateUnknownPhotos()).toBe(false);
+    expect(names(selectedPhotoService.selectedPhotos())).toEqual(['2013.jpg', 'unknown.jpg']);
   });
 
   it('asks the tree to reveal a photo, without changing the selection: in the middle of the sidebar, or where the sidebar shows it for a step', () => {

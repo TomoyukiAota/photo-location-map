@@ -6,7 +6,8 @@
     "ok": "OK",
     "cancel": "キャンセル",
     "close": "閉じる",
-    "ctrlKey": "Ctrl"
+    "ctrlKey": "Ctrl",
+    "shiftKey": "Shift"
   },
   "dateTime": {
     "weekdayPattern": "(ddd)"
@@ -96,13 +97,16 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "サムネイルを回転",
     "menu": {
+      "show": "表示",
+      "revealInMap": "マップで",
+      "revealInSidebar": "サイドバーで",
+      "showPrevious": "前に撮影された写真",
+      "showNext": "次に撮影された写真",
       "selection": "選択",
       "selectOnlyThis": "このファイルのみ",
       "selectPrevious": "前に撮影された写真",
       "selectNext": "次に撮影された写真",
       "openFolder": "フォルダーを開く",
-      "revealInMap": "マップで表示",
-      "revealInSidebar": "サイドバーで表示",
       "google": "Google",
       "openGoogleMaps": "Google マップを開く",
       "openGoogleStreetView": "Google ストリートビューを開く",

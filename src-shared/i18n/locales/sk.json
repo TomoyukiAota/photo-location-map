@@ -6,7 +6,8 @@
     "ok": "OK",
     "cancel": "Zrušiť",
     "close": "Zavrieť",
-    "ctrlKey": "Ctrl"
+    "ctrlKey": "Ctrl",
+    "shiftKey": "Shift"
   },
   "dateTime": {
     "weekdayPattern": "ddd"
@@ -96,13 +97,16 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Otočiť miniatúru",
     "menu": {
+      "show": "Zobraziť",
+      "revealInMap": "Na mape",
+      "revealInSidebar": "V bočnom paneli",
+      "showPrevious": "Fotka nasnímaná predtým",
+      "showNext": "Fotka nasnímaná potom",
       "selection": "Výber",
       "selectOnlyThis": "Len tento súbor",
       "selectPrevious": "Fotka nasnímaná predtým",
       "selectNext": "Fotka nasnímaná potom",
       "openFolder": "Otvoriť priečinok",
-      "revealInMap": "Zobraziť na mape",
-      "revealInSidebar": "Zobraziť v bočnom paneli",
       "google": "Google",
       "openGoogleMaps": "Otvoriť Mapy Google",
       "openGoogleStreetView": "Otvoriť Google Street View",

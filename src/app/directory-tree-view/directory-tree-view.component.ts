@@ -1,5 +1,5 @@
 import { FocusMonitor, TREE_KEY_MANAGER } from '@angular/cdk/a11y';
-import { afterRenderEffect, Component, DestroyRef, effect, ElementRef, Injector, signal, untracked, viewChild, viewChildren, inject } from '@angular/core';
+import { afterNextRender, afterRenderEffect, Component, DestroyRef, effect, ElementRef, Injector, signal, untracked, viewChild, viewChildren, inject } from '@angular/core';
 import { MatMenuTrigger, MatMenu, MatMenuContent, MatMenuItem } from '@angular/material/menu';
 import { MatTree, MatTreeNodeDef, MatTreeNodeToggle, MatTreeNodePadding } from '@angular/material/tree';
 import { Analytics } from '../../../src-shared/analytics/analytics';
@@ -274,7 +274,7 @@ export class DirectoryTreeViewComponent {
   private sidebarShown = true;
   /**
    * The last reveal asked for while the sidebar was hidden, as by Select Previous and Select Next on the map in full
-   * screen, or asked for by Reveal in Sidebar as it leaves full screen, before the sidebar is shown again.
+   * screen, or asked for by Show in Sidebar as it leaves full screen, before the sidebar is shown again.
    */
   private readonly pendingReveal = signal<SidebarRevealRequest | null>(null);
 
@@ -304,9 +304,12 @@ export class DirectoryTreeViewComponent {
     }
     dirTreeViewLogger.info(`Reveal "${photo.path}"`);
     const tree = this.tree();
+    let expanded = false;
     for (const folder of this.foldersAbove(node)) {
-      if (!tree.isExpanded(folder))
+      if (!tree.isExpanded(folder)) {
         tree.expand(folder);
+        expanded = true;
+      }
     }
     const row = this.treeNodes().find(treeNode => treeNode.data === node)?._elementRef.nativeElement;
     if (!row) {
@@ -316,7 +319,19 @@ export class DirectoryTreeViewComponent {
     this.revealHighlights.fadeLitRows();
     // Within the sidebar, which is the only part of the window that scrolls. A row revealed before the last one has
     // been scrolled to is scrolled to from where the sidebar is, at the speed that it has (EasedScroll).
-    this.easedScroll.toMiddle(row, () => this.revealHighlights.light(row), { evenWhenShown: scroll === 'always' });
+    const scrollToRow = () => this.easedScroll.toMiddle(row, () => this.revealHighlights.light(row), { evenWhenShown: scroll === 'always' });
+    // TL;DR: For a step, which leaves the sidebar where it is when the sidebar shows all of the row, a row in a folder
+    // that has just been expanded is measured once it has rendered.
+    // Details: The tree makes the rows of a folder that it expands at once, and Angular renders what they show at the
+    // next change detection: until then, a photo's row is as low as a row without its viewer, and the rows below it
+    // have not moved down. Chromium then keeps what the sidebar shows in place as the rows above grow (scroll
+    // anchoring). In the e2e case of Show Photo Taken Before and After, a step from a row of Unga to the photo of Kobe,
+    // whose folder comes before, measured that row in view, so the sidebar did not move, and the row, once rendered,
+    // was above what the sidebar showed. A scroll to the middle follows its row as it moves (EasedScroll).
+    if (expanded && scroll === 'whenNotFullyShown')
+      afterNextRender(scrollToRow, { injector: this.injector });
+    else
+      scrollToRow();
   }
 
   /** The folders above a node, from the opened folder down. */

@@ -582,7 +582,7 @@ function treeCheckbox(name) {
   return page.locator('mat-tree-node').filter({ hasText: name }).getByRole('checkbox');
 }
 /**
- * Expects a row of the tree where Reveal in Sidebar puts it: in the middle of what the sidebar shows, or, where the rows
+ * Expects a row of the tree where Show in Sidebar puts it: in the middle of what the sidebar shows, or, where the rows
  * of the folders above that the tree keeps at its top would cover it there, lower, right below them. What the sidebar
  * shows is above its horizontal scrollbar, which Windows and Linux draw below the rows, so that the middle of the
  * sidebar's box is half the scrollbar lower there. macOS draws it over the rows.
@@ -994,9 +994,12 @@ test('welcome, about and every available settings tab keep their appearance', as
 });
 // The application menu in English, as it was when Electron gave the labels of the items with a role, and in Japanese.
 const isMac = process.platform === 'darwin';
-// The shortcuts that a photo's menu shows beside Photo Taken Before and Photo Taken After: with the symbols of macOS's
-// menus there, and as Windows and Linux write a shortcut elsewhere (src-shared/shortcut/shortcut.ts).
-const shownShortcuts = isMac ? { before: '⌘←', after: '⌘→' } : { before: 'Ctrl+←', after: 'Ctrl+→' };
+// The shortcuts that a photo's menu shows beside Photo Taken Before and Photo Taken After: the arrows in Show, and the
+// arrows with Shift in Select, with the symbols of macOS's menus there, and as Windows and Linux write a shortcut
+// elsewhere (src-shared/shortcut/shortcut.ts).
+const shownShortcuts = isMac
+  ? { showBefore: '⌘←', showAfter: '⌘→', before: '⇧⌘←', after: '⇧⌘→' }
+  : { showBefore: 'Ctrl+←', showAfter: 'Ctrl+→', before: 'Ctrl+Shift+←', after: 'Ctrl+Shift+→' };
 // The entry of the Language list that follows the operating system's language names macOS and Windows.
 const operatingSystemName = { darwin: 'macOS', win32: 'Windows' }[process.platform];
 const systemLanguageInEnglish = language => `Use ${operatingSystemName ?? 'system'} setting (${language})`;
@@ -1297,8 +1300,11 @@ test('on a computer whose language is Japanese, the application is in Japanese: 
   // The menu, and the submenus that the pointer opens, with the items of the submenu open after the menu's.
   await openMoreOptions(popup.locator('.photo-info-viewer-more-options-button'));
   const moreOptionsItems = page.locator('.photo-info-viewer-more-options-menu-item');
-  const menuInJapaneseOfPopup = ['選択', 'サイドバーで表示', 'フォルダーを開く', 'Google', 'データを表示'];
+  const menuInJapaneseOfPopup = ['表示', '選択', 'フォルダーを開く', 'Google', 'データを表示'];
   await expect(moreOptionsItems).toHaveText(menuInJapaneseOfPopup);
+  await page.getByRole('menuitem', { name: '表示', exact: true }).hover();
+  await expect(moreOptionsItems).toHaveText([...menuInJapaneseOfPopup,
+    'サイドバーで', `前に撮影された写真${shownShortcuts.showBefore}`, `次に撮影された写真${shownShortcuts.showAfter}`]);
   await page.getByRole('menuitem', { name: '選択', exact: true }).hover();
   await expect(moreOptionsItems).toHaveText([...menuInJapaneseOfPopup,
     'このファイルのみ', `前に撮影された写真${shownShortcuts.before}`, `次に撮影された写真${shownShortcuts.after}`]);
@@ -1327,7 +1333,7 @@ test('on a computer whose language is Japanese, the application is in Japanese: 
   await expect(treeMenuItems).toHaveCount(0);
   await appleParkFolder.locator('button[mattreenodetoggle]').click();
   await page.locator('mat-tree-node').filter({ hasText: 'IMG_5769.JPG' }).click({ button: 'right' });
-  await expect(treeMenuItems).toHaveText(['このファイルのみを選択', 'マップで表示', '開く', 'フォルダーを開く']);
+  await expect(treeMenuItems).toHaveText(['マップで表示', 'このファイルのみを選択', '開く', 'フォルダーを開く']);
   await page.keyboard.press('Escape');
   await expect(treeMenuItems).toHaveCount(0);
   // Photo Data Viewer is asked for the same language in its address, next to the date format.
@@ -1467,7 +1473,7 @@ test('on a computer whose language is Arabic, the application is laid out from r
   await expect(page.locator('.leaflet-map-pane.leaflet-pan-anim')).toHaveCount(0);
   await moreOptionsButton.click();
   const moreOptionsItems = page.locator('.photo-info-viewer-more-options-menu-item');
-  const menuInArabic = ['التحديد', 'عرض في الشريط الجانبي', 'فتح المجلد', 'Google', 'عرض البيانات'];
+  const menuInArabic = ['عرض', 'التحديد', 'فتح المجلد', 'Google', 'عرض البيانات'];
   await expect(moreOptionsItems).toHaveText(menuInArabic);
   // Where the menus are once they have opened. The CDK places a menu when it renders it, after the menu's content, and
   // a menu grows from 80% of its size, from its corner at what opened it, as it opens: each is waited for in turn.
@@ -1508,21 +1514,21 @@ test('on a computer whose language is Arabic, the application is laid out from r
   // Angular Material places it against the item as the item is then (MoreOptionsMenuComponent.placeAgainOnceShown()).
   // The arrow is pressed in the page as soon as the menu is placed, while the menu is at 80% of its size: once the
   // menu that opens has its items and has lost the class of its last closing, which it loses as it is placed. No other
-  // menu is open, as the case has waited for both to close.
+  // menu is open, as the case has waited for both to close. The arrow opens the first item's submenu, Show.
   await page.evaluate(() => {
     const observer = new MutationObserver(() => {
       const menu = document.querySelector('.photo-info-viewer-more-options-menu');
-      const selection = menu?.querySelector('.photo-info-viewer-more-options-menu-item');
-      if (!selection || menu.classList.contains('mat-menu-panel-exit-animation')) return;
+      const show = menu?.querySelector('.photo-info-viewer-more-options-menu-item');
+      if (!show || menu.classList.contains('mat-menu-panel-exit-animation')) return;
       observer.disconnect();
-      selection.focus();
-      selection.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', code: 'ArrowLeft', keyCode: 37, bubbles: true }));
+      show.focus();
+      show.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', code: 'ArrowLeft', keyCode: 37, bubbles: true }));
     });
     observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
   });
   await moreOptionsButton.click();
   await expect(moreOptionsItems).toHaveText([...menuInArabic,
-    'هذا الملف فقط', `الصورة الملتقطة قبلها${shownShortcuts.before}`, `الصورة الملتقطة بعدها${shownShortcuts.after}`]);
+    'في الشريط الجانبي', `الصورة الملتقطة قبلها${shownShortcuts.showBefore}`, `الصورة الملتقطة بعدها${shownShortcuts.showAfter}`]);
   await untilMenusShown();
   await expect.poll(() => moreOptionsMenus.evaluateAll(([menu, submenu]) =>
     Math.abs(submenu.getBoundingClientRect().left - menu.getBoundingClientRect().right))).toBeLessThan(1);
@@ -3263,7 +3269,7 @@ test('a popup keeps the photos that it shows under it at every zoom, out of the 
   await expect(clusters).toHaveText(['3']);
   await expect(markers).toHaveCount(0);
 });
-test('Reveal in Sidebar from a popup of the map expands the folders above the photo, scrolls its row smoothly to the middle of the sidebar and highlights it there, without changing the selection', async () => {
+test('Show in Sidebar from a popup of the map expands the folders above the photo, scrolls its row smoothly to the middle of the sidebar and highlights it there, without changing the selection', async () => {
   // The photo is three folders down, after twenty folders of a photo without a location and before three such photos,
   // so that its row is far below what the sidebar shows, with enough rows after it to be scrolled to the middle.
   const folder = path.join(profile, 'many folders');
@@ -3290,7 +3296,7 @@ test('Reveal in Sidebar from a popup of the map expands the folders above the ph
   // The popup of the folder's only photo on the map, which opens by itself.
   const popup = page.locator('.leaflet-popup');
   await expect(popup.locator('.photo-info-viewer-name')).toHaveText('IMG_4676.JPG');
-  await openMoreOptions(popup.getByRole('button', { name: 'More Options' }));
+  await openMoreOptions(popup.getByRole('button', { name: 'More Options' }), 'Show');
   // From before the click on, the sidebar's scroll position at each frame, the frame's time, and whether a row is
   // highlighted then.
   await pane.evaluate(element => {
@@ -3303,7 +3309,7 @@ test('Reveal in Sidebar from a popup of the map expands the folders above the ph
     };
     requestAnimationFrame(record);
   });
-  await page.getByRole('menuitem', { name: 'Reveal in Sidebar', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'In Sidebar', exact: true }).click();
   for (const name of ['the photo', 'taken', 'in Kobe']) await expect(treeNode(name)).toHaveAttribute('aria-expanded', 'true');
   await expect(row).toHaveAttribute('data-reveal-highlight', 'lit');
   await expect(row).toHaveCSS('background-color', 'rgba(255, 193, 7, 0.35)');
@@ -3353,7 +3359,7 @@ test('Reveal in Sidebar from a popup of the map expands the folders above the ph
   await expect(treeCheckbox('IMG_4676.JPG')).toBeChecked();
   await expect(popup.locator('.photo-info-viewer-name')).toHaveText('IMG_4676.JPG');
 });
-test('Reveal in Sidebar reaches a row far down the sidebar, though the rows above what the sidebar shows grow on the way', async () => {
+test('Show in Sidebar reaches a row far down the sidebar, though the rows above what the sidebar shows grow on the way', async () => {
   // Twenty photos before the photo, in a folder that is collapsed, so that its row is farther than two heights of the
   // sidebar below what the sidebar shows once the folder is expanded, and five after it, so that the row can come to
   // the middle.
@@ -3373,7 +3379,7 @@ test('Reveal in Sidebar reaches a row far down the sidebar, though the rows abov
   await expect(treeNode('photos')).toHaveAttribute('aria-expanded', 'false');
   const popup = page.locator('.leaflet-popup');
   await expect(popup.locator('.photo-info-viewer-name')).toHaveText('IMG_4676.JPG');
-  await openMoreOptions(popup.getByRole('button', { name: 'More Options' }));
+  await openMoreOptions(popup.getByRole('button', { name: 'More Options' }), 'Show');
   // Once the sidebar has skipped the middle of the way (EasedScroll), the rows above what it shows grow by 4 pixels
   // each, as the rows of photos whose thumbnails fill the height of their room, those of HEIC photos taken upright, do
   // when the tree makes them there. Chromium moves the sidebar as much to keep what it shows in place (scroll
@@ -3396,7 +3402,7 @@ test('Reveal in Sidebar reaches a row far down the sidebar, though the rows abov
     };
     requestAnimationFrame(growRowsAboveOnceSkipped);
   });
-  await page.getByRole('menuitem', { name: 'Reveal in Sidebar', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'In Sidebar', exact: true }).click();
   const row = treeNode('IMG_4676.JPG');
   await expect(row).toHaveAttribute('data-reveal-highlight', 'lit');
   expect(await page.evaluate(() => globalThis.grownRows)).toBeGreaterThan(0);
@@ -3445,7 +3451,7 @@ test('Reveal in Sidebar reaches a row far down the sidebar, though the rows abov
   });
   expect(moved, 'How far the revealed row moved when the row above got its made thumbnail').toBe(0);
 });
-test('Reveal in Map from a row of the tree opens the photo\'s popup, selecting the photo too when it is not, and ending the chart\'s zoom when that leaves the photo out', async () => {
+test('Show in Map from a row of the tree opens the photo\'s popup, selecting the photo too when it is not, and ending the chart\'s zoom when that leaves the photo out', async () => {
   await dismissWelcome();
   await openFolderWithPicker(photoFolder);
   await expect(page.locator('app-loaded-files-status-bar')).toContainText('4 files have location data.');
@@ -3454,7 +3460,7 @@ test('Reveal in Map from a row of the tree opens the photo\'s popup, selecting t
   await treeNode('Kobe').getByRole('button').click();
   const row = treeNode('IMG_4676.JPG');
   const popup = page.locator('.leaflet-popup');
-  const revealFromMoreOptions = () => chooseFromMoreOptions(row.getByRole('button', { name: 'More Options' }), 'Reveal in Map');
+  const revealFromMoreOptions = () => chooseFromMoreOptions(row.getByRole('button', { name: 'More Options' }), 'Show', 'In Map');
 
   // A photo on the map: its popup opens, and its marker looks chosen, as when the marker is clicked. Both are in the
   // middle of the map.
@@ -3474,8 +3480,8 @@ test('Reveal in Map from a row of the tree opens the photo\'s popup, selecting t
   await expect(popup).toHaveCount(0);
   await expectRepresentedPhotos(3);
   await row.click({ button: 'right' });
-  await expect(page.getByRole('menuitem')).toHaveText(['Select Only This', 'Reveal in Map', 'Open', 'Open Folder']);
-  await page.getByRole('menuitem', { name: 'Reveal in Map' }).click();
+  await expect(page.getByRole('menuitem')).toHaveText(['Show in Map', 'Select Only This', 'Open', 'Open Folder']);
+  await page.getByRole('menuitem', { name: 'Show in Map' }).click();
   await expect(treeCheckbox('IMG_4676.JPG')).toBeChecked();
   for (const name of ['Apple Park', 'Gold Coast', 'Unga']) await expect(treeCheckbox(name)).toBeChecked();
   await expect(popup.locator('.photo-info-viewer-name')).toHaveText('IMG_4676.JPG');
@@ -3503,7 +3509,7 @@ test('Reveal in Map from a row of the tree opens the photo\'s popup, selecting t
   await expect(popup.locator('.photo-info-viewer-name')).toHaveText('IMG_4676.JPG');
   for (const name of ['Apple Park', 'Gold Coast', 'Kobe', 'Unga']) await expect(treeCheckbox(name)).toBeChecked();
 });
-test('Reveal in Map opens the popup of a cluster of photos taken at one place with the photo\'s tile chosen, and Reveal in Sidebar there shows that photo\'s row', async () => {
+test('Show in Map opens the popup of a cluster of photos taken at one place with the photo\'s tile chosen, and Show in Sidebar there shows that photo\'s row', async () => {
   const folder = path.join(profile, 'photos taken at one place');
   await mkdir(folder);
   for (const name of ['Kobe 1.JPG', 'Kobe 2.JPG']) await copyFile(path.join(photoFolder, 'Kobe/IMG_4676.JPG'), path.join(folder, name));
@@ -3513,16 +3519,24 @@ test('Reveal in Map opens the popup of a cluster of photos taken at one place wi
   await expect(page.locator('.marker-cluster')).toHaveCount(1);
   const rowOf = name => page.locator('mat-tree-node').filter({ hasText: name });
   const shownName = page.locator('.photo-cluster-viewer-right-pane .photo-info-viewer-name');
-  // Taken at the same time, the two photos can have their tiles in either order: each is chosen in turn.
-  for (const name of ['Kobe 2.JPG', 'Kobe 1.JPG']) {
-    await chooseFromMoreOptions(rowOf(name).getByRole('button', { name: 'More Options' }), 'Reveal in Map');
+  // Taken at the same time, the two photos have their tiles by name, in the order of Show Photo Taken After.
+  const tiles = page.locator('.photo-cluster-viewer-tile');
+  for (const [index, name] of [[1, 'Kobe 2.JPG'], [0, 'Kobe 1.JPG']]) {
+    await chooseFromMoreOptions(rowOf(name).getByRole('button', { name: 'More Options' }), 'Show', 'In Map');
     await expect(shownName).toHaveText(name);
     await expect(page.locator('.photo-cluster-viewer-tile.selected-tile')).toHaveCount(1);
+    await expect(tiles.nth(index)).toContainClass('selected-tile');
   }
   const shownPhoto = page.locator('.photo-cluster-viewer-right-pane');
-  await chooseFromMoreOptions(shownPhoto.getByRole('button', { name: 'More Options' }), 'Reveal in Sidebar');
+  await chooseFromMoreOptions(shownPhoto.getByRole('button', { name: 'More Options' }), 'Show', 'In Sidebar');
   await expect(rowOf('Kobe 1.JPG')).toHaveAttribute('data-reveal-highlight', /^(lit|fading)$/);
   await expect(rowOf('Kobe 2.JPG')).not.toHaveAttribute('data-reveal-highlight', /./);
+  // Show Photo Taken After goes to the next tile of the popup, which stays open, and shows that photo's row too.
+  await chooseFromMoreOptions(shownPhoto.getByRole('button', { name: 'More Options' }), 'Show', 'Photo Taken After');
+  await expect(shownName).toHaveText('Kobe 2.JPG');
+  await expect(tiles.nth(1)).toContainClass('selected-tile');
+  await expect(rowOf('Kobe 2.JPG')).toHaveAttribute('data-reveal-highlight', /^(lit|fading)$/);
+  await expect(page.locator('.leaflet-popup')).toHaveCount(1);
 });
 test('Group Photo Markers can be turned off, keeps coincident photos accessible, and persists across a restart', async () => {
   const folder = path.join(profile, 'ungrouped photos taken at one place');
@@ -3540,7 +3554,7 @@ test('Group Photo Markers can be turned off, keeps coincident photos accessible,
   const markers = () => page.locator('.plm-leaflet-map-ungrouped-icon');
   const clusters = () => page.locator('.marker-cluster');
   const rowOf = name => page.locator('mat-tree-node').filter({ hasText: name });
-  const revealInMap = name => chooseFromMoreOptions(rowOf(name).getByRole('button', { name: 'More Options' }), 'Reveal in Map');
+  const revealInMap = name => chooseFromMoreOptions(rowOf(name).getByRole('button', { name: 'More Options' }), 'Show', 'In Map');
   const popup = page.locator('.leaflet-popup');
   const picker = popup.locator('app-overlapping-photo-picker');
   const displayedPhoto = popup.locator('.photo-info-viewer-name');
@@ -3586,7 +3600,7 @@ test('Group Photo Markers can be turned off, keeps coincident photos accessible,
   await untilStillAtZoom(viewBefore.zoom - 1);
   await expect(displayedPhoto).toHaveText('Kobe 2.JPG');
 
-  await chooseFromMoreOptions(popup.getByRole('button', { name: 'More Options' }), 'Reveal in Sidebar');
+  await chooseFromMoreOptions(popup.getByRole('button', { name: 'More Options' }), 'Show', 'In Sidebar');
   await expect(rowOf('Kobe 2.JPG')).toHaveAttribute('data-reveal-highlight', /^(lit|fading)$/);
   await revealInMap('Kobe 1.JPG');
   await expect(displayedPhoto).toHaveText(['Kobe 1.JPG']);
@@ -3694,7 +3708,7 @@ test('a photo\'s information, in the tree and in a popup of the map, opens the p
   await inTree.getByRole('button', { name: 'Live Photos' }).click();
   await thumbnailInTree.click();
   await openMoreOptions(inTree.getByRole('button', { name: 'More Options' }));
-  await expect(page.locator('.photo-info-viewer-more-options-menu-item')).toHaveText(['Select', 'Reveal in Map', 'Open Folder', 'Google', 'View Data']);
+  await expect(page.locator('.photo-info-viewer-more-options-menu-item')).toHaveText(['Show', 'Select', 'Open Folder', 'Google', 'View Data']);
   // While the menu is open, which is above the window rather than in the row, the row keeps its buttons: the pointer is
   // on the menu, off the row, for longer than the buttons take to fade (0.2 s).
   await menuItem('View Data').hover();
@@ -3783,16 +3797,16 @@ test('a photo\'s information, in the tree and in a popup of the map, opens the p
   await page.keyboard.press('Enter');
   await expect(moreOptionsInPopup).toHaveAttribute('aria-expanded', 'true');
   const focusedMenuItem = () => page.evaluate(() => document.activeElement.closest('[role="menuitem"]')?.textContent.trim());
-  await expect.poll(focusedMenuItem).toBe('Select');
-  await expect(page.getByRole('menuitem', { name: 'Select', exact: true })).toHaveAttribute('aria-haspopup', 'menu');
+  await expect.poll(focusedMenuItem).toBe('Show');
+  await expect(page.getByRole('menuitem', { name: 'Show', exact: true })).toHaveAttribute('aria-haspopup', 'menu');
   await page.keyboard.press('ArrowRight');
-  await expect.poll(focusedMenuItem).toBe('Only This');
-  await expect(page.getByRole('menuitem', { name: 'Select', exact: true })).toHaveAttribute('aria-expanded', 'true');
+  await expect.poll(focusedMenuItem).toBe('In Sidebar');
+  await expect(page.getByRole('menuitem', { name: 'Show', exact: true })).toHaveAttribute('aria-expanded', 'true');
   // A submenu takes the keys until it has faded out, as Angular Material's do: the next key once it has.
   await page.keyboard.press('ArrowLeft');
-  await expect.poll(focusedMenuItem).toBe('Select');
+  await expect.poll(focusedMenuItem).toBe('Show');
   await expect(menu).toHaveCount(1);
-  for (const name of ['Reveal in Sidebar', 'Open Folder', 'Google']) {
+  for (const name of ['Select', 'Open Folder', 'Google']) {
     await page.keyboard.press('ArrowDown');
     await expect.poll(focusedMenuItem).toBe(name);
   }
@@ -3875,7 +3889,7 @@ test('Select Previous and Select Next go through the photos in the order they we
   const selectNext = menuItem('photo-selection-select-next');
   const enabled = async () => ({ previous: await selectPrevious.enabled(), next: await selectNext.enabled() });
   expect(await app.evaluate(({ Menu }) => ['photo-selection-select-previous', 'photo-selection-select-next']
-    .map(id => Menu.getApplicationMenu().getMenuItemById(id).accelerator))).toEqual(['CmdOrCtrl+Left', 'CmdOrCtrl+Right']);
+    .map(id => Menu.getApplicationMenu().getMenuItemById(id).accelerator))).toEqual(['CmdOrCtrl+Shift+Left', 'CmdOrCtrl+Shift+Right']);
   const folders = { 'IMG_1579.JPG': 'Gold Coast', 'IMG_2581.JPG': 'Unga', 'IMG_4676.JPG': 'Kobe', 'IMG_5769.JPG': 'Apple Park' };
   const popup = page.locator('.leaflet-popup');
   /** The photo is the only one selected: checked alone in the tree, and alone on the map, whose popup opens for it. */
@@ -3886,7 +3900,7 @@ test('Select Previous and Select Next go through the photos in the order they we
       await expect(treeCheckbox(folder)).toBeChecked({ checked: photo === name });
   }
   /**
-   * The photo's row is shown in the sidebar, as Reveal in Sidebar shows it: its folder expanded, the row in view and
+   * The photo's row is shown in the sidebar, as Show in Sidebar shows it: its folder expanded, the row in view and
    * highlighted for a moment, which it is once the sidebar has scrolled there.
    */
   async function expectShownInSidebar(name) {
@@ -3932,10 +3946,10 @@ test('Select Previous and Select Next go through the photos in the order they we
   const shownSelection = ['Only This', `Photo Taken Before${shownShortcuts.before}`, `Photo Taken After${shownShortcuts.after}`];
   const menuItemNamed = name => page.getByRole('menuitem', { name, exact: true });
   await openMoreOptions(popup.locator('.photo-info-viewer-more-options-button'), 'Select');
-  await expect(moreOptionsItems).toHaveText(['Select', 'Reveal in Sidebar', 'Open Folder', 'Google', 'View Data', ...shownSelection]);
+  await expect(moreOptionsItems).toHaveText(['Show', 'Select', 'Open Folder', 'Google', 'View Data', ...shownSelection]);
   for (const name of selection) await expect(menuItemNamed(name)).toBeEnabled();
-  await expect(menuItemNamed('Photo Taken Before')).toHaveAttribute('aria-keyshortcuts', isMac ? 'Meta+ArrowLeft' : 'Control+ArrowLeft');
-  await expect(menuItemNamed('Photo Taken After')).toHaveAttribute('aria-keyshortcuts', isMac ? 'Meta+ArrowRight' : 'Control+ArrowRight');
+  await expect(menuItemNamed('Photo Taken Before')).toHaveAttribute('aria-keyshortcuts', isMac ? 'Meta+Shift+ArrowLeft' : 'Control+Shift+ArrowLeft');
+  await expect(menuItemNamed('Photo Taken After')).toHaveAttribute('aria-keyshortcuts', isMac ? 'Meta+Shift+ArrowRight' : 'Control+Shift+ArrowRight');
   await expect(menuItemNamed('Only This')).not.toHaveAttribute('aria-keyshortcuts');
   await menuItemNamed('Photo Taken After').click();
   await expectSelected('IMG_4676.JPG');
@@ -3944,7 +3958,7 @@ test('Select Previous and Select Next go through the photos in the order they we
   const row = page.locator('mat-tree-node').filter({ hasText: 'IMG_4676.JPG' });
   await row.locator('.photo-info-viewer-thumbnail').hover();
   await openMoreOptions(row.getByRole('button', { name: 'More Options' }), 'Select');
-  await expect(moreOptionsItems).toHaveText(['Select', 'Reveal in Map', 'Open Folder', 'Google', 'View Data', ...shownSelection]);
+  await expect(moreOptionsItems).toHaveText(['Show', 'Select', 'Open Folder', 'Google', 'View Data', ...shownSelection]);
   await menuItemNamed('Photo Taken After').click();
   await expectSelected('IMG_5769.JPG');
   await openMoreOptions(popup.locator('.photo-info-viewer-more-options-button'), 'Select');
@@ -3964,24 +3978,25 @@ test('Select Previous and Select Next go through the photos in the order they we
     await openMoreOptions(rowOfPhoto(name).getByRole('button', { name: 'More Options' }), ...submenus);
   }
   await openMoreOptionsInRow('IMG_1579.JPG', 'Select');
-  await page.keyboard.press('ControlOrMeta+ArrowRight');
+  await page.keyboard.press('ControlOrMeta+Shift+ArrowRight');
   await expect(openMenus).toHaveCount(0);
   await expectSelected('IMG_2581.JPG');
   await openMoreOptionsInRow('IMG_5769.JPG');
-  await page.keyboard.press('ControlOrMeta+ArrowLeft');
+  await page.keyboard.press('ControlOrMeta+Shift+ArrowLeft');
   await expect(openMenus).toHaveCount(0);
   await expectSelected('IMG_4676.JPG');
   await openMoreOptionsInRow('IMG_5769.JPG', 'Select');
-  await page.keyboard.press('ControlOrMeta+ArrowRight');
+  await page.keyboard.press('ControlOrMeta+Shift+ArrowRight');
   await expect(menuItemNamed('Photo Taken After')).toBeDisabled();
   await expect(openMenus).toHaveCount(2);
   await page.keyboard.press('ControlOrMeta+z');
   await expect(openMenus).toHaveCount(0);
   await expectSelected('IMG_4676.JPG');
 
-  // The items' keys: Cmd on macOS and Ctrl on Windows and Linux, with the Left and Right arrow keys. Electron gives
-  // the menu only a key that the page leaves unhandled, which the page does where nothing else uses them, a node of
-  // the tree and the map too, while a text field moves its caret with them.
+  // The items' keys: Cmd on macOS and Ctrl on Windows and Linux, with Shift and the Left and Right arrow keys, and
+  // without Shift for Show Photo Taken Before and After. Electron gives the menu only a key that the page leaves
+  // unhandled, which the page does where nothing else uses them, a node of the tree and the map too, while a text
+  // field selects with them.
   await page.evaluate(() => {
     window.__plmKeys = [];
     // On the window, which a key reaches after the listeners of the tree and the map. Not Ctrl or Cmd itself.
@@ -3992,17 +4007,18 @@ test('Select Previous and Select Next go through the photos in the order they we
   await expect(kobe).toHaveAttribute('aria-expanded', 'true');
   for (const focused of [kobe, page.locator('#plm-leaflet-map')]) {
     await focused.focus();
-    for (const key of ['ControlOrMeta+ArrowLeft', 'ControlOrMeta+ArrowRight']) await page.keyboard.press(key);
+    for (const key of ['ControlOrMeta+Shift+ArrowLeft', 'ControlOrMeta+Shift+ArrowRight', 'ControlOrMeta+ArrowLeft', 'ControlOrMeta+ArrowRight'])
+      await page.keyboard.press(key);
   }
   // The tree's own arrows would have collapsed the folder and gone into it, and taken the keys.
   await expect(kobe).toHaveAttribute('aria-expanded', 'true');
   expect(await page.evaluate(() => window.__plmKeys))
-    .toEqual(['ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight'].map(key => ({ key, handled: false })));
+    .toEqual(Array(4).fill(['ArrowLeft', 'ArrowRight']).flat().map(key => ({ key, handled: false })));
   await settings();
   const search = page.locator('app-settings-dialog input[type="search"]');
   await search.fill('Norsk bokmål');
-  await page.keyboard.press('ControlOrMeta+ArrowLeft');
-  // To the start of the line on macOS, and of the word on Windows and Linux.
+  await page.keyboard.press('ControlOrMeta+Shift+ArrowLeft');
+  // Selected to the start of the line on macOS, and of the word on Windows and Linux.
   expect(await search.evaluate(input => input.selectionStart)).toBe(isMac ? 0 : 'Norsk '.length);
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(page.locator('app-settings-dialog')).toHaveCount(0);
@@ -4020,36 +4036,40 @@ test('Select Previous and Select Next go through the photos in the order they we
       ArrowLeft: { keyCode: 37, macKeyCode: 123, character: '\uF702', macCommand: 'moveToLeftEndOfLine' },
       ArrowRight: { keyCode: 39, macKeyCode: 124, character: '\uF703', macCommand: 'moveToRightEndOfLine' },
     };
-    const pressWithCmdOrCtrl = async key => {
+    // With Shift too, for the keys of Select Photo Taken Before and After, with the commands that AppKit gives then.
+    const pressWithCmdOrCtrl = async (key, { shift = false } = {}) => {
       const { keyCode, macKeyCode, character, macCommand } = nativeArrows[key];
-      const event = { modifiers: isMac ? 4 : 2, key, code: key, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: isMac ? macKeyCode : keyCode };
+      const event = {
+        modifiers: (isMac ? 4 : 2) | (shift ? 8 : 0), key, code: key, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: isMac ? macKeyCode : keyCode,
+      };
       await cdp.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...event,
-        ...(isMac ? { text: character, unmodifiedText: character, commands: [macCommand] } : {}) });
+        ...(isMac ? { text: character, unmodifiedText: character, commands: [shift ? `${macCommand}AndModifySelection` : macCommand] } : {}) });
       await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
     };
+    const pressSelectKey = key => pressWithCmdOrCtrl(key, { shift: true });
     await page.evaluate(() => document.activeElement.blur());
-    await pressWithCmdOrCtrl('ArrowLeft');
+    await pressSelectKey('ArrowLeft');
     await expectSelected('IMG_2581.JPG');
     // Again and again, through the trip: the first photo has none before it.
-    await pressWithCmdOrCtrl('ArrowLeft');
+    await pressSelectKey('ArrowLeft');
     await expectSelected('IMG_1579.JPG');
     await expect.poll(enabled).toEqual({ previous: false, next: true });
-    await pressWithCmdOrCtrl('ArrowLeft');
-    await pressWithCmdOrCtrl('ArrowRight');
+    await pressSelectKey('ArrowLeft');
+    await pressSelectKey('ArrowRight');
     await expectSelected('IMG_2581.JPG');
     await kobe.focus();
-    await pressWithCmdOrCtrl('ArrowRight');
+    await pressSelectKey('ArrowRight');
     await expectSelected('IMG_4676.JPG');
-    await pressWithCmdOrCtrl('ArrowLeft');
+    await pressSelectKey('ArrowLeft');
     await expectSelected('IMG_2581.JPG');
     await expect(kobe).toHaveAttribute('aria-expanded', 'true');
     await expect(kobe).toBeFocused();
     await page.locator('#plm-leaflet-map').focus();
-    await pressWithCmdOrCtrl('ArrowRight');
+    await pressSelectKey('ArrowRight');
     await expectSelected('IMG_4676.JPG');
     await settings();
     await search.fill('Norsk bokmål');
-    await pressWithCmdOrCtrl('ArrowLeft');
+    await pressSelectKey('ArrowLeft');
     expect(await search.evaluate(input => [input.value, input.selectionStart])).toEqual(['Norsk bokmål', isMac ? 0 : 'Norsk '.length]);
     await page.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(page.locator('app-settings-dialog')).toHaveCount(0);
@@ -4066,7 +4086,7 @@ test('Select Previous and Select Next go through the photos in the order they we
       }, true);
     });
     await openMoreOptionsInRow('IMG_5769.JPG');
-    await pressWithCmdOrCtrl('ArrowLeft');
+    await pressSelectKey('ArrowLeft');
     await expect(openMenus).toHaveCount(0);
     await expectSelected('IMG_4676.JPG');
     await expect.poll(() => page.evaluate(() => window.__plmHandledKeys)).toEqual([true]);
@@ -4078,6 +4098,104 @@ test('Select Previous and Select Next go through the photos in the order they we
   await kobe.focus();
   await page.keyboard.press('ArrowLeft');
   await expect(kobe).toHaveAttribute('aria-expanded', 'false');
+});
+test('Show Photo Taken Before and Show Photo Taken After go through every photo in the order they were taken, in the sidebar and on the map at once, without changing the selection', async () => {
+  // The photos were taken at Gold Coast in 2013, Unga in 2015, Kobe in 2017 and Apple Park in 2019. The photo of Unga
+  // without a location was taken at the same time as the other, and comes after it by name.
+  const popup = page.locator('.leaflet-popup');
+  const sidebar = page.locator('#home-left-sidebar');
+  const openMenus = page.locator('.mat-mdc-menu-panel');
+  const moreOptionsItems = page.locator('.photo-info-viewer-more-options-menu-item');
+  const menuItemNamed = name => page.getByRole('menuitem', { name, exact: true });
+  const rowOfPhoto = name => page.locator('mat-tree-node.leaf-tree-node').filter({ has: page.getByText(name, { exact: true }) });
+  async function openMoreOptionsInRow(name, ...submenus) {
+    await rowOfPhoto(name).scrollIntoViewIfNeeded();
+    await rowOfPhoto(name).locator('.photo-info-viewer-thumbnail').hover();
+    await openMoreOptions(rowOfPhoto(name).getByRole('button', { name: 'More Options' }), ...submenus);
+  }
+  /**
+   * The sidebar shows all of the row's height, below the rows of the folders that the tree keeps at its top. Sideways,
+   * the long name of the photo without a location makes the tree wider than the sidebar, which a click on a row's
+   * More Options button scrolls, as Playwright scrolls the button into view.
+   */
+  const rowShownInSidebar = name => rowOfPhoto(name).evaluate(row => {
+    const pane = row.closest('#home-sidebar-lower-pane');
+    const box = row.getBoundingClientRect();
+    const top = pane.getBoundingClientRect().top + pane.clientTop + (parseFloat(pane.style.scrollPaddingTop) || 0);
+    return box.top >= top - 1 && box.bottom <= pane.getBoundingClientRect().top + pane.clientTop + pane.clientHeight + 1;
+  });
+  /** The photo's popup is open, alone once the popup open before has gone, which Leaflet keeps, hidden, for 200 ms. */
+  async function expectPopupOf(name) {
+    await expect(popup.locator('.photo-info-viewer-name', { hasText: name })).toBeVisible();
+    await expect(popup).toHaveCount(1);
+  }
+  /** The photo is shown in both places: its row lit in the sidebar, and its popup open on the map, or none at all. */
+  async function expectShown(name, { onMap = true } = {}) {
+    await expect(rowOfPhoto(name)).toHaveAttribute('data-reveal-highlight', /./);
+    await expect.poll(() => rowShownInSidebar(name)).toBe(true);
+    if (onMap)
+      await expectPopupOf(name);
+    else
+      await expect(popup).toHaveCount(0);
+  }
+  /**
+   * The selection is the one that the folder opened with, every photo with a location, as the tree's checkboxes show it.
+   * Not by the markers that the map has, as it leaves out those outside its view once it has gone to a photo.
+   */
+  async function expectSelectionAsOpened() {
+    for (const folder of ['Gold Coast', 'Unga', 'Kobe', 'Apple Park'])
+      await expect(treeCheckbox(folder)).toBeChecked();
+  }
+  await dismissWelcome();
+  await openFolderWithPicker(photoFolder);
+  await expect(page.locator('app-loaded-files-status-bar')).toContainText('4 files have location data.');
+  await expectRepresentedPhotos(4);
+
+  // From the row of the first photo, which has none before it, to the next one, in both places. The items of Show show
+  // the arrows, which a screen reader is told of by name.
+  await page.locator('mat-tree-node').filter({ has: page.getByText('Gold Coast', { exact: true }) }).locator('button[mattreenodetoggle]').click();
+  await openMoreOptionsInRow('IMG_1579.JPG', 'Show');
+  await expect(moreOptionsItems).toHaveText(['Show', 'Select', 'Open Folder', 'Google', 'View Data',
+    'In Map', `Photo Taken Before${shownShortcuts.showBefore}`, `Photo Taken After${shownShortcuts.showAfter}`]);
+  await expect(menuItemNamed('Photo Taken Before')).toBeDisabled();
+  await expect(menuItemNamed('Photo Taken After')).toHaveAttribute('aria-keyshortcuts', isMac ? 'Meta+ArrowRight' : 'Control+ArrowRight');
+  await menuItemNamed('Photo Taken After').click();
+  await expectShown('IMG_2581.JPG');
+  await expectSelectionAsOpened();
+
+  // From its popup to the photo without a location: its row, and no popup, which the map has no place for.
+  await chooseFromMoreOptions(popup.getByRole('button', { name: 'More Options' }), 'Show', 'Photo Taken After');
+  await expectShown('IMG_2581_WithoutGpsInfo.JPG', { onMap: false });
+  await expectSelectionAsOpened();
+
+  // Its row's menu has Show, without In Map. While the menu is open, the arrow with Cmd or Ctrl chooses Photo Taken
+  // After of Show for the menu's photo, and closes the menu.
+  await openMoreOptionsInRow('IMG_2581_WithoutGpsInfo.JPG');
+  await expect(moreOptionsItems).toHaveText(['Show', 'Open Folder', 'View Data']);
+  await page.keyboard.press('ControlOrMeta+ArrowRight');
+  await expect(openMenus).toHaveCount(0);
+  await expectShown('IMG_4676.JPG');
+  await expectSelectionAsOpened();
+
+  // On the map in full screen, which stays so, to the last photo, which has none after it. The sidebar shows the last
+  // photo's row once it is shown again.
+  const fullScreenButton = page.locator('.leaflet-bottom.leaflet-right .plm-leaflet-map-full-screen-button');
+  await fullScreenButton.click();
+  await expect(sidebar).toBeHidden();
+  await chooseFromMoreOptions(popup.getByRole('button', { name: 'More Options' }), 'Show', 'Photo Taken After');
+  await expectPopupOf('IMG_5769.JPG');
+  await expect(sidebar).toBeHidden();
+  await openMoreOptions(popup.getByRole('button', { name: 'More Options' }), 'Show');
+  await expect(menuItemNamed('Photo Taken After')).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(openMenus).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(openMenus).toHaveCount(0);
+  await expect(sidebar).toBeHidden();
+  await fullScreenButton.click();
+  await expect(sidebar).toBeVisible();
+  await expectShown('IMG_5769.JPG');
+  await expectSelectionAsOpened();
 });
 test('Narrow Down to Photos with Faces keeps selected the photos in which faces are found, as a step that Undo takes back', async () => {
   // Faces are found in the two photos of astronauts by the detector, which runs in a worker of the page with the
@@ -4189,7 +4307,7 @@ test('Select Previous and Select Next scroll the sidebar to the selected photo\'
   await expect(row(2)).toBeInViewport({ ratio: 1 });
 
   // A step to a row that the sidebar shows all of leaves the sidebar where it is, although the row is far from the
-  // middle of the sidebar, where Reveal in Sidebar would have scrolled it: here at the top of what the sidebar shows,
+  // middle of the sidebar, where Show in Sidebar would have scrolled it: here at the top of what the sidebar shows,
   // below the rows that the tree keeps at its top, whatever the sidebar's height is, which is less on Windows CI's
   // screen.
   await selectOnly(3);
@@ -4291,7 +4409,7 @@ test('the rows of the folders above the rows shown stay at the top of the tree, 
   }
 
   // Scroll to Here, from the menu of the row of the photos' folder, which every setting keeps, scrolls to the folder's
-  // own row, right below the rows of the folders above it, which stay, and lights it up and focuses it, as Reveal does.
+  // own row, right below the rows of the folders above it, which stay, and lights it up and focuses it, as Show in Sidebar does.
   await scrollToTop(photoRow(5));
   await expect.poll(kept).toEqual(expected(allowed));
   await stickyRows.filter({ hasText: 'Night' }).click({ button: 'right' });
@@ -4741,7 +4859,7 @@ test('the map in full screen has the window alone, in full screen, with its cont
   await expect(popup).toBeVisible();
   await expect(page.locator('.leaflet-map-pane.leaflet-pan-anim')).toHaveCount(0);
   await openMoreOptions(popup.getByRole('button', { name: 'More Options' }));
-  await expect(page.getByRole('menuitem', { name: 'Reveal in Sidebar', exact: true })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Show', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('.photo-info-viewer-more-options-menu')).toHaveCount(0);
   await expect(sidebar).toBeHidden();
@@ -4771,7 +4889,7 @@ test('the map in full screen has the window alone, in full screen, with its cont
   await expect.poll(windowIsFullScreen).toBe(false);
   await expect.poll(boxes).toEqual(boxesBefore);
 
-  // Reveal in Sidebar, from the popup of the map in full screen, shows the sidebar with the photo's row lit.
+  // Show in Sidebar, from the popup of the map in full screen, shows the sidebar with the photo's row lit.
   await button.click();
   await expect(sidebar).toBeHidden();
   // The popup of another photo, as the map keeps the marker of the popup open on a pane of its own, after the other
@@ -4780,7 +4898,7 @@ test('the map in full screen has the window alone, in full screen, with its cont
   await expect(popup).toHaveCount(1);
   await expect(page.locator('.leaflet-map-pane.leaflet-pan-anim')).toHaveCount(0);
   const name = await popup.locator('.photo-info-viewer-name').textContent();
-  await chooseFromMoreOptions(popup.getByRole('button', { name: 'More Options' }), 'Reveal in Sidebar');
+  await chooseFromMoreOptions(popup.getByRole('button', { name: 'More Options' }), 'Show', 'In Sidebar');
   await expect(sidebar).toBeVisible();
   await expect(page.locator('mat-tree-node').filter({ has: page.getByText(name, { exact: true }) }))
     .toHaveAttribute('data-reveal-highlight', 'lit');

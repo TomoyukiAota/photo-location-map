@@ -117,14 +117,14 @@
   //   of 200. Chromium does not scroll for that change, of the image's own size, and takes the image there as the
   //   element to keep in place. Once the new one, of 300 x 400, had loaded, the image's top was back up, and Chromium
   //   scrolled the sidebar up by 40 pixels with it, which moved every row below down.
-  // - On Windows CI, Reveal in Sidebar left its row 40 pixels below the middle of the sidebar in 15 of 240 runs of its
+  // - On Windows CI, Show in Sidebar left its row 40 pixels below the middle of the sidebar in 15 of 240 runs of its
   //   case that recorded each frame, each time in the frame after the row above had got its made thumbnail, once the
   //   scroll had stopped. In a fourth of the other runs, the same scroll of 40 pixels came while the sidebar was still
   //   scrolling, which follows its row (EasedScroll). The sidebar of 501 pixels there leaves that row as above, and the
   //   thumbnails were made around the scroll's end. The scroll's frames came at their pace, and no row changed its
   //   height. At Fast quality, which makes none of them, the scroll of 40 pixels never came in 60 runs, nor with this in
   //   120, which all passed.
-  // - The e2e case "Reveal in Sidebar reaches a row far down…" takes these steps in the page, with the row as the
+  // - The e2e case "Show in Sidebar reaches a row far down…" takes these steps in the page, with the row as the
   //   sidebar of Windows CI leaves it: on macOS, the rows moved by 40 pixels each time without this, and not with it.
   // - Rejected: keeping the small thumbnail stretched until the new one has loaded would give the viewer, which every
   //   photo of the tree has, more to keep; waiting for the thumbnails in the e2e case would hide what a user sees.

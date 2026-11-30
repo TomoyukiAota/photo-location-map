@@ -6,7 +6,8 @@
     "ok": "확인",
     "cancel": "취소",
     "close": "닫기",
-    "ctrlKey": "Ctrl"
+    "ctrlKey": "Ctrl",
+    "shiftKey": "Shift"
   },
   "dateTime": {
     "weekdayPattern": "(ddd)"
@@ -96,13 +97,16 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "썸네일 회전",
     "menu": {
+      "show": "보기",
+      "revealInMap": "지도에서",
+      "revealInSidebar": "사이드바에서",
+      "showPrevious": "이전에 촬영된 사진",
+      "showNext": "다음에 촬영된 사진",
       "selection": "선택",
       "selectOnlyThis": "이 파일만",
       "selectPrevious": "이전에 촬영된 사진",
       "selectNext": "다음에 촬영된 사진",
       "openFolder": "폴더 열기",
-      "revealInMap": "지도에서 보기",
-      "revealInSidebar": "사이드바에서 보기",
       "google": "Google",
       "openGoogleMaps": "Google 지도 열기",
       "openGoogleStreetView": "Google 스트리트 뷰 열기",

@@ -6,7 +6,8 @@
     "ok": "ตกลง",
     "cancel": "ยกเลิก",
     "close": "ปิด",
-    "ctrlKey": "Ctrl"
+    "ctrlKey": "Ctrl",
+    "shiftKey": "Shift"
   },
   "dateTime": {
     "weekdayPattern": "ddd"
@@ -96,13 +97,16 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "หมุนภาพขนาดย่อ",
     "menu": {
+      "show": "แสดง",
+      "revealInMap": "บนแผนที่",
+      "revealInSidebar": "ในแถบด้านข้าง",
+      "showPrevious": "รูปภาพที่ถ่ายก่อนหน้า",
+      "showNext": "รูปภาพที่ถ่ายถัดมา",
       "selection": "การเลือก",
       "selectOnlyThis": "เฉพาะไฟล์นี้",
       "selectPrevious": "รูปภาพที่ถ่ายก่อนหน้า",
       "selectNext": "รูปภาพที่ถ่ายถัดมา",
       "openFolder": "เปิดโฟลเดอร์",
-      "revealInMap": "แสดงบนแผนที่",
-      "revealInSidebar": "แสดงในแถบด้านข้าง",
       "google": "Google",
       "openGoogleMaps": "เปิด Google Maps",
       "openGoogleStreetView": "เปิด Google Street View",

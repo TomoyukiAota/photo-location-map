@@ -6,7 +6,8 @@
     "ok": "OK",
     "cancel": "Loobu",
     "close": "Sulge",
-    "ctrlKey": "Ctrl"
+    "ctrlKey": "Ctrl",
+    "shiftKey": "Shift"
   },
   "dateTime": {
     "weekdayPattern": "ddd"
@@ -96,13 +97,16 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Pööra pisipilti",
     "menu": {
+      "show": "Kuva",
+      "revealInMap": "Kaardil",
+      "revealInSidebar": "Külgribal",
+      "showPrevious": "Varem pildistatud foto",
+      "showNext": "Hiljem pildistatud foto",
       "selection": "Valik",
       "selectOnlyThis": "Ainult see fail",
       "selectPrevious": "Varem pildistatud foto",
       "selectNext": "Hiljem pildistatud foto",
       "openFolder": "Ava kaust",
-      "revealInMap": "Kuva kaardil",
-      "revealInSidebar": "Kuva külgribal",
       "google": "Google",
       "openGoogleMaps": "Ava Google Maps",
       "openGoogleStreetView": "Ava Google Street View",

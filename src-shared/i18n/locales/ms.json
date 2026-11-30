@@ -6,7 +6,8 @@
     "ok": "OK",
     "cancel": "Batal",
     "close": "Tutup",
-    "ctrlKey": "Ctrl"
+    "ctrlKey": "Ctrl",
+    "shiftKey": "Shift"
   },
   "dateTime": {
     "weekdayPattern": "ddd"
@@ -96,13 +97,16 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Putar lakaran kecil",
     "menu": {
+      "show": "Tunjukkan",
+      "revealInMap": "Pada peta",
+      "revealInSidebar": "Dalam bar sisi",
+      "showPrevious": "Foto yang diambil sebelumnya",
+      "showNext": "Foto yang diambil selepasnya",
       "selection": "Pilihan",
       "selectOnlyThis": "Fail ini sahaja",
       "selectPrevious": "Foto yang diambil sebelumnya",
       "selectNext": "Foto yang diambil selepasnya",
       "openFolder": "Buka folder",
-      "revealInMap": "Tunjukkan pada peta",
-      "revealInSidebar": "Tunjukkan dalam bar sisi",
       "google": "Google",
       "openGoogleMaps": "Buka Google Maps",
       "openGoogleStreetView": "Buka Google Street View",

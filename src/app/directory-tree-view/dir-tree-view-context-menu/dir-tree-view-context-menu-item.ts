@@ -23,6 +23,13 @@ export const dirTreeViewContextMenuItems: DirTreeViewContextMenuItem[] = [
     visible: (data) => !!data.scrollToHere,
   },
   {
+    // A file that can be selected is a photo with a location. Before Select Only This, as Show comes before Select in
+    // a photo's menu (MoreOptionsMenuComponent).
+    textKey: () => 'directoryTree.contextMenu.revealInMap',
+    onClick: (data, injector) => revealInMap(data, injector),
+    visible: (data) => data.node.type === 'file' && data.node.isSelectable,
+  },
+  {
     // TL;DR: A text for a file and one for a folder, though English says "Select Only This" of both.
     // Details: Japanese names what is selected, "このファイルのみを選択" and "このフォルダーのみを選択": one text for
     // both said "this file" of a folder.
@@ -31,12 +38,6 @@ export const dirTreeViewContextMenuItems: DirTreeViewContextMenuItem[] = [
       : 'directoryTree.contextMenu.selectOnlyThisFile',
     onClick: (data) => selectOnlyThis(data),
     visible: (data) => data.node.isSelectable,
-  },
-  {
-    // A file that can be selected is a photo with a location.
-    textKey: () => 'directoryTree.contextMenu.revealInMap',
-    onClick: (data, injector) => revealInMap(data, injector),
-    visible: (data) => data.node.type === 'file' && data.node.isSelectable,
   },
   {
     textKey: () => 'directoryTree.contextMenu.open',
@@ -66,8 +67,8 @@ function openFolder(data: ContextMenuData) {
 
 function revealInMap(data: ContextMenuData, injector: Injector) {
   const path = data.node.path;
-  contextMenuLogger.info(`Reveal in Map for "${path}"`);
-  Analytics.trackEvent('Directory Tree View', `[Tree View] [Ctx Menu] Reveal in Map`);
+  contextMenuLogger.info(`Show in Map for "${path}"`);
+  Analytics.trackEvent('Directory Tree View', `[Tree View] [Ctx Menu] Show in Map`);
   injector.get(PhotoRevealService).revealInMap(injector.get(PhotoDataService).getPhoto(path));
 }
 

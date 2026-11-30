@@ -224,6 +224,8 @@ describe('DirectoryTreeViewComponent', () => {
 
     it('scrolls to the row of a photo that Select Previous or Select Next steps to only when the sidebar does not show all of it', async () => {
       reveal(photo, 'whenNotFullyShown');
+      // Measured once the rows of the folders that it expands have rendered.
+      expect(toMiddle).not.toHaveBeenCalled();
       await fixture.whenStable();
 
       expect(tree.isExpanded(b)).toBe(true);
@@ -247,7 +249,7 @@ describe('DirectoryTreeViewComponent', () => {
       expect(toMiddle).toHaveBeenCalledExactlyOnceWith(rowOf('photo.jpg'), expect.any(Function), { evenWhenShown: false });
     });
 
-    it('reveals a photo of Reveal in Sidebar, which takes the map out of full screen, once the sidebar is shown again', async () => {
+    it('reveals a photo of Show in Sidebar, which takes the map out of full screen, once the sidebar is shown again', async () => {
       const mapFullScreen = TestBed.inject(MapFullScreenService);
       mapFullScreen.enter('button');
       await fixture.whenStable();
@@ -307,6 +309,10 @@ describe('DirectoryTreeViewComponent', () => {
     });
 
     it('fades back a row that is lit, in less time, when another one is revealed, and lets one that is fading go on', async () => {
+      // Expanded already: a step into a folder that it expands measures its row once the row has rendered.
+      tree.expand(a);
+      tree.expand(b);
+      await fixture.whenStable();
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       try {
         reveal(photo, 'whenNotFullyShown');

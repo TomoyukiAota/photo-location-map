@@ -6,7 +6,8 @@
     "ok": "OK",
     "cancel": "Отказ",
     "close": "Затваряне",
-    "ctrlKey": "Ctrl"
+    "ctrlKey": "Ctrl",
+    "shiftKey": "Shift"
   },
   "dateTime": {
     "weekdayPattern": "ddd"
@@ -96,13 +97,16 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Завъртане на миниатюрата",
     "menu": {
+      "show": "Показване",
+      "revealInMap": "Върху картата",
+      "revealInSidebar": "В страничната лента",
+      "showPrevious": "Снимка, заснета преди това",
+      "showNext": "Снимка, заснета след това",
       "selection": "Избор",
       "selectOnlyThis": "Само този файл",
       "selectPrevious": "Снимка, заснета преди това",
       "selectNext": "Снимка, заснета след това",
       "openFolder": "Отваряне на папката",
-      "revealInMap": "Показване върху картата",
-      "revealInSidebar": "Показване в страничната лента",
       "google": "Google",
       "openGoogleMaps": "Отваряне на Google Карти",
       "openGoogleStreetView": "Отваряне на Google Street View",

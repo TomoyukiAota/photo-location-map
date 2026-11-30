@@ -6,7 +6,8 @@
     "ok": "D’acord",
     "cancel": "Cancel·la",
     "close": "Tanca",
-    "ctrlKey": "Ctrl"
+    "ctrlKey": "Ctrl",
+    "shiftKey": "Maj"
   },
   "dateTime": {
     "weekdayPattern": "ddd"
@@ -96,13 +97,16 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Gira la miniatura",
     "menu": {
+      "show": "Mostra",
+      "revealInMap": "Al mapa",
+      "revealInSidebar": "A la barra lateral",
+      "showPrevious": "Foto feta abans",
+      "showNext": "Foto feta després",
       "selection": "Selecció",
       "selectOnlyThis": "Només aquest fitxer",
       "selectPrevious": "Foto feta abans",
       "selectNext": "Foto feta després",
       "openFolder": "Obre la carpeta",
-      "revealInMap": "Mostra al mapa",
-      "revealInSidebar": "Mostra a la barra lateral",
       "google": "Google",
       "openGoogleMaps": "Obre Google Maps",
       "openGoogleStreetView": "Obre Google Street View",

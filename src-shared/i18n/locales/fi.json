@@ -6,7 +6,8 @@
     "ok": "OK",
     "cancel": "Peruuta",
     "close": "Sulje",
-    "ctrlKey": "Ctrl"
+    "ctrlKey": "Ctrl",
+    "shiftKey": "Vaihto"
   },
   "dateTime": {
     "weekdayPattern": "ddd"
@@ -96,13 +97,16 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Kierrä pikkukuvaa",
     "menu": {
+      "show": "Näytä",
+      "revealInMap": "Kartalla",
+      "revealInSidebar": "Sivupalkissa",
+      "showPrevious": "Sitä ennen otettu kuva",
+      "showNext": "Sen jälkeen otettu kuva",
       "selection": "Valinta",
       "selectOnlyThis": "Vain tämä tiedosto",
       "selectPrevious": "Sitä ennen otettu kuva",
       "selectNext": "Sen jälkeen otettu kuva",
       "openFolder": "Avaa kansio",
-      "revealInMap": "Näytä kartalla",
-      "revealInSidebar": "Näytä sivupalkissa",
       "google": "Google",
       "openGoogleMaps": "Avaa Google Maps",
       "openGoogleStreetView": "Avaa Google Street View",

@@ -12,6 +12,8 @@ import {
   selectPreviousShortcut,
   Shortcut,
   shortcutText,
+  showNextShortcut,
+  showPreviousShortcut,
 } from '../../../../src-shared/shortcut/shortcut';
 import { currentPlatform } from '../../../../src-shared/startup/startup-metadata';
 import { openUrl } from '../../../../src-shared/url/open-url';
@@ -22,6 +24,7 @@ import { Photo } from '../../shared/model/photo.model';
 import { openContainingFolder } from '../../shared/open-with-os';
 import { PhotoRevealService } from '../../shared/service/photo-reveal.service';
 import { SelectPreviousNextService } from '../../shared/service/select-previous-next.service';
+import { ShowPreviousNextService } from '../../shared/service/show-previous-next.service';
 import { photoInfoViewerLogger as logger } from '../photo-info-viewer-logger';
 import { PhotoInfoViewerPlace } from '../photo-info-viewer-place';
 import { MoreOptionsMenuService } from './more-options-menu.service';
@@ -56,12 +59,25 @@ export interface MoreOptionsMenuItem {
   readonly choose?: (chosenWith: ChosenWith) => void;
   /** Shown but not available for this photo. */
   readonly disabled?: boolean;
-  /** The shortcut of the application menu's same item, for the one selected photo, which chooses this one here. */
+  /** The item's shortcut, which chooses it here while the menu is open (TakesShortcutsDirective). */
   readonly shortcut?: MoreOptionsMenuShortcut;
   readonly submenu?: {
-    readonly name: 'selection' | 'google';
+    readonly name: 'show' | 'selection' | 'google';
     readonly items: readonly MoreOptionsMenuItem[];
   };
+}
+
+/** The photos taken just before and just after a photo, by their paths, that the items of Show and Select go to. */
+interface Neighbors {
+  readonly showPrevious: string | null;
+  readonly showNext: string | null;
+  readonly selectPrevious: string | null;
+  readonly selectNext: string | null;
+}
+
+function sameNeighbors(a: Neighbors, b: Neighbors): boolean {
+  return a.showPrevious === b.showPrevious && a.showNext === b.showNext
+    && a.selectPrevious === b.selectPrevious && a.selectNext === b.selectNext;
 }
 
 /** The item of `items`, or of their submenus, whose shortcut the key pressed is. */
@@ -112,7 +128,7 @@ export class ClosesOnPressElsewhereDirective {
  * While the menu is open, the shortcut of one of its items chooses that item, for the menu's photo, and closes the
  * menu; any other shortcut of the application closes the menu, and goes on to the application menu.
  * TL;DR: As in the menus of macOS and Windows, a shortcut that a menu shows beside an item chooses the item there.
- * The application menu's Photo Taken Before and Photo Taken After, which have the same shortcuts, are for the one
+ * The Selection menu's Photo Taken Before and Photo Taken After, which have the shortcuts of Select's, are for the one
  * selected photo, which need not be the menu's, and would leave the menu open.
  * Details:
  * - The listener is on the document, in the capture phase, from when the menu opens until it has closed: a key goes
@@ -159,8 +175,10 @@ export class TakesShortcutsDirective {
 /**
  * The menu of a photo's More Options button: what else can be done with the photo. The home view has it once, for
  * every photo (MoreOptionsMenuService).
- * TL;DR: Selection and Google are submenus, of the items that select a photo and of those that open Google's sites,
- * around the items that show the photo in the other part of the window and open its folder, and before View Data.
+ * TL;DR: Show, Select and Google are submenus: of the items that show a photo, in the other part of the window or the
+ * photo taken before or after it, of those that select a photo, and of those that open Google's sites. Show comes
+ * first and Select after it, as in the folder tree's context menu, then the item that opens the photo's folder, Google
+ * and View Data.
  * Details:
  * - The button gives the menu its photo and place when it opens it, and the menu makes its items for them then.
  * - Angular Material's menu, as the tree's context menu and the sidebar's Sort menu are: a submenu opens when the
@@ -170,10 +188,12 @@ export class TakesShortcutsDirective {
  *   button, at the button's end, or above the button where the window has no room below. A submenu opens beside its
  *   item, towards the end of the line, or the other way where the window has no room; in a language written from
  *   right to left, all of it is the other way round.
- * - Select Previous and Select Next, shown as Photo Taken Before and Photo Taken After, keep their places in the Select
- *   submenu where no photo was taken before or after, and cannot be chosen there, as in the application's Selection
- *   menu. They show the shortcuts that they have there, which choose them here while the menu is open
- *   (TakesShortcutsDirective).
+ * - Photo Taken Before and Photo Taken After, of Show and of Select, keep their places in their submenus where no photo
+ *   was taken before or after, and cannot be chosen there, as in the application's Selection menu. They show their
+ *   shortcuts, which choose them here while the menu is open (TakesShortcutsDirective): the arrows for Show, and the
+ *   arrows with Shift for Select (src-shared/shortcut/shortcut.ts).
+ * - Show is there for a photo without a location too: its Photo Taken Before and After go through every photo
+ *   (ShowPreviousNextService), and show such a photo in the sidebar.
  */
 @Component({
   selector: 'app-photo-info-viewer-more-options-menu',
@@ -186,6 +206,7 @@ export class MoreOptionsMenuComponent {
   private readonly mapFullScreenService = inject(MapFullScreenService);
   private readonly photoRevealService = inject(PhotoRevealService);
   private readonly selectPreviousNextService = inject(SelectPreviousNextService);
+  private readonly showPreviousNextService = inject(ShowPreviousNextService);
 
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
@@ -200,8 +221,7 @@ export class MoreOptionsMenuComponent {
   private shown: {
     readonly photo: Photo;
     readonly place: PhotoInfoViewerPlace;
-    readonly previous: string | null;
-    readonly next: string | null;
+    readonly neighbors: Neighbors;
     readonly items: readonly MoreOptionsMenuItem[];
   } | null = null;
 
@@ -217,13 +237,17 @@ export class MoreOptionsMenuComponent {
    * shows it in the folder tree.
    */
   protected itemsOf(photo: Photo, place: PhotoInfoViewerPlace): readonly MoreOptionsMenuItem[] {
-    const previous = photo.hasGpsInfo ? this.selectPreviousNextService.previousOf(photo.path) : null;
-    const next = photo.hasGpsInfo ? this.selectPreviousNextService.nextOf(photo.path) : null;
+    const neighbors: Neighbors = {
+      showPrevious: this.showPreviousNextService.previousOf(photo.path),
+      showNext: this.showPreviousNextService.nextOf(photo.path),
+      selectPrevious: photo.hasGpsInfo ? this.selectPreviousNextService.previousOf(photo.path) : null,
+      selectNext: photo.hasGpsInfo ? this.selectPreviousNextService.nextOf(photo.path) : null,
+    };
     const shown = this.shown;
-    if (shown?.photo === photo && shown.place === place && shown.previous === previous && shown.next === next)
+    if (shown?.photo === photo && shown.place === place && sameNeighbors(shown.neighbors, neighbors))
       return shown.items;
-    const items = this.makeItems(photo, place, previous, next);
-    this.shown = { photo, place, previous, next, items };
+    const items = this.makeItems(photo, place, neighbors);
+    this.shown = { photo, place, neighbors, items };
     return items;
   }
 
@@ -268,25 +292,39 @@ export class MoreOptionsMenuComponent {
     }, { injector: this.injector });
   }
 
-  private makeItems(photo: Photo, place: PhotoInfoViewerPlace, previous: string | null, next: string | null): MoreOptionsMenuItem[] {
+  private makeItems(photo: Photo, place: PhotoInfoViewerPlace, neighbors: Neighbors): MoreOptionsMenuItem[] {
+    const { showPrevious, showNext, selectPrevious, selectNext } = neighbors;
     const items: MoreOptionsMenuItem[] = [];
+    const showItems: MoreOptionsMenuItem[] = [];
+    // Show in Map, or Show in Sidebar: the submenu's name says the verb of each of its items.
+    if (place === 'dir-tree-view' && photo.hasGpsInfo)
+      showItems.push({ textKey: 'photoInfo.menu.revealInMap', choose: () => this.revealInMap(photo) });
+    if (place === 'leaflet-map-popup')
+      showItems.push({ textKey: 'photoInfo.menu.revealInSidebar', choose: () => this.revealInSidebar(photo) });
+    showItems.push(
+      {
+        textKey: 'photoInfo.menu.showPrevious', disabled: showPrevious === null, shortcut: this.shortcut(showPreviousShortcut),
+        choose: chosenWith => this.showPrevious(photo, showPrevious, chosenWith),
+      },
+      {
+        textKey: 'photoInfo.menu.showNext', disabled: showNext === null, shortcut: this.shortcut(showNextShortcut),
+        choose: chosenWith => this.showNext(photo, showNext, chosenWith),
+      },
+    );
+    items.push({ textKey: 'photoInfo.menu.show', submenu: { name: 'show', items: showItems } });
     if (photo.hasGpsInfo) {
       items.push({ textKey: 'photoInfo.menu.selection', submenu: { name: 'selection', items: [
         { textKey: 'photoInfo.menu.selectOnlyThis', choose: () => this.selectOnlyThis(photo) },
         {
-          textKey: 'photoInfo.menu.selectPrevious', disabled: previous === null, shortcut: this.shortcut(selectPreviousShortcut),
-          choose: chosenWith => this.selectPrevious(photo, previous, chosenWith),
+          textKey: 'photoInfo.menu.selectPrevious', disabled: selectPrevious === null, shortcut: this.shortcut(selectPreviousShortcut),
+          choose: chosenWith => this.selectPrevious(photo, selectPrevious, chosenWith),
         },
         {
-          textKey: 'photoInfo.menu.selectNext', disabled: next === null, shortcut: this.shortcut(selectNextShortcut),
-          choose: chosenWith => this.selectNext(photo, next, chosenWith),
+          textKey: 'photoInfo.menu.selectNext', disabled: selectNext === null, shortcut: this.shortcut(selectNextShortcut),
+          choose: chosenWith => this.selectNext(photo, selectNext, chosenWith),
         },
       ] } });
     }
-    if (place === 'dir-tree-view' && photo.hasGpsInfo)
-      items.push({ textKey: 'photoInfo.menu.revealInMap', choose: () => this.revealInMap(photo) });
-    if (place === 'leaflet-map-popup')
-      items.push({ textKey: 'photoInfo.menu.revealInSidebar', choose: () => this.revealInSidebar(photo) });
     items.push({ textKey: 'photoInfo.menu.openFolder', choose: () => this.openFolder(photo) });
     if (photo.hasGpsInfo) {
       items.push({ textKey: 'photoInfo.menu.google', submenu: { name: 'google', items: [
@@ -323,20 +361,36 @@ export class MoreOptionsMenuComponent {
     this.selectPreviousNextService.select(next);
   }
 
+  private showPrevious(photo: Photo, previous: string | null, chosenWith: ChosenWith): void {
+    if (previous === null)
+      return;
+    logger.info(`${chosenWithInLog[chosenWith]} "Show Photo Taken Before" menu item for ${photo.path}, which shows ${previous}`);
+    Analytics.trackEvent('Photo Info Viewer', `[PIV] ${chosenWithInAnalytics[chosenWith]} "Show Photo Taken Before"`);
+    this.showPreviousNextService.show(previous);
+  }
+
+  private showNext(photo: Photo, next: string | null, chosenWith: ChosenWith): void {
+    if (next === null)
+      return;
+    logger.info(`${chosenWithInLog[chosenWith]} "Show Photo Taken After" menu item for ${photo.path}, which shows ${next}`);
+    Analytics.trackEvent('Photo Info Viewer', `[PIV] ${chosenWithInAnalytics[chosenWith]} "Show Photo Taken After"`);
+    this.showPreviousNextService.show(next);
+  }
+
   /** An item's shortcut, as it is shown on this platform. */
   private shortcut(shortcut: Shortcut): MoreOptionsMenuShortcut {
     return { shortcut, text: shortcutText(shortcut, this.platform), ariaKeyShortcuts: ariaKeyShortcutsOf(shortcut, this.platform) };
   }
 
   private revealInMap(photo: Photo): void {
-    logger.info(`Clicked "Reveal in Map" menu item for ${photo.path}`);
-    Analytics.trackEvent('Photo Info Viewer', '[PIV] Clicked "Reveal in Map"');
+    logger.info(`Clicked "Show in Map" menu item for ${photo.path}`);
+    Analytics.trackEvent('Photo Info Viewer', '[PIV] Clicked "Show in Map"');
     this.photoRevealService.revealInMap(photo);
   }
 
   private revealInSidebar(photo: Photo): void {
-    logger.info(`Clicked "Reveal in Sidebar" menu item for ${photo.path}`);
-    Analytics.trackEvent('Photo Info Viewer', '[PIV] Clicked "Reveal in Sidebar"');
+    logger.info(`Clicked "Show in Sidebar" menu item for ${photo.path}`);
+    Analytics.trackEvent('Photo Info Viewer', '[PIV] Clicked "Show in Sidebar"');
     // The sidebar is hidden while the map is in full screen: the tree shows the row once the sidebar is shown again.
     this.mapFullScreenService.leave('revealInSidebar');
     this.photoRevealService.revealInSidebar(photo);

@@ -16,12 +16,12 @@ describe('dirTreeViewContextMenuItems', () => {
   }
 
   it('names a file and a folder in the item that selects only it, in a language that names them', () => {
-    expect(texts('file', 'ja')).toEqual(['このファイルのみを選択', 'マップで表示', '開く', 'フォルダーを開く']);
+    expect(texts('file', 'ja')).toEqual(['マップで表示', 'このファイルのみを選択', '開く', 'フォルダーを開く']);
     expect(texts('directory', 'ja')).toEqual(['このフォルダーのみを選択', '開く', 'フォルダーを開く']);
   });
 
-  it('says the same of a file and a folder in English, and shows a photo with a location on the map', () => {
-    expect(texts('file', 'en')).toEqual(['Select Only This', 'Reveal in Map', 'Open', 'Open Folder']);
+  it('says the same of a file and a folder in English, and shows a photo with a location on the map, before it selects only it', () => {
+    expect(texts('file', 'en')).toEqual(['Show in Map', 'Select Only This', 'Open', 'Open Folder']);
     expect(texts('directory', 'en')).toEqual(['Select Only This', 'Open', 'Open Folder']);
   });
 

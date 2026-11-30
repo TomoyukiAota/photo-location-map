@@ -6,7 +6,8 @@
     "ok": "OK",
     "cancel": "Ακύρωση",
     "close": "Κλείσιμο",
-    "ctrlKey": "Ctrl"
+    "ctrlKey": "Ctrl",
+    "shiftKey": "Shift"
   },
   "dateTime": {
     "weekdayPattern": "ddd"
@@ -96,13 +97,16 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Περιστροφή μικρογραφίας",
     "menu": {
+      "show": "Εμφάνιση",
+      "revealInMap": "Στον χάρτη",
+      "revealInSidebar": "Στην πλαϊνή στήλη",
+      "showPrevious": "Φωτογραφία που τραβήχτηκε πριν",
+      "showNext": "Φωτογραφία που τραβήχτηκε μετά",
       "selection": "Επιλογή",
       "selectOnlyThis": "Μόνο αυτό το αρχείο",
       "selectPrevious": "Φωτογραφία που τραβήχτηκε πριν",
       "selectNext": "Φωτογραφία που τραβήχτηκε μετά",
       "openFolder": "Άνοιγμα φακέλου",
-      "revealInMap": "Εμφάνιση στον χάρτη",
-      "revealInSidebar": "Εμφάνιση στην πλαϊνή στήλη",
       "google": "Google",
       "openGoogleMaps": "Άνοιγμα στους Χάρτες Google",
       "openGoogleStreetView": "Άνοιγμα στο Google Street View",

@@ -6,7 +6,8 @@
     "ok": "אישור",
     "cancel": "ביטול",
     "close": "סגירה",
-    "ctrlKey": "Ctrl"
+    "ctrlKey": "Ctrl",
+    "shiftKey": "Shift"
   },
   "dateTime": {
     "weekdayPattern": "ddd"
@@ -96,13 +97,16 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "סיבוב התמונה הממוזערת",
     "menu": {
+      "show": "הצגה",
+      "revealInMap": "על המפה",
+      "revealInSidebar": "בסרגל הצד",
+      "showPrevious": "התמונה שצולמה לפניה",
+      "showNext": "התמונה שצולמה אחריה",
       "selection": "בחירה",
       "selectOnlyThis": "קובץ זה בלבד",
       "selectPrevious": "התמונה שצולמה לפניה",
       "selectNext": "התמונה שצולמה אחריה",
       "openFolder": "פתיחת התיקייה",
-      "revealInMap": "הצגה על המפה",
-      "revealInSidebar": "הצגה בסרגל הצד",
       "google": "Google",
       "openGoogleMaps": "פתיחת מפות Google",
       "openGoogleStreetView": "פתיחת Google Street View",
