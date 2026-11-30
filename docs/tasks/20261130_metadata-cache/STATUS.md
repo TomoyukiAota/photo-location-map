@@ -53,12 +53,13 @@ characters, counted alone, 1.1 s for 13,294 photos (the folder of the owner's co
 418 s for 271,070. It has been so since 2019; v1.9.0 also made three viewers of every photo at that point
 (`PhotoInfoViewerContent.generateCache`), which has gone since.
 
-The count now looks the paths up in a Set: 0.5 s for 271,070 photos. Without it, 271,070 photos open here in about
+The count now looks the paths up in a Set: 0.5 s for 271,070 photos. With it, 271,070 photos open here in about
 3 minutes: 14 s of listing, 150 s of EXIF, and 14 s after it, of which the map's markers and their clusters take
 4.8 s.
 
-A new analytics event, `Opened Folder: Files to Read`, gives the number of photos before they are read: the other
-counts were sent once they were read, so a folder whose opening was given up left no size.
+A new analytics event, `Opened Folder: Files to Read`, gives the number of photos to read, those of the formats that
+the application reads, before they are read: the other counts were sent once they were read, so a folder whose
+opening was given up left no number of photos.
 
 ## Where the rest of the time goes
 
@@ -122,8 +123,8 @@ in the label.
 
 | Action | Label | Sent | Tells |
 | --- | --- | --- | --- |
-| `Opened Folder: Files to Read` | `Files to Read: <n>` | before the photos are read | the size of every folder that started to be read |
-| `Opened Folder: Files with EXIF` | `Files with EXIF: <n>` | once the photos are read | the size of the folders that were read |
+| `Opened Folder: Files to Read` | `Files to Read: <n>` | before the photos are read | how many photos, of the formats that the application reads, every folder that started to be read had |
+| `Opened Folder: Files with EXIF` | `Files with EXIF: <n>` | once the photos are read | how many of them had EXIF data, in the folders that were read |
 | `Opened Folder: Performance` | `Performance (Success): HH:mm:ss.SSS` | when the opening completes | how long it took |
 | `Opened Folder` | none | when an opening starts | with no `Performance` after it, an opening given up |
 | `Window Unresponsive: Main Window`, `Window Responsive Again: Main Window` | `After: <n> s` for the second | when the page stops answering, and answers again | how long it hung (since v1.13.0) |
