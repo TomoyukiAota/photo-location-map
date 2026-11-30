@@ -210,15 +210,14 @@ export class PhotoInfoViewerComponent {
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef);
     let fadeInTimer: ReturnType<typeof setTimeout> | undefined;
-    /** The CR3 photo whose camera's JPEG this shows as it is, at which quality, and how to stop reading it. */
+    /**
+     * The CR3 photo whose camera's JPEG this shows as it is, at which quality, and how to stop reading it. Stopped where
+     * it is used, rather than by a function of its own, which each viewer would hold: 0.1 MB for 2,000 rows of the tree.
+     */
     let cr3Preview: { photo: Photo; preferLarge: boolean; stop: () => void } | undefined;
-    const stopCr3Preview = () => {
-      cr3Preview?.stop();
-      cr3Preview = undefined;
-    };
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(fadeInTimer);
-      stopCr3Preview();
+      cr3Preview?.stop();
     });
     /** The photo whose thumbnail was being made when this last looked, and since when. */
     let photoPathOfGeneratingThumbnail: string | undefined;
@@ -238,9 +237,10 @@ export class PhotoInfoViewerComponent {
       const preferLarge = this.prefersLargeCr3Preview();
       const showsCr3Preview = FilenameExtension.isCr3(photo.filenameExtension) && this.showsCr3Preview(photo);
       if (!showsCr3Preview || cr3Preview?.photo !== photo || cr3Preview.preferLarge !== preferLarge) {
-        stopCr3Preview();
-        if (showsCr3Preview)
-          cr3Preview = { photo, preferLarge, stop: this.cr3PreviewService.watch(host.nativeElement, photo, preferLarge) };
+        cr3Preview?.stop();
+        cr3Preview = showsCr3Preview
+          ? { photo, preferLarge, stop: this.cr3PreviewService.watch(host.nativeElement, photo, preferLarge) }
+          : undefined;
       }
 
       const thumbnail = this.thumbnail();
