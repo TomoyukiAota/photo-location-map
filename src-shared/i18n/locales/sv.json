@@ -287,6 +287,7 @@
       "confirmDelete": "Appen startas om när miniatyrcachen har raderats.\nVill du fortsätta?"
     },
     "cacheTab": {
+      "size": "Cachens storlek: {{size}}",
       "thumbnails": {
         "title": "Cache för miniatyrer",
         "description": "Inställningarna för cachen för miniatyrer finns på fliken ”Miniatyrer”.",
@@ -295,7 +296,6 @@
       "photoData": {
         "title": "Cache för fotodata",
         "description": "För att en mapp ska öppnas snabbare nästa gång sparas datum, platser och andra data som lästs från dess bilder i cachen, och används för de bilder som inte har ändrats sedan dess.",
-        "size": "Cachens storlek: {{size}}",
         "delete": "Radera cachen för fotodata",
         "confirmDelete": "Vill du radera cachen för fotodata? Bilderna läses in igen nästa gång deras mappar öppnas."
       },

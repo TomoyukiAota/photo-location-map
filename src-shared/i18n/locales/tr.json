@@ -287,6 +287,7 @@
       "confirmDelete": "Küçük resim önbelleği silindikten sonra bu uygulama yeniden başlatılacak.\nDevam etmek istiyor musunuz?"
     },
     "cacheTab": {
+      "size": "Önbellek boyutu: {{size}}",
       "thumbnails": {
         "title": "Küçük resim önbelleği",
         "description": "Küçük resim önbelleğinin ayarları “Küçük Resimler” sekmesindedir.",
@@ -295,7 +296,6 @@
       "photoData": {
         "title": "Fotoğraf verileri önbelleği",
         "description": "Bir klasörün bir dahaki sefere daha hızlı açılması için fotoğraflarından okunan tarihler, konumlar ve diğer veriler önbelleğe alınır ve o zamandan beri değişmeyen fotoğraflar için kullanılır.",
-        "size": "Önbellek boyutu: {{size}}",
         "delete": "Fotoğraf verileri önbelleğini sil",
         "confirmDelete": "Fotoğraf verileri önbelleğini silmek istiyor musunuz? Fotoğraflar, klasörleri bir dahaki sefere açıldığında yeniden okunur."
       },

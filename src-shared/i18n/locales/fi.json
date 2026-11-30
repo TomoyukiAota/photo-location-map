@@ -287,6 +287,7 @@
       "confirmDelete": "Tämä sovellus käynnistyy uudelleen, kun pikkukuvien välimuisti on poistettu.\nHaluatko jatkaa?"
     },
     "cacheTab": {
+      "size": "Välimuistin koko: {{size}}",
       "thumbnails": {
         "title": "Pikkukuvien välimuisti",
         "description": "Pikkukuvien välimuistin asetukset ovat ”Pikkukuvat”-välilehdellä.",
@@ -295,7 +296,6 @@
       "photoData": {
         "title": "Kuvien tietojen välimuisti",
         "description": "Jotta kansio avautuisi seuraavalla kerralla nopeammin, sen kuvista luetut päivämäärät, sijainnit ja muut tiedot tallennetaan välimuistiin ja niitä käytetään kuville, jotka eivät ole sen jälkeen muuttuneet.",
-        "size": "Välimuistin koko: {{size}}",
         "delete": "Poista kuvien tietojen välimuisti",
         "confirmDelete": "Haluatko poistaa kuvien tietojen välimuistin? Kuvat luetaan uudelleen, kun niiden kansiot avataan seuraavan kerran."
       },

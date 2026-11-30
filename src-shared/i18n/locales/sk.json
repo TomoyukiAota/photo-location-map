@@ -287,6 +287,7 @@
       "confirmDelete": "Aplikácia sa po vymazaní vyrovnávacej pamäte miniatúr reštartuje.\nChcete pokračovať?"
     },
     "cacheTab": {
+      "size": "Veľkosť vyrovnávacej pamäte: {{size}}",
       "thumbnails": {
         "title": "Vyrovnávacia pamäť miniatúr",
         "description": "Nastavenia vyrovnávacej pamäte miniatúr sú na karte „Miniatúry“.",
@@ -295,7 +296,6 @@
       "photoData": {
         "title": "Vyrovnávacia pamäť údajov fotiek",
         "description": "Aby sa priečinok nabudúce otvoril rýchlejšie, dátumy, polohy a ďalšie údaje prečítané z jeho fotiek sa ukladajú do vyrovnávacej pamäte a používajú sa pre fotky, ktoré sa odvtedy nezmenili.",
-        "size": "Veľkosť vyrovnávacej pamäte: {{size}}",
         "delete": "Vymazať vyrovnávaciu pamäť údajov fotiek",
         "confirmDelete": "Chcete vymazať vyrovnávaciu pamäť údajov fotiek? Fotky sa znova načítajú pri ďalšom otvorení ich priečinkov."
       },

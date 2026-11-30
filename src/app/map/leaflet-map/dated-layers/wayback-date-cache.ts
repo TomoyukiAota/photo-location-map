@@ -33,6 +33,8 @@ export interface WaybackDateStore {
   saveReleases(releases: CachedReleases): Promise<void>;
   place(key: string): Promise<CachedPlace | undefined>;
   savePlace(place: CachedPlace): Promise<void>;
+  /** Up to `count` places, in the order of their keys: after the place of `after`, or from the first without it. */
+  placesAfter(after: string | undefined, count: number): Promise<CachedPlace[]>;
   /** How many places are kept. */
   count(): Promise<number>;
   /** Removes the `count` places that were looked at longest ago. */
@@ -70,6 +72,8 @@ export interface KeptPlace {
 export class WaybackDateCache {
   /** The most places kept: `maxCachedPlaces`, unless a test keeps fewer. */
   public maxPlaces = maxCachedPlaces;
+  /** How many places size() reads at once, 0.3 to 1 MB of them, unless a test reads fewer. */
+  public placesMeasuredAtOnce = 1000;
   private readonly open = inject(openWaybackDateStore);
   private store: Promise<WaybackDateStore | null> | null = null;
   private placeCount = 0;
@@ -129,6 +133,39 @@ export class WaybackDateCache {
     return (await this.use(async () => this.placeCount)) ?? 0;
   }
 
+  /**
+   * The size of what is kept, in bytes: the places and the list of the releases, as JSON, whose characters are all
+   * ASCII, a byte each. The places are read `placesMeasuredAtOnce` at a time.
+   * TL;DR: The size of what the cache holds, which deleting it takes to 0, rather than the size on disk of its database,
+   * which is not told apart from the origin's other databases, and follows what was written rather than what is kept.
+   * Details: as seen in Electron 45.3.2 (Chromium 156), in a profile of its own, with places of 12 to 40 versions:
+   * - Chromium keeps the IndexedDB of an origin in one LevelDB, which the databases that mixpanel-browser opens share
+   *   (mixpanelBrowserDb and mixpanelFlagsDb). navigator.storage.estimate() gives the size of all of them as Chromium
+   *   last counted it: 56 MB once the 100,000 places below were deleted, while their files had come down to 32 MB, after
+   *   a reload of the page too.
+   * - LevelDB adds each write to its files, and frees the room of what was rewritten or deleted only when it compacts
+   *   them, when it chooses: 30 places and the list of the releases, 47 KB as JSON, took 65 KB on disk, 1.1 MB once each
+   *   place was saved 20 times more, as one looked at again is, and 1.3 MB once they were deleted. 100,000 places, 60 MB
+   *   as JSON, took 18 MB, and 65 MB once deleted, then 32 MB 10 s later.
+   * - Reading the 100,000 places and measuring them took 1.1 s on an Apple M5, while the Cache tab says that it is
+   *   calculating.
+   */
+  public async size(): Promise<number> {
+    return (await this.use(async store => {
+      const releases = await store.releases();
+      let bytes = releases ? jsonSize(releases) : 0;
+      let after: string | undefined;
+      for (;;) {
+        const places = await store.placesAfter(after, this.placesMeasuredAtOnce);
+        for (const place of places)
+          bytes += jsonSize(place);
+        if (places.length < this.placesMeasuredAtOnce)
+          return bytes;
+        after = places[places.length - 1].key;
+      }
+    })) ?? 0;
+  }
+
   /** Forgets every place and the list of the releases. */
   public async clear(): Promise<void> {
     await this.use(async store => {
@@ -173,6 +210,11 @@ export class WaybackDateCache {
   }
 }
 
+/** The length of `value` as JSON: its size in bytes, as its characters are all ASCII. */
+function jsonSize(value: unknown): number {
+  return JSON.stringify(value).length;
+}
+
 const databaseName = 'plm-wayback-dates';
 const placeStore = 'places';
 const releaseStore = 'releases';
@@ -215,6 +257,8 @@ async function openIndexedDbWaybackDateStore(): Promise<WaybackDateStore | null>
     saveReleases: releases => write([releaseStore], transaction => transaction.objectStore(releaseStore).put(releases, releaseKey)),
     place: key => result(database.transaction(placeStore).objectStore(placeStore).get(key)),
     savePlace: place => write([placeStore], transaction => transaction.objectStore(placeStore).put(place)),
+    placesAfter: (after, count) => result(database.transaction(placeStore).objectStore(placeStore)
+      .getAll(after === undefined ? null : IDBKeyRange.lowerBound(after, true), count)),
     count: () => result(database.transaction(placeStore).objectStore(placeStore).count()),
     removeOldest: count => write([placeStore], transaction => {
       let left = count;
