@@ -78,9 +78,7 @@
     "openedFolder": "Ανοιχτός φάκελος - {{path}}",
     "contextMenu": {
       "scrollToHere": "Κύλιση ως εδώ",
-      "selectOnlyThisFile": "Επιλογή μόνο αυτού του αρχείου",
       "selectOnlyThisFolder": "Επιλογή μόνο αυτού του φακέλου",
-      "revealInMap": "Εμφάνιση στον χάρτη",
       "open": "Άνοιγμα",
       "openFolder": "Άνοιγμα φακέλου"
     }

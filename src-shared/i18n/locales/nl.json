@@ -78,9 +78,7 @@
     "openedFolder": "Geopende map - {{path}}",
     "contextMenu": {
       "scrollToHere": "Hierheen scrollen",
-      "selectOnlyThisFile": "Selecteer alleen dit bestand",
       "selectOnlyThisFolder": "Selecteer alleen deze map",
-      "revealInMap": "Toon op de kaart",
       "open": "Open",
       "openFolder": "Open map"
     }

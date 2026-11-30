@@ -1324,7 +1324,8 @@ test('on a computer whose language is Japanese, the application is in Japanese: 
   await expect(moreOptionsItems).toHaveText(menuInJapaneseOfPopup);
   await page.keyboard.press('Escape');
   await expect(page.locator('.photo-info-viewer-more-options-menu')).toHaveCount(0);
-  // The tree's menu names what it is opened on, a folder or a file, where English says "Select Only This" of both.
+  // The tree's menu of a folder names the folder in Select Only This, where English says "Select Only This"; that of a
+  // photo has the submenus Show and Select of a photo's menu.
   const treeMenuItems = page.getByRole('menuitem');
   const appleParkFolder = page.locator('mat-tree-node').filter({ hasText: 'Apple Park' });
   await appleParkFolder.click({ button: 'right' });
@@ -1333,7 +1334,7 @@ test('on a computer whose language is Japanese, the application is in Japanese: 
   await expect(treeMenuItems).toHaveCount(0);
   await appleParkFolder.locator('button[mattreenodetoggle]').click();
   await page.locator('mat-tree-node').filter({ hasText: 'IMG_5769.JPG' }).click({ button: 'right' });
-  await expect(treeMenuItems).toHaveText(['マップで表示', 'このファイルのみを選択', '開く', 'フォルダーを開く']);
+  await expect(treeMenuItems).toHaveText(['表示', '選択', '開く', 'フォルダーを開く']);
   await page.keyboard.press('Escape');
   await expect(treeMenuItems).toHaveCount(0);
   // Photo Data Viewer is asked for the same language in its address, next to the date format.
@@ -3480,8 +3481,9 @@ test('Show in Map from a row of the tree opens the photo\'s popup, selecting the
   await expect(popup).toHaveCount(0);
   await expectRepresentedPhotos(3);
   await row.click({ button: 'right' });
-  await expect(page.getByRole('menuitem')).toHaveText(['Show in Map', 'Select Only This', 'Open', 'Open Folder']);
-  await page.getByRole('menuitem', { name: 'Show in Map' }).click();
+  await expect(page.getByRole('menuitem')).toHaveText(['Show', 'Select', 'Open', 'Open Folder']);
+  await page.getByRole('menuitem', { name: 'Show', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'In Map', exact: true }).click();
   await expect(treeCheckbox('IMG_4676.JPG')).toBeChecked();
   for (const name of ['Apple Park', 'Gold Coast', 'Unga']) await expect(treeCheckbox(name)).toBeChecked();
   await expect(popup.locator('.photo-info-viewer-name')).toHaveText('IMG_4676.JPG');
@@ -4248,6 +4250,39 @@ test('Show Photo Taken Before and Show Photo Taken After go through every photo 
     await expectShown('IMG_5769.JPG');
     await expectSelectionAsOpened();
   }
+
+  // The menu of a photo's row of the tree, which the right button opens, has the same submenus, for its photo, with
+  // their shortcuts, which choose them while the menu is open.
+  const contextMenuItems = page.locator('.context-menu-button');
+  const contextSubmenuItems = page.locator('.context-menu-submenu-button');
+  await rowOfPhoto('IMG_1579.JPG').scrollIntoViewIfNeeded();
+  await rowOfPhoto('IMG_1579.JPG').click({ button: 'right' });
+  await expect(contextMenuItems).toHaveText(['Show', 'Select', 'Open', 'Open Folder']);
+  await menuItemNamed('Show').click();
+  await expect(contextSubmenuItems).toHaveText(['In Map', `Photo Taken Before${shownShortcuts.showBefore}`, `Photo Taken After${shownShortcuts.showAfter}`]);
+  await expect(menuItemNamed('Photo Taken Before')).toBeDisabled();
+  await menuItemNamed('Photo Taken After').click();
+  await expectShown('IMG_2581.JPG');
+  await expectSelectionAsOpened();
+  await rowOfPhoto('IMG_2581.JPG').click({ button: 'right' });
+  await expect(contextMenuItems).toHaveText(['Show', 'Select', 'Open', 'Open Folder']);
+  await page.keyboard.press('ControlOrMeta+ArrowRight');
+  await expect(contextMenuItems).toHaveCount(0);
+  await expectShown('IMG_2581_WithoutGpsInfo.JPG', { onMap: false });
+  // A photo without a location has Show alone; Select, from the row of Kobe, selects only the photo taken after it.
+  await rowOfPhoto('IMG_2581_WithoutGpsInfo.JPG').click({ button: 'right' });
+  await expect(contextMenuItems).toHaveText(['Show', 'Open', 'Open Folder']);
+  await page.keyboard.press('Escape');
+  await expect(contextMenuItems).toHaveCount(0);
+  await rowOfPhoto('IMG_4676.JPG').scrollIntoViewIfNeeded();
+  await rowOfPhoto('IMG_4676.JPG').click({ button: 'right' });
+  await menuItemNamed('Select').click();
+  await expect(contextSubmenuItems).toHaveText(['Only This', `Photo Taken Before${shownShortcuts.before}`, `Photo Taken After${shownShortcuts.after}`]);
+  await page.keyboard.press('ControlOrMeta+Shift+ArrowRight');
+  await expect(contextMenuItems).toHaveCount(0);
+  for (const [folder, checked] of [['Gold Coast', false], ['Unga', false], ['Kobe', false], ['Apple Park', true]])
+    await expect(treeCheckbox(folder)).toBeChecked({ checked });
+  await expectPopupOf('IMG_5769.JPG');
 });
 test('Narrow Down to Photos with Faces keeps selected the photos in which faces are found, as a step that Undo takes back', async () => {
   // Faces are found in the two photos of astronauts by the detector, which runs in a worker of the page with the

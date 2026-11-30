@@ -6,7 +6,7 @@
 // For each language, on an empty profile of a computer in that language, it goes through the screens that show
 // texts: the Language dialog, the Welcome dialog, the hint over the window while files are dragged over it, the
 // question that a dropped folder asks, the home view without and
-// with a folder of photos (in a window of 1200x800 and of 800x600), a photo's popup with its menu and the menu's submenus, the tree's menu, the rows that the tree keeps at its top with the menu of one of them, the Sort menu and its info dialog, the
+// with a folder of photos (in a window of 1200x800 and of 800x600), a photo's popup with its menu and the menu's submenus, the tree's menu, that of a photo's row with its submenus, the rows that the tree keeps at its top with the menu of one of them, the Sort menu and its info dialog, the
 // chart's menu, its message for a duration that it cannot show and its button for the photos within a zoom, the date of
 // the map's layer of a past date and while its dates load, a region on the map, the tabs of the Settings dialog with the choices of the clock's
 // field, the note on the thumbnails' sizes and the Thumbnails tab in a window of 800x600, the question before a restart, the About box, the status bar while the thumbnails of HEIF files are made, the
@@ -328,6 +328,22 @@ for (const code of codes) {
       await page.locator('mat-tree-node').nth(1).click({ button: 'right' });
       await page.waitForSelector('.mat-mdc-menu-panel');
       await screen('tree-menu', '.mat-mdc-menu-panel', '#home-left-sidebar');
+      await closeMenus();
+    });
+    await step('tree-photo-menu', async () => {
+      // The menu of a photo's row, with its submenus Show and Select, which the pointer opens.
+      const photoRow = page.locator('mat-tree-node.leaf-tree-node').filter({ has: page.locator('app-photo-info-viewer') }).first();
+      await photoRow.scrollIntoViewIfNeeded();
+      await photoRow.click({ button: 'right' });
+      const submenuItems = page.locator('.context-menu-button[aria-haspopup="menu"]');
+      await submenuItems.first().waitFor();
+      for (let index = 0; index < await submenuItems.count(); index++) {
+        await submenuItems.nth(index).hover();
+        await page.waitForFunction(() => document.querySelectorAll('.mat-mdc-menu-panel').length === 2);
+        await screen(index === 0 ? 'tree-photo-menu-show' : 'tree-photo-menu-selection', '.mat-mdc-menu-panel');
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() => document.querySelectorAll('.mat-mdc-menu-panel').length === 1);
+      }
       await closeMenus();
     });
     await step('tree-sticky-rows', async () => {

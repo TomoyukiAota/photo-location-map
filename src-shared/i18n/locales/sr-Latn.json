@@ -78,9 +78,7 @@
     "openedFolder": "Otvorena fascikla - {{path}}",
     "contextMenu": {
       "scrollToHere": "Pomeri prikaz do ove fascikle",
-      "selectOnlyThisFile": "Izaberi samo ovu datoteku",
       "selectOnlyThisFolder": "Izaberi samo ovu fasciklu",
-      "revealInMap": "Prikaži na mapi",
       "open": "Otvori",
       "openFolder": "Otvori fasciklu"
     }

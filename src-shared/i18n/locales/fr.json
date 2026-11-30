@@ -78,9 +78,7 @@
     "openedFolder": "Dossier ouvert - {{path}}",
     "contextMenu": {
       "scrollToHere": "Faire défiler jusqu’ici",
-      "selectOnlyThisFile": "Sélectionner uniquement ce fichier",
       "selectOnlyThisFolder": "Sélectionner uniquement ce dossier",
-      "revealInMap": "Afficher sur la carte",
       "open": "Ouvrir",
       "openFolder": "Ouvrir le dossier"
     }

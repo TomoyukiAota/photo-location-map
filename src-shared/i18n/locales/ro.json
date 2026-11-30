@@ -78,9 +78,7 @@
     "openedFolder": "Dosar deschis - {{path}}",
     "contextMenu": {
       "scrollToHere": "Derulează până aici",
-      "selectOnlyThisFile": "Selectează doar acest fișier",
       "selectOnlyThisFolder": "Selectează doar acest dosar",
-      "revealInMap": "Afișează pe hartă",
       "open": "Deschide",
       "openFolder": "Deschide dosarul"
     }

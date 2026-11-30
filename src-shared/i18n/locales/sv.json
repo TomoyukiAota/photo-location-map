@@ -78,9 +78,7 @@
     "openedFolder": "Öppnad mapp - {{path}}",
     "contextMenu": {
       "scrollToHere": "Rulla hit",
-      "selectOnlyThisFile": "Markera endast den här filen",
       "selectOnlyThisFolder": "Markera endast den här mappen",
-      "revealInMap": "Visa på kartan",
       "open": "Öppna",
       "openFolder": "Öppna mapp"
     }

@@ -78,9 +78,7 @@
     "openedFolder": "已開啟的資料夾 - {{path}}",
     "contextMenu": {
       "scrollToHere": "捲動到此處",
-      "selectOnlyThisFile": "僅選取此檔案",
       "selectOnlyThisFolder": "僅選取此資料夾",
-      "revealInMap": "在地圖上顯示",
       "open": "開啟",
       "openFolder": "開啟資料夾"
     }

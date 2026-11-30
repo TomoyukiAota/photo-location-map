@@ -78,9 +78,7 @@
     "openedFolder": "Folder yang dibuka - {{path}}",
     "contextMenu": {
       "scrollToHere": "Tatal ke sini",
-      "selectOnlyThisFile": "Pilih fail ini sahaja",
       "selectOnlyThisFolder": "Pilih folder ini sahaja",
-      "revealInMap": "Tunjukkan pada peta",
       "open": "Buka",
       "openFolder": "Buka folder"
     }

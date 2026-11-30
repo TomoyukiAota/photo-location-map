@@ -78,9 +78,7 @@
     "openedFolder": "열린 폴더 - {{path}}",
     "contextMenu": {
       "scrollToHere": "여기까지 스크롤",
-      "selectOnlyThisFile": "이 파일만 선택",
       "selectOnlyThisFolder": "이 폴더만 선택",
-      "revealInMap": "지도에서 보기",
       "open": "열기",
       "openFolder": "폴더 열기"
     }

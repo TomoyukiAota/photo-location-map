@@ -78,9 +78,7 @@
     "openedFolder": "Carpeta oberta - {{path}}",
     "contextMenu": {
       "scrollToHere": "Desplaça fins aquí",
-      "selectOnlyThisFile": "Selecciona només aquest fitxer",
       "selectOnlyThisFolder": "Selecciona només aquesta carpeta",
-      "revealInMap": "Mostra al mapa",
       "open": "Obre",
       "openFolder": "Obre la carpeta"
     }

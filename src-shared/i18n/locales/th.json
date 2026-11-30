@@ -78,9 +78,7 @@
     "openedFolder": "โฟลเดอร์ที่เปิด - {{path}}",
     "contextMenu": {
       "scrollToHere": "เลื่อนมาที่นี่",
-      "selectOnlyThisFile": "เลือกเฉพาะไฟล์นี้",
       "selectOnlyThisFolder": "เลือกเฉพาะโฟลเดอร์นี้",
-      "revealInMap": "แสดงบนแผนที่",
       "open": "เปิด",
       "openFolder": "เปิดโฟลเดอร์"
     }

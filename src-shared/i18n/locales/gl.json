@@ -78,9 +78,7 @@
     "openedFolder": "Cartafol aberto - {{path}}",
     "contextMenu": {
       "scrollToHere": "Desprazarse ata aquí",
-      "selectOnlyThisFile": "Seleccionar só este ficheiro",
       "selectOnlyThisFolder": "Seleccionar só este cartafol",
-      "revealInMap": "Mostrar no mapa",
       "open": "Abrir",
       "openFolder": "Abrir o cartafol"
     }

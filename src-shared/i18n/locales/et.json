@@ -78,9 +78,7 @@
     "openedFolder": "Avatud kaust - {{path}}",
     "contextMenu": {
       "scrollToHere": "Keri siia",
-      "selectOnlyThisFile": "Vali ainult see fail",
       "selectOnlyThisFolder": "Vali ainult see kaust",
-      "revealInMap": "Kuva kaardil",
       "open": "Ava",
       "openFolder": "Ava kaust"
     }
