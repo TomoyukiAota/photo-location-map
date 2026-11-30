@@ -7,15 +7,16 @@
 <div class="setting-container">
   <p class="cache-tab-description">{{ 'settings.cacheTab.photoData.description' | t }}</p>
   <p class="cache-tab-photo-data-size" aria-live="polite">{{ photoDataSize() }}</p>
-  <button mat-stroked-button class="cache-tab-delete-photo-data" [disabled]="!canDeletePhotoData()" (click)="deletePhotoDataCache()">
+  <button mat-flat-button color="warn" class="delete-button cache-tab-delete-photo-data" [disabled]="!canDeletePhotoData()" (click)="deletePhotoDataCache()">
     {{ 'settings.cacheTab.photoData.delete' | t }}
   </button>
 </div>
 <div class="setting-title">{{ 'settings.cacheTab.map.title' | t }}</div>
 <div class="setting-container">
   <p class="cache-tab-description">{{ mapDescription }}</p>
+  <p class="cache-tab-map-size" aria-live="polite">{{ mapSize() }}</p>
   <p class="cache-tab-map-count">{{ mapCount() }}</p>
-  <button mat-stroked-button class="cache-tab-delete-map" [disabled]="!mapPlaces()" (click)="deleteMapCache()">
+  <button mat-flat-button color="warn" class="delete-button cache-tab-delete-map" [disabled]="!canDeleteMap()" (click)="deleteMapCache()">
     {{ 'settings.cacheTab.map.delete' | t }}
   </button>
 </div>
