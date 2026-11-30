@@ -33,13 +33,23 @@ interface Thumbnail {
    */
   readonly provisional?: boolean;
   readonly src: string;
-  /** Shown in place of an image that cannot be loaded: why, for a file whose path is too long for Windows. */
+  /**
+   * What a screen reader says of the image that says that the thumbnail is being made, as the text under it says
+   * (photo-info-viewer.component.scss); for an image that cannot be loaded, what is shown in its place: why, for a file
+   * whose path is too long for Windows.
+   */
   readonly alt: string | null;
   /** What the log says about such a file. */
   readonly warning: LoggedLine | null;
 }
 
-const generatingThumbnail: Thumbnail = { kind: 'generating', src: IconDataUrl.generatingThumbnail, alt: null, warning: null };
+/**
+ * A picture with an hourglass, which the text under it explains, and the alt to screen readers: read once, as the
+ * texts of viewerTexts are, for all the viewers.
+ */
+const generatingThumbnail: Thumbnail = {
+  kind: 'generating', src: IconDataUrl.generatingThumbnail, alt: t('photoInfo.generatingThumbnail'), warning: null,
+};
 const unavailableThumbnail: Thumbnail = { kind: 'unavailable', src: IconDataUrl.noThumbnailAvailable, alt: null, warning: null };
 
 /**
@@ -50,8 +60,9 @@ const unavailableThumbnail: Thumbnail = { kind: 'unavailable', src: IconDataUrl.
 const fadeInAfterGenerationMs = 800;
 
 /**
- * How long a thumbnail is waited for before the image that says that it is being made shows, as its style waits too
- * (.photo-info-viewer-generating-thumbnail). A thumbnail that comes sooner is shown at once, without fading in.
+ * How long a thumbnail is waited for before the image that says that it is being made shows, and its text, as their
+ * style waits too (.photo-info-viewer-generating-thumbnail). A thumbnail that comes sooner is shown at once, without
+ * fading in.
  * TL;DR: Most thumbnails that are made come within a fraction of a second, and the image shown only for that looked
  * like a flicker.
  * Details: On a Mac that decodes HEVC in the page, a HEIF photo's small thumbnail came 1 to 3 frames after its row was

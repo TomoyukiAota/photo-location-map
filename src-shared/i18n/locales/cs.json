@@ -94,6 +94,7 @@
     "moreOptions": "Další volby",
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Otočit miniaturu",
+    "generatingThumbnail": "Vytváří se miniatura...",
     "menu": {
       "show": "Zobrazit",
       "revealInMap": "Na mapě",

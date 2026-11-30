@@ -94,6 +94,7 @@
     "moreOptions": "Diğer seçenekler",
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Küçük resmi döndür",
+    "generatingThumbnail": "Küçük resim oluşturuluyor...",
     "menu": {
       "show": "Göster",
       "revealInMap": "Haritada",

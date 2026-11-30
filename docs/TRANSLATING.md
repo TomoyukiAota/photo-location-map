@@ -244,6 +244,11 @@ npm run test:unit:ng
   restart (`settings.confirmRestart`, `settings.cache.confirmDelete`) and in
   the update dialog (`autoUpdate.message`). `chart.resetZoom` is a tooltip under
   a small icon: two short lines.
+- `photoInfo.generatingThumbnail` is shown under the picture that stands in for
+  a photo's thumbnail while the application makes it, in a box as small as 100
+  pixels, and screen readers read it as that picture's description. It says of
+  one thumbnail what `thumbnailGeneration.generating` says of many: use the
+  same words and the same "..." at its end.
 - `unhandledError.message` is shown in a dialog when an error occurs that the
   application did not handle, above the error's details, which stay in English.
   `unhandledError.copyError` is the dialog's button that copies the message and
