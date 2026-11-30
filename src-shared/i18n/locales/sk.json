@@ -330,7 +330,9 @@
       "zoomOut": "Vzdialiť",
       "toggleFullScreen": "Zapnúť/vypnúť celú obrazovku",
       "mapFullScreen": "Mapa na celú obrazovku",
-      "groupPhotoMarkers": "Zoskupovať značky fotografií"
+      "groupPhotoMarkers": "Zoskupovať značky fotografií",
+      "showPrevious": "Zobraziť fotku nasnímanú predtým",
+      "showNext": "Zobraziť fotku nasnímanú potom"
     },
     "selection": {
       "title": "Výber",

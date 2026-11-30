@@ -1020,7 +1020,7 @@ const menuInEnglish = [
     items: ['About Photo Location Map', 'Services', 'Hide Photo Location Map', 'Hide Others', 'Show All', 'Quit Photo Location Map'],
   }] : []),
   { label: 'View', items: ['Reload', 'Actual Size', 'Zoom In', 'Zoom Out', 'Toggle Full Screen', 'Map in Full Screen',
-    'Group Photo Markers'] },
+    'Group Photo Markers', 'Show Photo Taken Before', 'Show Photo Taken After'] },
   { label: 'Selection', items: ['Undo', 'Redo', 'Photo Taken Before', 'Photo Taken After', 'Narrow Down to Photos with Faces'] },
   { label: 'Settings', items: ['Open Settings'] },
   { label: 'Help', items: [...(isMac ? [] : ['About Photo Location Map']),
@@ -1032,7 +1032,7 @@ const menuInJapanese = [
     items: ['Photo Location Map について', 'サービス', 'Photo Location Map を非表示', 'ほかを非表示', 'すべてを表示', 'Photo Location Map を終了'],
   }] : []),
   { label: '表示', items: ['再読み込み', '実際のサイズ', '拡大', '縮小', 'フルスクリーンの切り替え', 'マップをフルスクリーンで表示',
-    '写真のマーカーをグループ化'] },
+    '写真のマーカーをグループ化', '前に撮影された写真を表示', '次に撮影された写真を表示'] },
   { label: '選択', items: ['元に戻す', 'やり直す', '前に撮影された写真', '次に撮影された写真', '顔が写っている写真に絞り込む'] },
   { label: '設定', items: ['設定を開く'] },
   { label: 'ヘルプ', items: [...(isMac ? [] : ['Photo Location Map について']),
@@ -1569,7 +1569,7 @@ test('on a computer whose language is Arabic, the application is laid out from r
       items: ['حول Photo Location Map', 'الخدمات', 'إخفاء Photo Location Map', 'إخفاء الأخرى', 'إظهار الكل', 'إنهاء Photo Location Map'],
     }] : []),
     { label: 'عرض', items: ['إعادة التحميل', 'الحجم الفعلي', 'تكبير', 'تصغير', 'تبديل وضع ملء الشاشة', 'الخريطة بملء الشاشة',
-      'تجميع علامات الصور'] },
+      'تجميع علامات الصور', 'عرض الصورة الملتقطة قبلها', 'عرض الصورة الملتقطة بعدها'] },
     { label: 'التحديد', items: ['تراجع', 'إعادة', 'الصورة الملتقطة قبلها', 'الصورة الملتقطة بعدها', 'تضييق التحديد إلى الصور التي تظهر فيها وجوه'] },
     { label: 'الإعدادات', items: ['فتح الإعدادات'] },
     { label: 'مساعدة', items: [...(isMac ? [] : ['حول Photo Location Map']),
@@ -4046,6 +4046,8 @@ test('Select Previous and Select Next go through the photos in the order they we
         ...(isMac ? { text: character, unmodifiedText: character, commands: [shift ? `${macCommand}AndModifySelection` : macCommand] } : {}) });
       await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
     };
+    // On macOS, the View menu's Show Photo Taken Before and After get these keys first, and leave them to the Selection
+    // menu's items (src-main/menu/show-previous-next-menu.ts).
     const pressSelectKey = key => pressWithCmdOrCtrl(key, { shift: true });
     await page.evaluate(() => document.activeElement.blur());
     await pressSelectKey('ArrowLeft');
@@ -4146,10 +4148,23 @@ test('Show Photo Taken Before and Show Photo Taken After go through every photo 
     for (const folder of ['Gold Coast', 'Unga', 'Kobe', 'Apple Park'])
       await expect(treeCheckbox(folder)).toBeChecked();
   }
+  // The View menu's items, which act on the photo of the popup open, reach the renderer through IPC, as the Selection
+  // menu's do. They take the arrows of Select's items, without Shift.
+  const viewMenuItem = id => ({
+    click: () => app.evaluate(({ Menu }, id) => Menu.getApplicationMenu().getMenuItemById(id).click(), id),
+    enabled: () => app.evaluate(({ Menu }, id) => Menu.getApplicationMenu().getMenuItemById(id).enabled, id),
+  });
+  const showPrevious = viewMenuItem('view-show-previous');
+  const showNext = viewMenuItem('view-show-next');
+  const viewMenuEnabled = async () => ({ previous: await showPrevious.enabled(), next: await showNext.enabled() });
+  expect(await app.evaluate(({ Menu }) => ['view-show-previous', 'view-show-next']
+    .map(id => Menu.getApplicationMenu().getMenuItemById(id).accelerator))).toEqual(['CmdOrCtrl+Left', 'CmdOrCtrl+Right']);
   await dismissWelcome();
   await openFolderWithPicker(photoFolder);
   await expect(page.locator('app-loaded-files-status-bar')).toContainText('4 files have location data.');
   await expectRepresentedPhotos(4);
+  // Disabled until a popup shows a photo.
+  await expect.poll(viewMenuEnabled).toEqual({ previous: false, next: false });
 
   // From the row of the first photo, which has none before it, to the next one, in both places. The items of Show show
   // the arrows, which a screen reader is told of by name.
@@ -4162,11 +4177,18 @@ test('Show Photo Taken Before and Show Photo Taken After go through every photo 
   await menuItemNamed('Photo Taken After').click();
   await expectShown('IMG_2581.JPG');
   await expectSelectionAsOpened();
+  await expect.poll(viewMenuEnabled).toEqual({ previous: true, next: true });
 
-  // From its popup to the photo without a location: its row, and no popup, which the map has no place for.
+  // From its popup to the photo without a location: its row, and no popup, which the map has no place for. The View
+  // menu's items go on from that photo, until a popup opens.
   await chooseFromMoreOptions(popup.getByRole('button', { name: 'More Options' }), 'Show', 'Photo Taken After');
   await expectShown('IMG_2581_WithoutGpsInfo.JPG', { onMap: false });
   await expectSelectionAsOpened();
+  await expect.poll(viewMenuEnabled).toEqual({ previous: true, next: true });
+  await showPrevious.click();
+  await expectShown('IMG_2581.JPG');
+  await showNext.click();
+  await expectShown('IMG_2581_WithoutGpsInfo.JPG', { onMap: false });
 
   // Its row's menu has Show, without In Map. While the menu is open, the arrow with Cmd or Ctrl chooses Photo Taken
   // After of Show for the menu's photo, and closes the menu.
@@ -4191,11 +4213,41 @@ test('Show Photo Taken Before and Show Photo Taken After go through every photo 
   await expect(openMenus).toHaveCount(1);
   await page.keyboard.press('Escape');
   await expect(openMenus).toHaveCount(0);
+  await expect.poll(viewMenuEnabled).toEqual({ previous: true, next: false });
+  await showPrevious.click();
+  await expectPopupOf('IMG_4676.JPG');
+  await showNext.click();
+  await expectPopupOf('IMG_5769.JPG');
   await expect(sidebar).toBeHidden();
   await fullScreenButton.click();
   await expect(sidebar).toBeVisible();
   await expectShown('IMG_5769.JPG');
   await expectSelectionAsOpened();
+
+  // Once the person has closed the popup, the View menu's items do not apply.
+  await popup.locator('.leaflet-popup-close-button').click();
+  await expect(popup).toHaveCount(0);
+  await expect.poll(viewMenuEnabled).toEqual({ previous: false, next: false });
+
+  // The View menu's keys, which the application menu takes where the page leaves them, from the popup that Show in Map
+  // opens. Playwright's keys never reach the menu: as in the case of Select's, the key goes through CDP with a native
+  // key code, which the window takes on macOS, and on Windows and Linux only while it is active.
+  if (isMac || await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some(window => window.isFocused()))) {
+    const cdp = await page.context().newCDPSession(page);
+    const pressRightWithCmdOrCtrl = async () => {
+      const event = { modifiers: isMac ? 4 : 2, key: 'ArrowRight', code: 'ArrowRight', windowsVirtualKeyCode: 39, nativeVirtualKeyCode: isMac ? 124 : 39 };
+      await cdp.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...event,
+        ...(isMac ? { text: '\uF703', unmodifiedText: '\uF703', commands: ['moveToRightEndOfLine'] } : {}) });
+      await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...event });
+    };
+    await openMoreOptionsInRow('IMG_4676.JPG', 'Show');
+    await menuItemNamed('In Map').click();
+    await expectPopupOf('IMG_4676.JPG');
+    await page.evaluate(() => document.activeElement.blur());
+    await pressRightWithCmdOrCtrl();
+    await expectShown('IMG_5769.JPG');
+    await expectSelectionAsOpened();
+  }
 });
 test('Narrow Down to Photos with Faces keeps selected the photos in which faces are found, as a step that Undo takes back', async () => {
   // Faces are found in the two photos of astronauts by the detector, which runs in a worker of the page with the

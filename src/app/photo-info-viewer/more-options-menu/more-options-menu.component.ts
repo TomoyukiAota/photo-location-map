@@ -129,7 +129,8 @@ export class ClosesOnPressElsewhereDirective {
  * menu; any other shortcut of the application closes the menu, and goes on to the application menu.
  * TL;DR: As in the menus of macOS and Windows, a shortcut that a menu shows beside an item chooses the item there.
  * The Selection menu's Photo Taken Before and Photo Taken After, which have the shortcuts of Select's, are for the one
- * selected photo, which need not be the menu's, and would leave the menu open.
+ * selected photo, and the View menu's Show Photo Taken Before and After, which have those of Show's, for the photo of
+ * the popup open: neither need be the menu's, and both would leave the menu open.
  * Details:
  * - The listener is on the document, in the capture phase, from when the menu opens until it has closed: a key goes
  *   to it before the menus' own listeners, which take Left and Right, with a modifier or without, to close and to open

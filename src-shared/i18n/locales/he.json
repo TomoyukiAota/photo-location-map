@@ -330,7 +330,9 @@
       "zoomOut": "הקטנה",
       "toggleFullScreen": "מעבר למסך מלא ובחזרה",
       "mapFullScreen": "מפה במסך מלא",
-      "groupPhotoMarkers": "קיבוץ סמני תמונות"
+      "groupPhotoMarkers": "קיבוץ סמני תמונות",
+      "showPrevious": "הצגת התמונה שצולמה לפניה",
+      "showNext": "הצגת התמונה שצולמה אחריה"
     },
     "selection": {
       "title": "בחירה",

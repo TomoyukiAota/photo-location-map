@@ -330,7 +330,9 @@
       "zoomOut": "Perkecil",
       "toggleFullScreen": "Aktifkan/nonaktifkan layar penuh",
       "mapFullScreen": "Peta dalam layar penuh",
-      "groupPhotoMarkers": "Kelompokkan penanda foto"
+      "groupPhotoMarkers": "Kelompokkan penanda foto",
+      "showPrevious": "Tampilkan foto yang diambil sebelumnya",
+      "showNext": "Tampilkan foto yang diambil sesudahnya"
     },
     "selection": {
       "title": "Pilihan",

@@ -1,4 +1,11 @@
 export namespace IpcParams {
+  export namespace ShowPreviousNext {
+    export interface UpdateMenus {
+      isShowPreviousMenuEnabled: boolean;
+      isShowNextMenuEnabled: boolean;
+    }
+  }
+
   export namespace PhotoSelection {
     export interface UpdateUndoRedoMenus {
       isUndoMenuEnabled: boolean;

@@ -54,14 +54,14 @@ export function createBridgeDouble(temporaryRoot: string): PlmBridge {
     commandLine: { openTarget: async () => ({ kind: 'none' }) },
     // As for a File that is not on the disk, which every File of a unit test is.
     droppedItem: { openTarget: async () => ({ kind: 'none' }), choose: async () => ({ kind: 'none' }) },
-    menus: { updateUndoRedo: async () => {}, updateSelectPreviousNext: async () => {}, updateNarrowDownToPhotosWithFaces: async () => {} },
+    menus: { updateUndoRedo: async () => {}, updateSelectPreviousNext: async () => {}, updateShowPreviousNext: async () => {}, updateNarrowDownToPhotosWithFaces: async () => {} },
     mapFullScreen: { set: async () => {} },
     photoMarkerGrouping: { onChanged: listen },
     photoDataViewer: { open: async () => {} },
     explorerContextMenu: { add: async () => {}, remove: async () => {} },
     events: {
       onAboutBox: listen, onManageSettings: listen, onWelcomeDialog: listen,
-      onUndo: listen, onRedo: listen, onSelectPrevious: listen, onSelectNext: listen, onNarrowDownToPhotosWithFaces: listen,
+      onUndo: listen, onRedo: listen, onSelectPrevious: listen, onSelectNext: listen, onShowPrevious: listen, onShowNext: listen, onNarrowDownToPhotosWithFaces: listen,
       onToggleMapFullScreen: listen, onWindowLeftFullScreen: listen,
       onRecordAtAppLaunchFinished: listen,
     },

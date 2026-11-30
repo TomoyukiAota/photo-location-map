@@ -330,7 +330,9 @@
       "zoomOut": "Zum keluar",
       "toggleFullScreen": "Togol skrin penuh",
       "mapFullScreen": "Peta dalam skrin penuh",
-      "groupPhotoMarkers": "Kumpulkan penanda foto"
+      "groupPhotoMarkers": "Kumpulkan penanda foto",
+      "showPrevious": "Tunjukkan foto yang diambil sebelumnya",
+      "showNext": "Tunjukkan foto yang diambil selepasnya"
     },
     "selection": {
       "title": "Pilihan",

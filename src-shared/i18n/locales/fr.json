@@ -330,7 +330,9 @@
       "zoomOut": "Zoom arrière",
       "toggleFullScreen": "Activer/désactiver le plein écran",
       "mapFullScreen": "Carte en plein écran",
-      "groupPhotoMarkers": "Regrouper les repères de photos"
+      "groupPhotoMarkers": "Regrouper les repères de photos",
+      "showPrevious": "Afficher la photo prise avant",
+      "showNext": "Afficher la photo prise après"
     },
     "selection": {
       "title": "Sélection",

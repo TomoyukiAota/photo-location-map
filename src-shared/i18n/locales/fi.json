@@ -330,7 +330,9 @@
       "zoomOut": "Loitonna",
       "toggleFullScreen": "Koko näyttö päälle/pois",
       "mapFullScreen": "Kartta koko näytöllä",
-      "groupPhotoMarkers": "Ryhmittele kuvamerkit"
+      "groupPhotoMarkers": "Ryhmittele kuvamerkit",
+      "showPrevious": "Näytä sitä ennen otettu kuva",
+      "showNext": "Näytä sen jälkeen otettu kuva"
     },
     "selection": {
       "title": "Valinta",

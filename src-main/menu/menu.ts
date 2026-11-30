@@ -5,6 +5,7 @@ import { menuTemplateOnWindowsLinux } from './menu-template-on-windows-linux.js'
 import { menuTemplateOnMac } from './menu-template-on-mac.js';
 import { configureIpcForMapFullScreen } from './map-full-screen.js';
 import { configureIpcForSelectionMenu } from './selection-menu.js';
+import { configureIpcForShowPreviousNextMenu } from './show-previous-next-menu.js';
 
 const getMenuTemplate = () => {
   switch (os.platform()) {
@@ -24,4 +25,5 @@ const getMenuTemplate = () => {
 const menu = Menu.buildFromTemplate(getMenuTemplate());
 Menu.setApplicationMenu(menu);
 configureIpcForSelectionMenu(menu);
+configureIpcForShowPreviousNextMenu(menu);
 configureIpcForMapFullScreen(menu);

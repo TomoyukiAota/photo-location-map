@@ -330,7 +330,9 @@
       "zoomOut": "تصغير",
       "toggleFullScreen": "تبديل وضع ملء الشاشة",
       "mapFullScreen": "الخريطة بملء الشاشة",
-      "groupPhotoMarkers": "تجميع علامات الصور"
+      "groupPhotoMarkers": "تجميع علامات الصور",
+      "showPrevious": "عرض الصورة الملتقطة قبلها",
+      "showNext": "عرض الصورة الملتقطة بعدها"
     },
     "selection": {
       "title": "التحديد",
