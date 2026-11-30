@@ -135,6 +135,31 @@ describe('The structure of a TIFF file for its thumbnail (in main process)', () 
     assert.strictEqual(structure.jpegs.length, 1);
     assert.strictEqual(exifThumbnailOf(structure), undefined);
     assert.deepStrictEqual(sourceForThumbnail(structure, 400), { kind: 'image', image: structure.images[0] });
+
+    // Nor one of another page's SubIFDs, which shows that page, though its directory describes no image.
+    const ofSubIfd = await structureOf(tiffFile({
+      pages: [grey(2000, 1500), grey(1200, 900, { subIfds: [grey(600, 450, { withoutStrips: true, jpegInterchange: jpegOfColor(600, 450, [0, 0, 0]) })] })],
+    }));
+    assert.deepStrictEqual(ofSubIfd.jpegs, []);
+    assert.strictEqual(exifThumbnailOf(ofSubIfd), undefined);
+    assert.deepStrictEqual(sourceForThumbnail(ofSubIfd, 400), { kind: 'image', image: ofSubIfd.images[0] });
+    // One of the first page's SubIFDs is the file's, as one of an IFD1.
+    const ofFirstSubIfd = await structureOf(tiffFile({
+      pages: [grey(2000, 1500)], subIfds: [grey(160, 120, { withoutStrips: true, jpegInterchange: jpegOfColor(160, 120, [0, 0, 0]) })],
+    }));
+    assert.strictEqual(exifThumbnailOf(ofFirstSubIfd), ofFirstSubIfd.jpegs[0]);
+  });
+
+  it('takes no other image for the photo where the first directory describes none that can be read', async () => {
+    for (const file of [
+      { pages: [grey(2000, 1500, { withoutStrips: true }), grey(1000, 750, { subfileType: 1, jpegInterchange: jpegOfColor(160, 120, [0, 0, 0]) })] },
+      { pages: [grey(2000, 1500, { withoutStrips: true })], subIfds: [grey(1000, 750, { subfileType: 1 })] },
+    ]) {
+      const structure = await structureOf(tiffFile(file));
+      assert.deepStrictEqual(structure.images.map(image => image.kind), [file.subIfds ? 'sub' : 'page']);
+      assert.strictEqual(sourceForThumbnail(structure, 400), null);
+      assert.strictEqual(exifThumbnailOf(structure), undefined);
+    }
   });
 
   it('prefers a JPEG of the file to an image of its size, but not the one shown as the thumbnail that the file holds', async () => {
@@ -167,11 +192,21 @@ describe('The structure of a TIFF file for its thumbnail (in main process)', () 
     // A reduced copy smaller than the thumbnail rather than none.
     const hugeWithSmallCopy = await structureOf(withFirstImageSaidToBe(withCopy([300, 200]), 30_000, 20_000));
     assert.deepStrictEqual(sourceForThumbnail(hugeWithSmallCopy, 400), { kind: 'image', image: hugeWithSmallCopy.images[1] });
+    // Nor of one in a strip larger than the decoding holds, 330 MB of Deflate as of 11,000 x 10,000 in one strip: its
+    // reduced copy, though smaller than the thumbnail. A strip without compression is read a part at a time.
+    const inOneStrip = (compression: string) => withFirstImageSaidToBe(tiffFile({
+      pages: [grey(16, 16, { rowsPerStrip: 20_000, compression }), grey(330, 300, { subfileType: 1 })],
+    }), 11_000, 10_000);
+    const deflated = await structureOf(inOneStrip('deflate'));
+    assert.strictEqual(isDecodable(deflated.images[0]), false);
+    assert.deepStrictEqual(sourceForThumbnail(deflated, 400), { kind: 'image', image: deflated.images[1] });
+    const uncompressed = await structureOf(inOneStrip('none'));
+    assert.deepStrictEqual(sourceForThumbnail(uncompressed, 400), { kind: 'image', image: uncompressed.images[0] });
 
     const image = (await structureOf(tiffFile({ pages: [grey(16, 16)] }))).images[0];
     assert.strictEqual(isDecodable(image), true);
     for (const unsupported of [{ sampleFormat: 3 }, { compression: 4 }, { compression: 6 }, { photometric: 8 }, { predictor: 3 },
-      { bitsPerSample: 32 }, { photometric: 3, colorMap: undefined }, { sampleFormat: 2, photometric: 2 }])
+      { bitsPerSample: 32 }, { photometric: 3, colorMap: undefined }, { sampleFormat: 2, photometric: 2 }, { fillOrder: 3 }])
       assert.strictEqual(isDecodable({ ...image, ...unsupported }), false, JSON.stringify(unsupported));
     const floats = await structureOf(tiffFile({ pages: [grey(16, 16, { samplesPerPixel: 1, bitsPerSample: 16, sampleFormat: 3, samples: () => [0] })] }));
     assert.strictEqual(sourceForThumbnail(floats, 400), null);

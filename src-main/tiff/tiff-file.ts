@@ -41,7 +41,7 @@ const maxExifThumbnailLongerSide = 1024;
 
 const tiffTag = {
   newSubfileType: 254, imageWidth: 256, imageLength: 257, bitsPerSample: 258, compression: 259, photometric: 262,
-  stripOffsets: 273, orientation: 274, samplesPerPixel: 277, rowsPerStrip: 278, stripByteCounts: 279,
+  fillOrder: 266, stripOffsets: 273, orientation: 274, samplesPerPixel: 277, rowsPerStrip: 278, stripByteCounts: 279,
   planarConfiguration: 284, predictor: 317, colorMap: 320, tileWidth: 322, tileLength: 323, tileOffsets: 324,
   tileByteCounts: 325, subIfds: 330, sampleFormat: 339, jpegTables: 347, jpegInterchangeFormat: 513,
   jpegInterchangeFormatLength: 514, photoshop: 34377,
@@ -69,6 +69,11 @@ export interface TiffImage {
   /** 1 for the samples of a pixel together, 2 for each sample in a plane of its own. */
   readonly planar: number;
   readonly predictor: number;
+  /**
+   * FillOrder: 1 for the bits of each byte of the strips or tiles from the highest, 2 from the lowest, as some fax
+   * software writes them.
+   */
+  readonly fillOrder: number;
   /** NewSubfileType: bit 0 for a reduced copy of another image, bit 2 for a mask. */
   readonly subfileType: number;
   readonly tiled: boolean;
@@ -91,7 +96,8 @@ export interface TiffJpeg {
   readonly role: 'thumbnail' | 'image';
   /**
    * The image that the JPEG's directory describes, which the JPEG shows: Photoshop's thumbnail shows the first page;
-   * none for a directory that describes no image, as EXIF's IFD1 of a thumbnail.
+   * none for a directory that describes no image, as EXIF's IFD1 of a thumbnail. A JPEG of another page's SubIFDs is
+   * not kept, whether its directory describes an image or not.
    */
   readonly ofImage?: TiffImage;
 }
@@ -321,6 +327,7 @@ async function imageOf(reader: TiffReader, entries: Map<number, Entry>, kind: Ti
     photometric, planar,
     sampleFormat: await first(tiffTag.sampleFormat, 1),
     predictor: await first(tiffTag.predictor, 1),
+    fillOrder: await first(tiffTag.fillOrder, 1),
     subfileType: await first(tiffTag.newSubfileType, 0),
     jpegTables: compression === 7 ? await reader.bytes(entries.get(tiffTag.jpegTables)) : undefined,
     colorMap: paletteEntries ? await reader.numbers(entries.get(tiffTag.colorMap), 3 * paletteEntries) : undefined,
@@ -346,7 +353,8 @@ export async function readTiffStructure(handle: FileHandle): Promise<TiffStructu
       const image = await imageOf(reader, entries, kind);
       if (image)
         images.push(image);
-      const jpeg = await directoryJpeg(reader, entries, image);
+      // One of another page's SubIFDs is of that page, as its images are, even where its directory describes none.
+      const jpeg = kind === 'subOfPage' ? undefined : await directoryJpeg(reader, entries, image);
       if (jpeg)
         jpegs.push(jpeg);
       if (kind === 'first') {
@@ -374,13 +382,53 @@ export async function readTiffStructure(handle: FileHandle): Promise<TiffStructu
 }
 
 /**
- * Whether tiff-decoding.ts decodes the image: what the TIFF files of photos, scanners, drones and GIS hold. Not
- * floating point, as of a GIS's heights, nor the codings of fax, of old-style JPEG, of LogLuv or of CIELab, which no
- * photo with a location was seen to have.
+ * The most bytes of a strip or a tile that tiff-decoding.ts decompresses whole, which a broken file could claim more
+ * of. A strip without compression is read a part at a time instead, as a file may hold its whole image in one, of any
+ * size: only a row of it has to fit.
+ */
+export const maxBlockBytes = 256 * 1024 * 1024;
+
+/** The geometry of an image's strips or tiles, decompressed. */
+export interface TiffBlocks {
+  readonly across: number;
+  readonly down: number;
+  readonly planes: number;
+  /** The samples of a pixel in a block: 1 in a plane of its own, 3 for JPEG, which comes out as RGB. */
+  readonly samples: number;
+  readonly bits: number;
+  readonly rowBytes: number;
+  readonly bytes: number;
+}
+
+/** Whether the image's strips have no compression, which tiff-decoding.ts reads a part at a time. */
+export const isInUncompressedStrips = (image: TiffImage) => image.compression === 1 && !image.tiled;
+
+/**
+ * The geometry of the image's strips or tiles, decompressed; null where the decoding would hold more than
+ * maxBlockBytes of one at a time, or where the directory gives fewer of them than the image's size needs.
+ */
+export function blocksOf(image: TiffImage): TiffBlocks | null {
+  const { width, height, blockWidth, blockHeight, planar, compression, samplesPerPixel, bitsPerSample } = image;
+  const samples = planar === 2 ? 1 : compression === 7 ? 3 : samplesPerPixel;
+  const bits = compression === 7 ? 8 : bitsPerSample;
+  const rowBytes = Math.ceil(blockWidth * samples * bits / 8);
+  const blocks = {
+    across: image.tiled ? Math.ceil(width / blockWidth) : 1, down: Math.ceil(height / blockHeight),
+    planes: planar === 2 ? samplesPerPixel : 1, samples, bits, rowBytes, bytes: rowBytes * blockHeight,
+  };
+  const largestRead = isInUncompressedStrips(image) ? rowBytes : blocks.bytes;
+  return largestRead <= maxBlockBytes && blocks.across * blocks.down * blocks.planes <= image.offsets.length ? blocks : null;
+}
+
+/**
+ * Whether tiff-decoding.ts decodes the image: what the TIFF files of photos, scanners, drones and GIS hold, in strips
+ * or tiles that it can hold (blocksOf). Not floating point, as of a GIS's heights, nor the codings of fax, of
+ * old-style JPEG, of LogLuv or of CIELab, which no photo with a location was seen to have.
  */
 export function isDecodable(image: TiffImage): boolean {
   const { compression, photometric, bitsPerSample: bits, samplesPerPixel: samples, planar, predictor, sampleFormat } = image;
-  if (![1, 5, 7, 8, 32773, 32946].includes(compression) || ![1, 2].includes(predictor) || sampleFormat === 3)
+  if (![1, 5, 7, 8, 32773, 32946].includes(compression) || ![1, 2].includes(predictor) || sampleFormat === 3
+    || ![1, 2].includes(image.fillOrder) || !blocksOf(image))
     return false;
   // Signed samples are those of a grey band, as some cameras of heat write.
   if (sampleFormat === 2 && photometric > 1)
@@ -405,6 +453,9 @@ export type TiffThumbnailSource =
 
 const longerSideOf = (source: { width: number, height: number }) => Math.max(source.width, source.height);
 
+/** The image of the first page, the photo; undefined where its directory describes none that can be read. */
+const firstPageOf = (structure: TiffStructure) => structure.images.find(image => image.kind === 'first');
+
 /**
  * What the thumbnail of `longerSide` pixels on its longer side is made from: the smallest of the images that the app
  * decodes and the JPEGs that the page decodes that is as large as the thumbnail, or the largest of them where none is;
@@ -416,17 +467,18 @@ const longerSideOf = (source: { width: number, height: number }) => Math.max(sou
  * Details:
  * - The images are the first page and its reduced copies of its shape and no larger: those that the first page's
  *   SubIFDs point to, and the pages that NewSubfileType says are reduced copies, a GeoTIFF's overviews; not a mask,
- *   nor another page, nor an image of another page's SubIFDs. Not one larger than maxDecodedPixels, so that a reduced
- *   copy, of any size, is taken rather than none.
+ *   nor another page, nor an image of another page's SubIFDs; none where the first directory describes no image that
+ *   can be read. Not one larger than maxDecodedPixels, nor one that the decoding does not take (isDecodable), as of a
+ *   strip too large, so that a reduced copy, of any size, is taken rather than none.
  * - The JPEGs are those of the first page and of its reduced copies, and one of a directory that describes no image,
- *   as EXIF's IFD1: not one of another page's image. A JPEG is preferred to an image of its size, as the page decodes
- *   it with Chromium's decoder.
+ *   as EXIF's IFD1: not one of another page's image, nor of another page's SubIFDs. A JPEG is preferred to an image of
+ *   its size, as the page decodes it with Chromium's decoder.
  * - Not the JPEG that a place shows as the file's EXIF thumbnail: the page has the app make a thumbnail only where
  *   that one is smaller than the size, or cannot be shown, as it lies on its side or does not decode (needsMadeThumbnail
  *   in src/app/jpeg-png-thumbnail/jpeg-png-thumbnail.service.ts).
  */
 export function sourceForThumbnail(structure: TiffStructure, longerSide: number): TiffThumbnailSource | null {
-  const [first] = structure.images;
+  const first = firstPageOf(structure);
   const isCopyOfFirst = (image: TiffImage) => image !== first && first && !(image.subfileType & 4)
     && (image.kind === 'sub' || (image.kind === 'page' && (image.subfileType & 1)))
     && image.width <= first.width && image.height <= first.height
@@ -454,7 +506,7 @@ export function sourceForThumbnail(structure: TiffStructure, longerSide: number)
  * that describes no image, as EXIF's IFD1; not the pixels of an image of old-style JPEG.
  */
 export function exifThumbnailOf(structure: TiffStructure): TiffJpeg | undefined {
-  const [first] = structure.images;
+  const first = firstPageOf(structure);
   return structure.jpegs.filter(jpeg => jpeg.role === 'thumbnail' && (!jpeg.ofImage || jpeg.ofImage === first)
     && longerSideOf(jpeg) <= maxExifThumbnailLongerSide).sort((a, b) => longerSideOf(b) - longerSideOf(a))[0];
 }

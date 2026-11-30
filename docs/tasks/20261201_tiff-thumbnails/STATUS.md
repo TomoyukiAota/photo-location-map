@@ -94,8 +94,17 @@ time / the most memory of the process.
   are not UTIF2's declared API.
 - Against broken or crafted files: of an image, only as many offsets of strips or tiles as its size needs are read, and
   at most 32 MB of the values of a file's directories together, which several directories may share; a JPEG of the
-  file up to 64 MB; a strip without compression within the bytes that it is said to have; and the utility process
-  decodes a file only of the size and the time that the main process read its directories of.
+  file up to 64 MB; a strip without compression within the bytes that it is said to have; the decoding's memory is
+  that of the thumbnail and of one strip or tile, whatever the sides of the image; an image of a strip or a tile larger
+  than the decoding holds is left out of the choice, as one over 500 megapixels is; and the utility process decodes
+  only the file whose directories the main process read, by its device and inode, at the same size and time, and
+  gives no thumbnail of a file that changed while it was decoded.
+- The decoding takes FillOrder 2, whose bits of each byte come from the lowest, as libtiff does, and signed grey of
+  every depth within its range, where white is zero too.
+- A row of the folder tree costs no more: `test/performance/tree-rows.mjs` with 2,000 photos, medians of 3 trials, the
+  build of `main` against this one's: the folder opened in 1,446 and 1,260 ms, its rows made again in 367 and 328 ms,
+  a checkbox in 48 and 47 ms, Undo in 48 and 43 ms; 16.7 ms a frame while scrolling, 57,051 nodes, 8,505 listeners
+  and a heap of 46.7 MB in both.
 - The e2e case of the image that says that a photo has no thumbnail, which came from `main` at the same time, had two
   TIFF files without compression, of which the app now makes thumbnails: their image is in JPEG 2000 now, which it
   does not decode (`tiffWithDirectoriesAfterPixels()` takes the compression).
@@ -107,3 +116,6 @@ time / the most memory of the process.
 - exifr reads the location of MicaSense's TIFF files, but not their DateTimeOriginal, which exiftool reads.
 - The search for faces looks at a TIFF photo's EXIF thumbnail only, not at the thumbnail that the app now makes.
 - A GeoTIFF's location is in its GeoKeys, which the app does not read, so it is not on the map.
+- The main process checks the real path of a photo (`showablePathIn()`), then opens the file by that path, as it does
+  for the page's photos (`plm-file:`) and for CR3 files: a file that another program replaces with a link in between is
+  read. Opening the file first and comparing it with the real path would close that for all of them at once.

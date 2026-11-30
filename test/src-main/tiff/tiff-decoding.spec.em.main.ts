@@ -98,6 +98,36 @@ describe('Decoding an image of a TIFF file for its thumbnail (in main process)',
       samples: (x: number, y: number) => [(x < 60) === (y < 40) ? 0 : 1] }] })), blackAndWhite, 0, '1 bit');
   });
 
+  it('takes the bits of each byte from the lowest where FillOrder says so, as some fax software writes them, compressed or not', async () => {
+    // Eight pixels of black and white in a byte, of which only the first is white.
+    for (const compression of ['none', 'lzw'] as const) {
+      const image = await decoded(tiffFile({ pages: [{ width: 8, height: 1, samplesPerPixel: 1, bitsPerSample: 1, compression, fillOrder: 2,
+        samples: (x: number) => [x === 0 ? 1 : 0] }] }), 8);
+      assert.deepStrictEqual(Array.from({ length: 8 }, (_, x) => image.rgba[x * 4]), [255, 0, 0, 0, 0, 0, 0, 0], compression);
+    }
+    assertQuarters(await decoded(tiffFile({ pages: [{ width: 120, height: 80, samples: quarters(120, 80), compression: 'deflate', fillOrder: 2 }] })),
+      colors, 1, '8-bit RGB');
+  });
+
+  it('decodes signed grey of 4 and 8 bits within their ranges, where white is zero too', async () => {
+    // The lowest and the highest values of each: black and white, or white and black where white is zero.
+    for (const [bits, lowest, highest] of [[4, -8, 7], [8, -128, 127]] as const)
+      for (const photometric of [1, 0]) {
+        const image = await decoded(tiffFile({ pages: [{ width: 2, height: 1, samplesPerPixel: 1, bitsPerSample: bits, sampleFormat: 2, photometric,
+          samples: (x: number) => [x === 0 ? lowest : highest] }] }), 2);
+        assert.deepStrictEqual([image.rgba[0], image.rgba[4]], photometric === 1 ? [0, 255] : [255, 0], JSON.stringify({ bits, photometric }));
+      }
+  });
+
+  it('decodes a row wider than it reads into numbers at once, of 80,000 pixels of black and white', async () => {
+    // White to the 66,000th pixel, past the first part of 65,536, where a column of the thumbnail ends: 330 of 400.
+    const image = await decoded(tiffFile({ pages: [{ width: 80_000, height: 2, samplesPerPixel: 1, bitsPerSample: 1,
+      samples: (x: number) => [x < 66_000 ? 1 : 0] }] }), 400);
+    assert.deepStrictEqual([image.width, image.height], [400, 1]);
+    const greys = Array.from({ length: 400 }, (_, x) => image.rgba[x * 4]);
+    assert.deepStrictEqual([greys.slice(0, 330).every(grey => grey === 255), greys.slice(330).every(grey => grey === 0)], [true, true]);
+  });
+
   it('stretches a band of 12 bits whose values are signed, from below zero to above', async () => {
     // -2 on the left and 2 on the right, which are 4094 and 2 unsigned.
     const image = await decoded(tiffFile({ pages: [{ width: 64, height: 16, samplesPerPixel: 1, bitsPerSample: 12, sampleFormat: 2,
@@ -128,7 +158,8 @@ describe('Decoding an image of a TIFF file for its thumbnail (in main process)',
   /** An image of 8-bit RGB in one strip without compression, of the size given, which `read` gives the bytes of. */
   const oneStrip = (width: number, height: number, byteCount = width * height * 3): TiffImage => ({
     kind: 'first', width, height, bitsPerSample: 8, samplesPerPixel: 3, sampleFormat: 1, compression: 1, photometric: 2,
-    planar: 1, predictor: 1, subfileType: 0, tiled: false, blockWidth: width, blockHeight: height, offsets: [1000], byteCounts: [byteCount],
+    planar: 1, predictor: 1, fillOrder: 1, subfileType: 0, tiled: false, blockWidth: width, blockHeight: height, offsets: [1000],
+    byteCounts: [byteCount],
   });
 
   it('reads a strip without compression 8 MB at a time, so that one of any size is decoded, as one of 288 MB', async () => {

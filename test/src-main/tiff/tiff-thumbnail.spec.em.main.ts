@@ -54,15 +54,32 @@ describe('The JPEG from which the page makes the thumbnail of a TIFF photo (in m
     assert.deepStrictEqual([first.width, first.height, first.data[0]], [800, 600, 0]);
   });
 
-  it('is not made of a file that changed after its directories were read, whose pixels would not be those of its orientation and time', async () => {
-    const file = write('replaced.tif', tiffFile({ pages: [{ width: 64, height: 48, samples: halves(64) }] }));
+  it('is not made of another file than the one whose directories were read, nor of one that changed then or while it was decoded, whose pixels would not be those of its orientation and time', async () => {
+    const file = write('replaced.tif', tiffFile({ pages: [{ width: 64, height: 48, samples: halves(64), rowsPerStrip: 8 }] }));
     const handle = await fs.promises.open(file, 'r');
     try {
       const structure = await readTiffStructure(handle);
-      const { size, mtimeMs } = await handle.stat();
-      await decodeToJpeg(file, structure.images[0], true, 400, { size, mtimeMs });
-      await assert.rejects(decodeToJpeg(file, structure.images[0], true, 400, { size, mtimeMs: mtimeMs - 1000 }), /changed/);
-      await assert.rejects(decodeToJpeg(file, structure.images[0], true, 400, { size: size + 1, mtimeMs }), /changed/);
+      const { dev, ino, size, mtimeMs } = await handle.stat();
+      const version = { dev, ino, size, mtimeMs };
+      await decodeToJpeg(file, structure.images[0], true, 400, version);
+      for (const changed of [{ mtimeMs: mtimeMs - 1000 }, { size: size + 1 }, { ino: ino + 1 }, { dev: dev + 1 }])
+        await assert.rejects(decodeToJpeg(file, structure.images[0], true, 400, { ...version, ...changed }), /changed after/, JSON.stringify(changed));
+
+      // Another program writes the file between the reads of two of its six strips.
+      const prototype = Object.getPrototypeOf(handle) as { read: (...args: unknown[]) => Promise<unknown> };
+      const read = prototype.read;
+      let reads = 0;
+      prototype.read = function (this: unknown, ...args: unknown[]) {
+        if (++reads === 2)
+          fs.utimesSync(file, new Date(), new Date(mtimeMs + 5000));
+        return read.apply(this, args);
+      };
+      try {
+        await assert.rejects(decodeToJpeg(file, structure.images[0], true, 400, version), /changed while it was decoded/);
+      } finally {
+        prototype.read = read;
+      }
+      assert.strictEqual(reads > 2, true, `${reads} reads`);
     } finally {
       await handle.close();
     }

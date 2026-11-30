@@ -23,6 +23,10 @@ import { writeDegreesMinutesSeconds } from './jpeg-with-location-and-date.mjs';
  * @property {number} [sampleFormat] 2 for signed integers.
  * @property {number[]} [colorMap] For photometric 3, 3 × 2^bitsPerSample values of 16 bits.
  * @property {Uint8Array} [jpegInterchange] A JPEG that the image's directory points to with JPEGInterchangeFormat.
+ * @property {boolean} [withoutStrips] Its directory leaves out where its strips or tiles are, as one that describes no
+ *   image does, as EXIF's IFD1, or a broken one.
+ * @property {number} [fillOrder] FillOrder: 2 for the bits of each byte of its strips or tiles from the lowest, as some
+ *   fax software writes them, compressed or not.
  * @property {TiffImageSpec[]} [subIfds] Of a page after the first, images that its SubIFDs point to.
  */
 
@@ -166,7 +170,17 @@ function blocksOf(image, littleEndian) {
         blocks.push(compression === 'deflate' ? deflateSync(raw) : compression === 'lzw' ? lzwEncode(raw)
           : compression === 'packbits' ? Buffer.concat(rowBytes.map(packBits)) : raw);
       }
-  return { blocks, blockWidth, blockHeight };
+  // FillOrder 2 turns the bits of each byte of what is written, as libtiff does.
+  return { blocks: image.fillOrder === 2 ? blocks.map(withBitsReversed) : blocks, blockWidth, blockHeight };
+}
+
+/** A copy of `bytes` with the bits of each byte in the other order. */
+function withBitsReversed(bytes) {
+  return Buffer.from(bytes.map(byte => {
+    let reversed = 0;
+    for (let bit = 0; bit < 8; bit++) if (byte & (1 << bit)) reversed |= 0x80 >> bit;
+    return reversed;
+  }));
 }
 
 const compressionCodes = { none: 1, lzw: 5, jpeg: 7, deflate: 8, packbits: 32773 };
@@ -226,13 +240,15 @@ export function tiffFile(file) {
 
   const pages = file.pages.map(withDefaults), subIfds = (file.subIfds ?? []).map(withDefaults);
   const pixelsOf = image => {
+    if (image.withoutStrips) return null;
     const { blocks, blockWidth, blockHeight } = blocksOf(image, littleEndian);
     return { offsets: blocks.map(block => append(block)), counts: blocks.map(block => block.length), blockWidth, blockHeight };
   };
   const pagePixels = pages.map(pixelsOf), subPixels = subIfds.map(pixelsOf);
   const pageSubs = pages.map((image, index) => index > 0 ? (image.subIfds ?? []).map(withDefaults) : []);
   const pageSubPixels = pageSubs.map(subs => subs.map(pixelsOf));
-  const pageJpegsAt = pages.map(image => image.jpegInterchange && append(image.jpegInterchange));
+  const jpegAtOf = image => image.jpegInterchange && append(image.jpegInterchange);
+  const pageJpegsAt = pages.map(jpegAtOf), subJpegsAt = subIfds.map(jpegAtOf), pageSubJpegsAt = pageSubs.map(subs => subs.map(jpegAtOf));
   const photoshop = file.photoshopThumbnail && photoshopResources(file.photoshopThumbnail);
   const exifThumbnailAt = file.exifThumbnail && append(file.exifThumbnail);
 
@@ -296,6 +312,8 @@ export function tiffFile(file) {
     if (image.predictor) entries.push({ tag: 317, type: types.SHORT, values: [2] });
     if (image.sampleFormat !== 1) entries.push({ tag: 339, type: types.SHORT, values: Array(image.samplesPerPixel).fill(image.sampleFormat) });
     if (image.colorMap) entries.push({ tag: 320, type: types.SHORT, values: image.colorMap });
+    if (image.fillOrder) entries.push({ tag: 266, type: types.SHORT, values: [image.fillOrder] });
+    if (!pixels) return entries;
     if (image.tile) {
       entries.push({ tag: 322, type: types.LONG, values: [pixels.blockWidth] }, { tag: 323, type: types.LONG, values: [pixels.blockHeight] },
         { tag: 324, type: offsetType, values: pixels.offsets }, { tag: 325, type: offsetType, values: pixels.counts });
@@ -306,8 +324,13 @@ export function tiffFile(file) {
     return entries;
   };
 
-  const subStarts = subIfds.map((image, index) => writeDirectory(imageEntries(image, subPixels[index])).start);
-  const pageSubStarts = pageSubs.map((subs, page) => subs.map((image, index) => writeDirectory(imageEntries(image, pageSubPixels[page][index])).start));
+  /** The entries of the JPEG that the image's directory points to, written at `at`. */
+  const jpegEntries = (image, at) => image.jpegInterchange ? [
+    { tag: 513, type: types.LONG, values: [at] }, { tag: 514, type: types.LONG, values: [image.jpegInterchange.length] },
+  ] : [];
+  const subStarts = subIfds.map((image, index) => writeDirectory([...imageEntries(image, subPixels[index]), ...jpegEntries(image, subJpegsAt[index])]).start);
+  const pageSubStarts = pageSubs.map((subs, page) => subs.map((image, index) =>
+    writeDirectory([...imageEntries(image, pageSubPixels[page][index]), ...jpegEntries(image, pageSubJpegsAt[page][index])]).start));
   const firstExtras = [];
   if (file.orientation) firstExtras.push({ tag: 274, type: types.SHORT, values: [file.orientation] });
   if (photoshop) firstExtras.push({ tag: 34377, type: types.UNDEFINED, values: [...photoshop] });
@@ -331,11 +354,8 @@ export function tiffFile(file) {
     ]);
     firstExtras.push({ tag: 0x8825, type: offsetType, values: [gps.start] });
   }
-  const pageJpegEntries = index => pages[index].jpegInterchange ? [
-    { tag: 513, type: types.LONG, values: [pageJpegsAt[index]] }, { tag: 514, type: types.LONG, values: [pages[index].jpegInterchange.length] },
-  ] : [];
   const pageSubEntries = index => pageSubStarts[index].length ? [{ tag: 330, type: offsetType, values: pageSubStarts[index] }] : [];
-  const directories = pages.map((image, index) => writeDirectory([...imageEntries(image, pagePixels[index]), ...pageJpegEntries(index),
+  const directories = pages.map((image, index) => writeDirectory([...imageEntries(image, pagePixels[index]), ...jpegEntries(image, pageJpegsAt[index]),
     ...pageSubEntries(index), ...(index === 0 ? firstExtras : [])]));
   if (file.exifThumbnail) {
     directories.push(writeDirectory([

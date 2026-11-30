@@ -25,7 +25,7 @@ export async function readTiffJpegForThumbnail(filePath: string, longerSide: num
     let lastModified: string;
     const handle = await open(filePath, 'r');
     try {
-      const { size, mtime, mtimeMs } = await handle.stat();
+      const { dev, ino, size, mtime, mtimeMs } = await handle.stat();
       lastModified = mtime.toISOString();
       const structure = await readTiffStructure(handle);
       const source = structure && sourceForThumbnail(structure, longerSide);
@@ -35,7 +35,8 @@ export async function readTiffJpegForThumbnail(filePath: string, longerSide: num
         const bytes = await readAt(handle, source.jpeg.offset, source.jpeg.length);
         return isCutShort(bytes) ? null : { bytes, orientation: structure.orientation, lastModified };
       }
-      decode = { image: source.image, littleEndian: structure.littleEndian, orientation: structure.orientation, version: { size, mtimeMs } };
+      decode = { image: source.image, littleEndian: structure.littleEndian, orientation: structure.orientation,
+        version: { dev, ino, size, mtimeMs } };
     } finally {
       await handle.close();
     }

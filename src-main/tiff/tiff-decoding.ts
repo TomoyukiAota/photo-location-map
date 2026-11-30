@@ -1,6 +1,6 @@
 import { inflateRawSync, inflateSync } from 'node:zlib';
 import UTIF from 'utif2';
-import type { TiffImage } from './tiff-file.js';
+import { blocksOf, isInUncompressedStrips, maxBlockBytes, type TiffBlocks, type TiffImage } from './tiff-file.js';
 
 // TL;DR: Decodes an image of a TIFF file (tiff-file.ts) to RGBA of at most `longerSide` pixels on its longer side, a
 // strip or a tile at a time, each added to a box filter as it comes: the memory is one strip or tile and the thumbnail,
@@ -37,45 +37,51 @@ export interface DecodedTiffImage {
   readonly rgba: Uint8Array;
 }
 
-/**
- * The most bytes of a strip or a tile decompressed whole, which a broken file could claim more of. A strip without
- * compression is read a part at a time instead, as a file may hold its whole image in one, of any size.
- */
-const maxBlockBytes = 256 * 1024 * 1024;
 /** How much of a strip without compression is read at a time. */
 const uncompressedChunkBytes = 8 * 1024 * 1024;
+/**
+ * How many pixels of a row are read into numbers at a time, other than of 8-bit RGB and grey, which are added as they
+ * are: so that the numbers of a strip millions of pixels wide do not take gigabytes. A multiple of 8, so that each part
+ * starts at a byte, whatever the bits of a sample.
+ */
+const segmentColumns = 65_536;
 
-/** Sums of the pixels that fall in each pixel of the scaled-down image, by channel. */
+/**
+ * Sums of the pixels that fall in each pixel of the scaled-down image, by channel: column x of the image falls in
+ * column floor(x × outWidth / width) of the scaled-down image, and its rows likewise. Its memory is that of the
+ * scaled-down image, whatever the size of the image: a table of the image's rows would take 200 MB for one of
+ * 1 × 50,000,000 pixels.
+ */
 class BoxFilter {
   public readonly outWidth: number;
   public readonly outHeight: number;
   public readonly sums: Float64Array;
-  /** For each column of the image, where its pixel of the scaled-down image is in a row of the sums. */
-  public readonly columnAt: Int32Array;
-  /** For each row of the image, where its row of the scaled-down image starts in the sums. */
-  public readonly rowAt: Int32Array;
   private readonly columnCounts: Uint32Array;
   private readonly rowCounts: Uint32Array;
 
-  public constructor(width: number, height: number, public readonly channels: number, longerSide: number) {
+  public constructor(private readonly width: number, private readonly height: number, public readonly channels: number,
+                     longerSide: number) {
     const scale = Math.min(1, longerSide / Math.max(width, height));
     this.outWidth = Math.max(1, Math.round(width * scale));
     this.outHeight = Math.max(1, Math.round(height * scale));
     this.sums = new Float64Array(this.outWidth * this.outHeight * channels);
-    this.columnAt = new Int32Array(width);
-    this.columnCounts = new Uint32Array(this.outWidth);
-    for (let x = 0; x < width; x++) {
-      const column = Math.min(this.outWidth - 1, Math.floor(x * this.outWidth / width));
-      this.columnAt[x] = column * channels;
-      this.columnCounts[column]++;
-    }
-    this.rowAt = new Int32Array(height);
-    this.rowCounts = new Uint32Array(this.outHeight);
-    for (let y = 0; y < height; y++) {
-      const row = Math.min(this.outHeight - 1, Math.floor(y * this.outHeight / height));
-      this.rowAt[y] = row * this.outWidth * channels;
-      this.rowCounts[row]++;
-    }
+    this.columnCounts = countsOf(width, this.outWidth);
+    this.rowCounts = countsOf(height, this.outHeight);
+  }
+
+  /** Where row `y` of the image is added in the sums: the start of its row of the scaled-down image. */
+  public rowStart(y: number): number {
+    return Math.floor(y * this.outHeight / this.height) * this.outWidth * this.channels;
+  }
+
+  /** The column of the scaled-down image that column `x` of the image falls in. */
+  public columnOf(x: number): number {
+    return Math.floor(x * this.outWidth / this.width);
+  }
+
+  /** The first column of the image past those that fall in `column` of the scaled-down image. */
+  public columnEnd(column: number): number {
+    return firstOf(column + 1, this.width, this.outWidth);
   }
 
   /** The average of each channel of each pixel of the scaled-down image. */
@@ -92,37 +98,42 @@ class BoxFilter {
   }
 }
 
+/**
+ * The first of `size` pixels along a side that falls in pixel `index` of the `outSize` of the scaled-down image: the
+ * smallest p with floor(p × outSize / size) ≥ index. Exact, as the products stay below 2^53: an image has at most
+ * 500 million pixels, and a thumbnail at most 2,000 on a side.
+ */
+const firstOf = (index: number, size: number, outSize: number) => Math.ceil(index * size / outSize);
+
+/** How many of `size` pixels along a side fall in each of the `outSize` pixels of the scaled-down image: one or more. */
+function countsOf(size: number, outSize: number): Uint32Array {
+  const counts = new Uint32Array(outSize);
+  for (let index = 0; index < outSize; index++)
+    counts[index] = firstOf(index + 1, size, outSize) - firstOf(index, size, outSize);
+  return counts;
+}
+
 /** How the samples of a pixel become the channels of the box filter. */
 type Coding = 'rgb' | 'grey' | 'palette' | 'cmyk' | 'plane';
 
-/** The geometry of the image's strips or tiles, decompressed. */
-interface Blocks {
-  readonly across: number;
-  readonly down: number;
-  readonly planes: number;
-  /** The samples of a pixel in a block: 1 in a plane of its own, 3 for JPEG, which comes out as RGB. */
-  readonly samples: number;
-  readonly bits: number;
-  readonly rowBytes: number;
-  readonly bytes: number;
-}
+/** Each byte with its bits in the other order. */
+const reversedBits = Uint8Array.from({ length: 256 }, (_, byte) => {
+  let reversed = 0;
+  for (let bit = 0; bit < 8; bit++)
+    if (byte & (1 << bit))
+      reversed |= 0x80 >> bit;
+  return reversed;
+});
 
-/** Whether the image's strips have no compression, which are read a part at a time. */
-const isInUncompressedStrips = (image: TiffImage) => image.compression === 1 && !image.tiled;
-
-function blocksOf(image: TiffImage): Blocks {
-  const { width, height, blockWidth, blockHeight, planar, compression, samplesPerPixel, bitsPerSample } = image;
-  const samples = planar === 2 ? 1 : compression === 7 ? 3 : samplesPerPixel;
-  const bits = compression === 7 ? 8 : bitsPerSample;
-  const rowBytes = Math.ceil(blockWidth * samples * bits / 8);
-  const blocks = {
-    across: image.tiled ? Math.ceil(width / blockWidth) : 1, down: Math.ceil(height / blockHeight),
-    planes: planar === 2 ? samplesPerPixel : 1, samples, bits, rowBytes, bytes: rowBytes * blockHeight,
-  };
-  const largestRead = isInUncompressedStrips(image) ? rowBytes : blocks.bytes;
-  if (largestRead > maxBlockBytes || blocks.across * blocks.down * blocks.planes > image.offsets.length)
-    throw new Error(`The image's strips or tiles are not as its directory says (${blocks.bytes} bytes each).`);
-  return blocks;
+/**
+ * A copy of `data` with the bits of each byte in the other order: of the strips or tiles of an image of FillOrder 2,
+ * which have them from the lowest, turned before anything else, compressed or not, as libtiff does.
+ */
+function withBitsReversed(data: Uint8Array): Uint8Array {
+  const reversed = new Uint8Array(data.length);
+  for (let at = 0; at < data.length; at++)
+    reversed[at] = reversedBits[data[at]];
+  return reversed;
 }
 
 /** Decompresses a strip or a tile into `block`, which has a buffer of its own; zeros where the data end early. */
@@ -167,7 +178,7 @@ function swapBytes(block: Uint8Array): void {
 }
 
 /** Undoes horizontal differencing (Predictor 2) of the rows of a block, in place. */
-function undoPredictor(block: Uint8Array, blocks: Blocks, blockWidth: number, rows: number): void {
+function undoPredictor(block: Uint8Array, blocks: TiffBlocks, blockWidth: number, rows: number): void {
   const step = blocks.samples;
   if (blocks.bits === 16) {
     const samples = new Uint16Array(block.buffer, block.byteOffset, block.length >> 1);
@@ -207,11 +218,14 @@ function readSamples(block: Uint8Array, block16: Uint16Array, rowStart: number, 
         values[index] = signed && value >= 2048 ? value - 4096 : value;
       }
       return;
-    default: // 1, 2 and 4 bits, the first in the highest bits of a byte.
+    default: { // 1, 2 and 4 bits, the first in the highest bits of a byte.
+      const half = 1 << (bits - 1);
       for (let index = 0; index < count; index++) {
         const bit = index * bits;
-        values[index] = (block[rowStart + (bit >> 3)] >> (8 - bits - (bit & 7))) & ((1 << bits) - 1);
+        const value = (block[rowStart + (bit >> 3)] >> (8 - bits - (bit & 7))) & ((1 << bits) - 1);
+        values[index] = signed && value >= half ? value - 2 * half : value;
       }
+    }
   }
 }
 
@@ -223,11 +237,13 @@ function readSamples(block: Uint8Array, block16: Uint16Array, rowStart: number, 
 export async function decodeTiffImage(read: ReadPart, image: TiffImage, littleEndian: boolean, longerSide: number): Promise<DecodedTiffImage> {
   const { width, height, blockWidth, blockHeight, photometric, compression, samplesPerPixel } = image;
   const blocks = blocksOf(image);
+  if (!blocks)
+    throw new Error(`The image's strips or tiles are not as its directory says, or one is larger than ${maxBlockBytes} bytes.`);
   const coding: Coding = compression === 7 ? (photometric === 1 ? 'grey' : 'rgb')
     : photometric === 2 ? (image.planar === 2 ? 'plane' : 'rgb') : photometric === 3 ? 'palette' : photometric === 5 ? 'cmyk' : 'grey';
   const channels = coding === 'grey' ? 1 : 3;
   const box = new BoxFilter(width, height, channels, longerSide);
-  const { sums, columnAt, rowAt } = box;
+  const { sums } = box;
   const maxValue = 2 ** blocks.bits - 1;
   const signed = image.sampleFormat === 2;
   const whiteIsZero = photometric === 0;
@@ -236,14 +252,20 @@ export async function decodeTiffImage(read: ReadPart, image: TiffImage, littleEn
   const chunkRows = Math.max(1, Math.floor(uncompressedChunkBytes / blocks.rowBytes));
   const block = new Uint8Array(isInUncompressedStrips(image) ? Math.min(blocks.bytes, chunkRows * blocks.rowBytes) : blocks.bytes);
   const block16 = new Uint16Array(block.buffer, 0, block.length >> 1);
-  const values = new Float64Array(blockWidth * blocks.samples);
+  const values = new Float64Array(Math.min(blockWidth, segmentColumns) * blocks.samples);
   /** Adds `columns` pixels of a row of the block, from its byte `rowStart`, as row `y` of the image from column `x0`. */
   const addRow = (rowStart: number, y: number, x0: number, columns: number, plane: number) => {
-    const row = rowAt[y], step = blocks.samples;
+    const step = blocks.samples, end = x0 + columns;
+    // The column of the scaled-down image that the pixel falls in, where it is in the sums, and the column of the image
+    // that falls in the next one.
+    let column = box.columnOf(x0), sum = box.rowStart(y) + column * channels, next = box.columnEnd(column);
     if (blocks.bits === 8 && !signed && (coding === 'rgb' || (coding === 'grey' && !whiteIsZero))) {
       // The most common: 8-bit RGB or grey, added as they are.
-      for (let x = 0, at = rowStart; x < columns; x++, at += step) {
-        const sum = row + columnAt[x0 + x];
+      for (let x = x0, at = rowStart; x < end; x++, at += step) {
+        if (x >= next) {
+          next = box.columnEnd(++column);
+          sum += channels;
+        }
         sums[sum] += block[at];
         if (channels === 3) {
           sums[sum + 1] += block[at + 1];
@@ -252,39 +274,52 @@ export async function decodeTiffImage(read: ReadPart, image: TiffImage, littleEn
       }
       return;
     }
-    readSamples(block, block16, rowStart, columns * step, blocks.bits, signed, values);
-    for (let x = 0, at = 0; x < columns; x++, at += step) {
-      const sum = row + columnAt[x0 + x];
-      switch (coding) {
-        case 'grey':
-          sums[sum] += whiteIsZero ? maxValue - values[at] : values[at];
-          break;
-        case 'rgb':
-          sums[sum] += values[at] * 255 / maxValue;
-          sums[sum + 1] += values[at + 1] * 255 / maxValue;
-          sums[sum + 2] += values[at + 2] * 255 / maxValue;
-          break;
-        case 'plane':
-          if (plane < 3)
-            sums[sum + plane] += values[at] * 255 / maxValue;
-          break;
-        case 'palette': {
-          const index = values[at], entries = 1 << blocks.bits;
-          sums[sum] += colorMap[index] / 257;
-          sums[sum + 1] += colorMap[entries + index] / 257;
-          sums[sum + 2] += colorMap[2 * entries + index] / 257;
-          break;
+    for (let start = x0; start < end; start += segmentColumns) {
+      const count = Math.min(segmentColumns, end - start);
+      readSamples(block, block16, rowStart + (start - x0) * step * blocks.bits / 8, count * step, blocks.bits, signed, values);
+      for (let x = start, at = 0; x < start + count; x++, at += step) {
+        if (x >= next) {
+          next = box.columnEnd(++column);
+          sum += channels;
         }
-        case 'cmyk': {
-          // Without the ink's profile: the colors are near, a little more of cyan in a blue sky.
-          const black = 1 - values[at + 3] / maxValue;
-          sums[sum] += (1 - values[at] / maxValue) * black * 255;
-          sums[sum + 1] += (1 - values[at + 1] / maxValue) * black * 255;
-          sums[sum + 2] += (1 - values[at + 2] / maxValue) * black * 255;
-          break;
+        switch (coding) {
+          case 'grey':
+            // A signed sample is turned within its range: -1 - v is ~v.
+            sums[sum] += whiteIsZero ? (signed ? -1 - values[at] : maxValue - values[at]) : values[at];
+            break;
+          case 'rgb':
+            sums[sum] += values[at] * 255 / maxValue;
+            sums[sum + 1] += values[at + 1] * 255 / maxValue;
+            sums[sum + 2] += values[at + 2] * 255 / maxValue;
+            break;
+          case 'plane':
+            if (plane < 3)
+              sums[sum + plane] += values[at] * 255 / maxValue;
+            break;
+          case 'palette': {
+            const index = values[at], entries = 1 << blocks.bits;
+            sums[sum] += colorMap[index] / 257;
+            sums[sum + 1] += colorMap[entries + index] / 257;
+            sums[sum + 2] += colorMap[2 * entries + index] / 257;
+            break;
+          }
+          case 'cmyk': {
+            // Without the ink's profile: the colors are near, a little more of cyan in a blue sky.
+            const black = 1 - values[at + 3] / maxValue;
+            sums[sum] += (1 - values[at] / maxValue) * black * 255;
+            sums[sum + 1] += (1 - values[at + 1] / maxValue) * black * 255;
+            sums[sum + 2] += (1 - values[at + 2] / maxValue) * black * 255;
+            break;
+          }
         }
       }
     }
+  };
+
+  /** Reads bytes of a strip or a tile, with the bits of each from the highest. */
+  const readBlock = async (offset: number, length: number) => {
+    const data = await read(offset, length);
+    return image.fillOrder === 2 ? withBitsReversed(data) : data;
   };
 
   for (let blockRow = 0; blockRow < blocks.down; blockRow++) {
@@ -304,7 +339,7 @@ export async function decodeTiffImage(read: ReadPart, image: TiffImage, littleEn
             const length = Math.max(0, Math.min(count * blocks.rowBytes, stripBytes - start));
             block.fill(0);
             if (length > 0)
-              block.set(await read(image.offsets[index] + start, length));
+              block.set(await readBlock(image.offsets[index] + start, length));
             if (blocks.bits === 16 && !littleEndian)
               swapBytes(block.subarray(0, count * blocks.rowBytes));
             for (let row = 0; row < count; row++)
@@ -318,7 +353,7 @@ export async function decodeTiffImage(read: ReadPart, image: TiffImage, littleEn
         if (image.byteCounts[index] === 0)
           block.fill(0);
         else
-          decompress(image, await read(image.offsets[index], image.byteCounts[index]), block);
+          decompress(image, await readBlock(image.offsets[index], image.byteCounts[index]), block);
         if (blocks.bits === 16 && !littleEndian && compression !== 7)
           swapBytes(block);
         if (image.predictor === 2)
@@ -358,7 +393,8 @@ function toRgba(box: BoxFilter, coding: Coding, maxValue: number, bits: number, 
   const pixels = box.outWidth * box.outHeight;
   const rgba = new Uint8Array(pixels * 4);
   if (coding === 'grey') {
-    const [low, high] = bits > 8 ? stretchRange(averages, bits, signed) : [signed ? -128 : 0, signed ? 127 : maxValue];
+    const [low, high] = bits > 8 ? stretchRange(averages, bits, signed)
+      : signed ? [-(2 ** (bits - 1)), 2 ** (bits - 1) - 1] : [0, maxValue];
     const scale = 255 / (high - low);
     for (let pixel = 0; pixel < pixels; pixel++) {
       const grey = Math.max(0, Math.min(255, Math.round((averages[pixel] - low) * scale)));

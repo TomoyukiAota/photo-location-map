@@ -9,11 +9,19 @@ import { readAt, type TiffImage } from './tiff-file.js';
 // Details: The JPEG holds the pixels as the file stores them: the page turns them as the file's orientation says, as
 // it does those of a Canon CR3 photo's JPEG (src/app/jpeg-png-thumbnail/). Its quality is the HEIF thumbnails', 92.
 
-/** The version of a file that the main process read, which the decoding checks the file against. */
+/**
+ * The version of a file that the main process read, which the decoding checks the file against: the same file, by its
+ * device and its inode, at the same size and time.
+ */
 export interface TiffFileVersion {
+  readonly dev: number;
+  readonly ino: number;
   readonly size: number;
   readonly mtimeMs: number;
 }
+
+const isOfVersion = (stats: TiffFileVersion, version: TiffFileVersion) => stats.dev === version.dev
+  && stats.ino === version.ino && stats.size === version.size && stats.mtimeMs === version.mtimeMs;
 
 /** A request of the main process: the image to decode, by a number that the answer repeats. */
 export interface TiffThumbnailRequest {
@@ -33,16 +41,18 @@ const jpegQuality = 92;
 
 /**
  * A JPEG of the image of the TIFF file at `filePath`, of at most `longerSide` pixels on its longer side; rejects where
- * the file is not of `version`, which the main process read the image's directory of, as when it was replaced since.
+ * the file is not of `version`, which the main process read the image's directory of, as when it was replaced since,
+ * or where it changed while it was decoded, which would give pixels of two versions.
  */
 export async function decodeToJpeg(filePath: string, image: TiffImage, littleEndian: boolean, longerSide: number,
                                    version: TiffFileVersion): Promise<Uint8Array> {
   const handle = await open(filePath, 'r');
   try {
-    const { size, mtimeMs } = await handle.stat();
-    if (size !== version.size || mtimeMs !== version.mtimeMs)
+    if (!isOfVersion(await handle.stat(), version))
       throw new Error('The file changed after its directories were read.');
     const { width, height, rgba } = await decodeTiffImage((offset, length) => readAt(handle, offset, length), image, littleEndian, longerSide);
+    if (!isOfVersion(await handle.stat(), version))
+      throw new Error('The file changed while it was decoded.');
     return new Uint8Array(jpegJs.encode({ data: Buffer.from(rgba.buffer, rgba.byteOffset, rgba.byteLength), width, height }, jpegQuality).data);
   } finally {
     await handle.close();
