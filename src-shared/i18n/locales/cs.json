@@ -273,7 +273,7 @@
     },
     "cache": {
       "title": "Mezipaměť miniatur",
-      "generationRequired": "Pro soubory JPEG/PNG bez dostatečně velké miniatury v datech EXIF, pro soubory RAW a pro <heifLink>soubory HEIF</heifLink>, které tento počítač neumí dekódovat grafickým hardwarem, je třeba vytvářet miniatury, což nějakou dobu trvá.",
+      "generationRequired": "Pro soubory JPEG/PNG bez dostatečně velké miniatury v datech EXIF, pro soubory RAW, když je upřednostněna kvalita miniatur, a pro <heifLink>soubory HEIF</heifLink>, které tento počítač neumí dekódovat grafickým hardwarem, je třeba vytvářet miniatury, což nějakou dobu trvá.",
       "thereforeCached": "Vytvořené miniatury se proto ukládají do mezipaměti.",
       "usedNextTime": "Příště se použije mezipaměť, takže se miniatury nebudou vytvářet znovu.",
       "size": "Velikost mezipaměti:",

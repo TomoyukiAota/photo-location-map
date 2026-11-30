@@ -273,7 +273,7 @@
     },
     "cache": {
       "title": "Caché de miniaturas",
-      "generationRequired": "Para os ficheiros JPEG/PNG sen unha miniatura o bastante grande nos seus datos EXIF, para os ficheiros RAW e para os <heifLink>ficheiros HEIF</heifLink> que este ordenador non pode descodificar co seu hardware gráfico, hai que xerar miniaturas, e iso leva tempo.",
+      "generationRequired": "Para os ficheiros JPEG/PNG sen unha miniatura o bastante grande nos seus datos EXIF, para os ficheiros RAW cando se prioriza a calidade das miniaturas e para os <heifLink>ficheiros HEIF</heifLink> que este ordenador non pode descodificar co seu hardware gráfico, hai que xerar miniaturas, e iso leva tempo.",
       "thereforeCached": "Por iso, as miniaturas xeradas gárdanse na caché.",
       "usedNextTime": "A partir da seguinte vez úsase a caché e non se volven xerar as miniaturas.",
       "size": "Tamaño da caché:",

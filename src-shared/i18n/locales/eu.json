@@ -273,7 +273,7 @@
     },
     "cache": {
       "title": "Miniaturen cachea",
-      "generationRequired": "EXIF datuetan behar bezain miniatura handirik ez duten JPEG/PNG fitxategietarako, RAW fitxategietarako eta ordenagailu honek grafikoen hardwarearekin deskodetu ezin dituen <heifLink>HEIF fitxategietarako</heifLink> miniaturak sortu behar dira, eta horrek denbora behar du.",
+      "generationRequired": "EXIF datuetan behar bezain miniatura handirik ez duten JPEG/PNG fitxategietarako, RAW fitxategietarako miniaturen kalitatea lehenesten denean eta ordenagailu honek grafikoen hardwarearekin deskodetu ezin dituen <heifLink>HEIF fitxategietarako</heifLink> miniaturak sortu behar dira, eta horrek denbora behar du.",
       "thereforeCached": "Horregatik, sortutako miniaturak cachean gordetzen dira.",
       "usedNextTime": "Hurrengo alditik aurrera cachea erabiltzen da, eta miniaturak ez dira berriro sortzen.",
       "size": "Cachearen tamaina:",

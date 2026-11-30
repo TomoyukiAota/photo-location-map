@@ -273,7 +273,7 @@
     },
     "cache": {
       "title": "Cache lakaran kecil",
-      "generationRequired": "Fail JPEG/PNG tanpa lakaran kecil yang cukup besar dalam EXIF, fail RAW, dan <heifLink>fail HEIF</heifLink> yang tidak dapat dinyahkod oleh perkakasan grafik komputer ini, memerlukan penjanaan lakaran kecil, dan ini mengambil masa.",
+      "generationRequired": "Fail JPEG/PNG tanpa lakaran kecil yang cukup besar dalam EXIF, fail RAW apabila kualiti lakaran kecil diutamakan, dan <heifLink>fail HEIF</heifLink> yang tidak dapat dinyahkod oleh perkakasan grafik komputer ini, memerlukan penjanaan lakaran kecil, dan ini mengambil masa.",
       "thereforeCached": "Oleh itu, lakaran kecil yang dijana disimpan dalam cache.",
       "usedNextTime": "Pada kali seterusnya, cache akan digunakan supaya lakaran kecil tidak perlu dijana semula.",
       "size": "Saiz cache:",

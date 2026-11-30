@@ -273,7 +273,7 @@
     },
     "cache": {
       "title": "Predmemorija minijatura",
-      "generationRequired": "Za datoteke JPEG/PNG bez dovoljno velike minijature u podacima EXIF, za datoteke RAW i za <heifLink>datoteke HEIF</heifLink> koje grafički hardver ovog računala ne može dekodirati potrebno je izraditi minijature, što traje neko vrijeme.",
+      "generationRequired": "Za datoteke JPEG/PNG bez dovoljno velike minijature u podacima EXIF, za datoteke RAW kad se daje prednost kvaliteti minijatura i za <heifLink>datoteke HEIF</heifLink> koje grafički hardver ovog računala ne može dekodirati potrebno je izraditi minijature, što traje neko vrijeme.",
       "thereforeCached": "Zato se izrađene minijature spremaju u predmemoriju.",
       "usedNextTime": "Od sljedećeg puta koristit će se predmemorija, pa se minijature neće ponovno izrađivati.",
       "size": "Veličina predmemorije:",

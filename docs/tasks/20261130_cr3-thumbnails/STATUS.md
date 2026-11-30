@@ -94,10 +94,11 @@ from.
 ## What the owner chose (2026-11-30)
 
 - At High quality, the thumbnail of a CR3 photo is made as that of a JPEG photo is, at the size chosen, and kept in the
-  cache: from the smallest of the camera's JPEGs that is at least that large, PRVW for up to 1,600 pixels and track 1
-  above that. Fast is as it was.
+  cache: from the smallest of the camera's JPEGs that is at least that large, PRVW up to its own longer side, 1,620
+  pixels from most cameras and 1,440 from a PowerShot SX70 HS, and track 1 above that. Fast is as it was.
 - The text of the setting says so: "For RAW files, they are generated from the JPEG that the camera recorded in the
-  file." The text of the cache lists RAW files among those whose thumbnails are made.
+  file." The text of the cache lists RAW files among those whose thumbnails are made, when thumbnail quality is
+  preferred, as a review of the pull request pointed out that Fast makes none of them.
 - The file for the tests is the original without its sensor data, of 1.4 MB, not the original.
 - The photos taken with HDR PQ are for later.
 

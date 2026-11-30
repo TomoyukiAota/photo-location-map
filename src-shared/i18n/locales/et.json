@@ -273,7 +273,7 @@
     },
     "cache": {
       "title": "Pisipiltide vahemälu",
-      "generationRequired": "JPEG/PNG-failide jaoks, mille EXIF-andmetes pole piisavalt suurt pisipilti, RAW-failide jaoks ja <heifLink>HEIF-failide</heifLink> jaoks, mida see arvuti ei suuda graafikariistvaraga dekodeerida, tuleb luua pisipildid ja see võtab aega.",
+      "generationRequired": "JPEG/PNG-failide jaoks, mille EXIF-andmetes pole piisavalt suurt pisipilti, RAW-failide jaoks, kui eelistatakse pisipiltide kvaliteeti, ja <heifLink>HEIF-failide</heifLink> jaoks, mida see arvuti ei suuda graafikariistvaraga dekodeerida, tuleb luua pisipildid ja see võtab aega.",
       "thereforeCached": "Seepärast salvestatakse loodud pisipildid vahemällu.",
       "usedNextTime": "Järgmisest korrast alates kasutatakse vahemälu ja pisipilte uuesti ei looda.",
       "size": "Vahemälu suurus:",

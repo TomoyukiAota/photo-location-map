@@ -273,7 +273,7 @@
     },
     "cache": {
       "title": "Miniatiūrų talpykla",
-      "generationRequired": "JPEG/PNG failams, kurių EXIF duomenyse nėra pakankamai didelės miniatiūros, RAW failams ir <heifLink>HEIF failams</heifLink>, kurių šio kompiuterio grafinė aparatinė įranga negali iškoduoti, reikia kurti miniatiūras, o tai užtrunka.",
+      "generationRequired": "JPEG/PNG failams, kurių EXIF duomenyse nėra pakankamai didelės miniatiūros, RAW failams, kai pirmenybė teikiama miniatiūrų kokybei, ir <heifLink>HEIF failams</heifLink>, kurių šio kompiuterio grafinė aparatinė įranga negali iškoduoti, reikia kurti miniatiūras, o tai užtrunka.",
       "thereforeCached": "Todėl sukurtos miniatiūros įrašomos į talpyklą.",
       "usedNextTime": "Nuo kito karto naudojama talpykla ir miniatiūros iš naujo nekuriamos.",
       "size": "Talpyklos dydis:",

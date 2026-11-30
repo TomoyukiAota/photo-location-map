@@ -273,7 +273,7 @@
     },
     "cache": {
       "title": "Predpomnilnik sličic",
-      "generationRequired": "Za datoteke JPEG/PNG brez dovolj velike sličice v podatkih EXIF, za datoteke RAW in za <heifLink>datoteke HEIF</heifLink>, ki jih grafična strojna oprema tega računalnika ne zmore dekodirati, je treba ustvariti sličice, kar traja nekaj časa.",
+      "generationRequired": "Za datoteke JPEG/PNG brez dovolj velike sličice v podatkih EXIF, za datoteke RAW, ko ima prednost kakovost sličic, in za <heifLink>datoteke HEIF</heifLink>, ki jih grafična strojna oprema tega računalnika ne zmore dekodirati, je treba ustvariti sličice, kar traja nekaj časa.",
       "thereforeCached": "Zato se ustvarjene sličice shranijo v predpomnilnik.",
       "usedNextTime": "Naslednjič bo uporabljen predpomnilnik, zato sličic ne bo treba znova ustvarjati.",
       "size": "Velikost predpomnilnika:",
