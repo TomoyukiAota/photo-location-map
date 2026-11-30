@@ -229,6 +229,7 @@
     "appearance": {
       "title": "外観",
       "showStatusBar": "ステータスバーを表示",
+      "groupPhotoMarkers": "写真のマーカーをグループ化",
       "autoOpenSinglePhotoAfterZoomIn": "ズームイン後に写真ピンが1つのみの場合に自動で写真を表示",
       "stickyFolders": {
         "title": "スティッキーフォルダー",
@@ -337,7 +338,6 @@
       "zoomOut": "縮小",
       "toggleFullScreen": "フルスクリーンの切り替え",
       "mapFullScreen": "マップをフルスクリーンで表示",
-      "groupPhotoMarkers": "写真のマーカーをグループ化",
       "showPrevious": "前に撮影された写真を表示",
       "showNext": "次に撮影された写真を表示"
     },

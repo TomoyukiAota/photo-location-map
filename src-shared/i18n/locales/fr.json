@@ -229,6 +229,7 @@
     "appearance": {
       "title": "Apparence",
       "showStatusBar": "Afficher la barre d’état",
+      "groupPhotoMarkers": "Regrouper les repères de photos",
       "autoOpenSinglePhotoAfterZoomIn": "Afficher automatiquement la photo après un zoom avant s’il n’y a qu’un seul repère de photo",
       "stickyFolders": {
         "title": "Dossiers fixés",
@@ -337,7 +338,6 @@
       "zoomOut": "Zoom arrière",
       "toggleFullScreen": "Activer/désactiver le plein écran",
       "mapFullScreen": "Carte en plein écran",
-      "groupPhotoMarkers": "Regrouper les repères de photos",
       "showPrevious": "Afficher la photo prise avant",
       "showNext": "Afficher la photo prise après"
     },

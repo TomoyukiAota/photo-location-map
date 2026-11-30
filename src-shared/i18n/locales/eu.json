@@ -229,6 +229,7 @@
     "appearance": {
       "title": "Itxura",
       "showStatusBar": "Erakutsi egoera-barra",
+      "groupPhotoMarkers": "Taldekatu argazkien markatzaileak",
       "autoOpenSinglePhotoAfterZoomIn": "Erakutsi argazkia automatikoki mapa handitu ondoren, argazki-markatzaile bakarra badago",
       "stickyFolders": {
         "title": "Karpeta finkoak",
@@ -337,7 +338,6 @@
       "zoomOut": "Txikitu",
       "toggleFullScreen": "Aktibatu/desaktibatu pantaila osoa",
       "mapFullScreen": "Mapa pantaila osoan",
-      "groupPhotoMarkers": "Taldekatu argazkien markatzaileak",
       "showPrevious": "Erakutsi aurretik ateratako argazkia",
       "showNext": "Erakutsi ondoren ateratako argazkia"
     },

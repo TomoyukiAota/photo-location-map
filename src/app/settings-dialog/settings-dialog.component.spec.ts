@@ -59,6 +59,7 @@ describe('SettingsDialogComponent', () => {
   /** What the Appearance tab tells the dialog, all of its settings: those in use, but for `changed`. */
   const appearance = (changed: Partial<AppearanceSettingsChangedParameter> = {}): AppearanceSettingsChangedParameter => ({
     showStatusBar: settingsInUse.showStatusBar,
+    groupPhotoMarkers: settingsInUse.groupPhotoMarkers,
     autoOpenSinglePhotoAfterZoomIn: settingsInUse.autoOpenSinglePhotoAfterZoomIn,
     stickyFolderRowsMaximum: settingsInUse.stickyFolderRowsMaximum,
     stickyFolderRowsLeftOut: settingsInUse.stickyFolderRowsLeftOut,
@@ -202,6 +203,21 @@ describe('SettingsDialogComponent', () => {
 
     expect(currentUserSettings.showStatusBar).toBe(otherShowStatusBar);
     expect(UserDataStorage.read(UserDataStoragePath.UserSettings.ShowStatusBar)).toBe(otherShowStatusBar);
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it('saves the grouping of the photo markers without a restart and closes', async () => {
+    await createDialog();
+    expect(settingsInUse.groupPhotoMarkers).toBe(BooleanSetting.TrueValue);
+    settingsChanged.appearanceSettingsChanged.next(appearance({ groupPhotoMarkers: BooleanSetting.FalseValue }));
+    await fixture.whenStable();
+    expect(saveButton().disabled).toBe(false);
+    expect(isRestartNoticeShown()).toBe(false);
+
+    saveButton().click();
+
+    expect(currentUserSettings.groupPhotoMarkers).toBe(BooleanSetting.FalseValue);
+    expect(UserDataStorage.read(UserDataStoragePath.LeafletMap.GroupPhotoMarkers)).toBe(BooleanSetting.FalseValue);
     expect(close).toHaveBeenCalledTimes(1);
   });
 

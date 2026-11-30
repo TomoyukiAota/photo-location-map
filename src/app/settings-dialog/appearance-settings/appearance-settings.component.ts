@@ -14,6 +14,7 @@ import {
 } from '../../../../src-shared/user-settings/sticky-folder-rows';
 import { currentUserSettings } from '../../../../src-shared/user-settings/user-settings';
 import { LoadedFilesStatusBarService } from '../../loaded-files-status-bar/service/loaded-files-status-bar.service';
+import { PhotoMarkerGroupingService } from '../../map/leaflet-map/photo-marker-grouping.service';
 import { TranslatePipe } from '../../shared/i18n/translate.pipe';
 import { SettingsChangedService } from '../service/settings-changed.service';
 import { AppearanceSettingsChangedParameter } from './appearance-settings-changed-parameter';
@@ -26,9 +27,11 @@ const leftOutLabels: Record<StickyFolderRowsLeftOut, TranslationKey> = {
 };
 
 /**
- * The Appearance tab: the status bar, the automatic opening of a photo popup after zooming in, and the rows the
- * folder tree keeps at its top when scrolled. Show status bar applies while it is changed, and Cancel restores it
- * (RestoreSettingsService). The other settings apply once saved (SettingsDialogComponent).
+ * The Appearance tab: the status bar, the grouping of the photo markers on the map, the automatic opening of a photo
+ * popup after zooming in, and the rows the folder tree keeps at its top when scrolled. Show status bar and Group photo
+ * markers change what the window shows now, so they apply while they are changed, and Cancel restores them
+ * (RestoreSettingsService). The other settings, of what happens once the map is zoomed in or the folder tree is
+ * scrolled, apply once saved (SettingsDialogComponent).
  */
 @Component({
   selector: 'app-appearance-settings',
@@ -39,8 +42,10 @@ const leftOutLabels: Record<StickyFolderRowsLeftOut, TranslationKey> = {
 export class AppearanceSettingsComponent {
   private settingsChangedService = inject(SettingsChangedService);
   private loadedFilesStatusBarService = inject(LoadedFilesStatusBarService);
+  private photoMarkerGroupingService = inject(PhotoMarkerGroupingService);
 
   public shouldShowStatusBar: boolean;
+  protected shouldGroupPhotoMarkers = BooleanSetting.convertToBoolean(currentUserSettings.groupPhotoMarkers);
   protected autoOpenSinglePhotoAfterZoomIn = BooleanSetting.convertToBoolean(currentUserSettings.autoOpenSinglePhotoAfterZoomIn);
   protected selectedMaximum = currentUserSettings.stickyFolderRowsMaximum;
   protected selectedLeftOut: StickyFolderRowsLeftOut = currentUserSettings.stickyFolderRowsLeftOut;
@@ -59,10 +64,16 @@ export class AppearanceSettingsComponent {
     this.notifySettingsChanged();
   }
 
+  protected handleGroupPhotoMarkersCheckboxChanged() {
+    this.photoMarkerGroupingService.setGrouped(this.shouldGroupPhotoMarkers);
+    this.notifySettingsChanged();
+  }
+
   /** Tells the dialog the settings of the tab as they are now, which Save saves. */
   protected notifySettingsChanged() {
     const parameter = new AppearanceSettingsChangedParameter();
     parameter.showStatusBar = BooleanSetting.convertToSettingValue(this.shouldShowStatusBar);
+    parameter.groupPhotoMarkers = BooleanSetting.convertToSettingValue(this.shouldGroupPhotoMarkers);
     parameter.autoOpenSinglePhotoAfterZoomIn = BooleanSetting.convertToSettingValue(this.autoOpenSinglePhotoAfterZoomIn);
     parameter.stickyFolderRowsMaximum = this.selectedMaximum;
     parameter.stickyFolderRowsLeftOut = this.selectedLeftOut;

@@ -229,6 +229,7 @@
     "appearance": {
       "title": "Apariencia",
       "showStatusBar": "Mostrar la barra de estado",
+      "groupPhotoMarkers": "Agrupar marcadores de fotos",
       "autoOpenSinglePhotoAfterZoomIn": "Mostrar automáticamente la foto después de acercar el mapa si solo hay un marcador de foto",
       "stickyFolders": {
         "title": "Carpetas fijas",
@@ -337,7 +338,6 @@
       "zoomOut": "Alejar",
       "toggleFullScreen": "Activar/desactivar pantalla completa",
       "mapFullScreen": "Mapa en pantalla completa",
-      "groupPhotoMarkers": "Agrupar marcadores de fotos",
       "showPrevious": "Mostrar la foto tomada antes",
       "showNext": "Mostrar la foto tomada después"
     },

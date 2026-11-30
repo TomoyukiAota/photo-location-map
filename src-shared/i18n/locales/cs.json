@@ -229,6 +229,7 @@
     "appearance": {
       "title": "Vzhled",
       "showStatusBar": "Zobrazit stavový řádek",
+      "groupPhotoMarkers": "Seskupovat značky fotografií",
       "autoOpenSinglePhotoAfterZoomIn": "Po přiblížení automaticky zobrazit fotografii, pokud je na mapě pouze jedna značka fotografie",
       "stickyFolders": {
         "title": "Připnuté složky",
@@ -337,7 +338,6 @@
       "zoomOut": "Oddálit",
       "toggleFullScreen": "Zapnout/vypnout celou obrazovku",
       "mapFullScreen": "Mapa na celou obrazovku",
-      "groupPhotoMarkers": "Seskupovat značky fotografií",
       "showPrevious": "Zobrazit fotku pořízenou předtím",
       "showNext": "Zobrazit fotku pořízenou potom"
     },

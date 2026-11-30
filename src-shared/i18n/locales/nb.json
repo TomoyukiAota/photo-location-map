@@ -229,6 +229,7 @@
     "appearance": {
       "title": "Utseende",
       "showStatusBar": "Vis statuslinjen",
+      "groupPhotoMarkers": "Grupper bildemarkører",
       "autoOpenSinglePhotoAfterZoomIn": "Vis bildet automatisk etter innzooming hvis det bare er én bildemarkør",
       "stickyFolders": {
         "title": "Festede mapper",
@@ -337,7 +338,6 @@
       "zoomOut": "Zoom ut",
       "toggleFullScreen": "Fullskjerm av/på",
       "mapFullScreen": "Kart i fullskjerm",
-      "groupPhotoMarkers": "Grupper bildemarkører",
       "showPrevious": "Vis bildet tatt før",
       "showNext": "Vis bildet tatt etter"
     },

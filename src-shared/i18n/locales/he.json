@@ -229,6 +229,7 @@
     "appearance": {
       "title": "מראה",
       "showStatusBar": "הצגת שורת המצב",
+      "groupPhotoMarkers": "קיבוץ סמני תמונות",
       "autoOpenSinglePhotoAfterZoomIn": "הצגת התמונה אוטומטית לאחר התקרבות במפה אם יש רק סמן תמונה אחד",
       "stickyFolders": {
         "title": "תיקיות מוצמדות",
@@ -337,7 +338,6 @@
       "zoomOut": "הקטנה",
       "toggleFullScreen": "מעבר למסך מלא ובחזרה",
       "mapFullScreen": "מפה במסך מלא",
-      "groupPhotoMarkers": "קיבוץ סמני תמונות",
       "showPrevious": "הצגת התמונה שצולמה לפניה",
       "showNext": "הצגת התמונה שצולמה אחריה"
     },

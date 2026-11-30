@@ -229,6 +229,7 @@
     "appearance": {
       "title": "外觀",
       "showStatusBar": "顯示狀態列",
+      "groupPhotoMarkers": "將相片標記分組",
       "autoOpenSinglePhotoAfterZoomIn": "放大地圖後，若只有一個相片標記，就自動顯示該相片",
       "stickyFolders": {
         "title": "置頂資料夾",
@@ -337,7 +338,6 @@
       "zoomOut": "縮小",
       "toggleFullScreen": "切換全螢幕",
       "mapFullScreen": "地圖全螢幕",
-      "groupPhotoMarkers": "將相片標記分組",
       "showPrevious": "顯示前一張拍攝的照片",
       "showNext": "顯示後一張拍攝的照片"
     },

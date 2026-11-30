@@ -229,6 +229,7 @@
     "appearance": {
       "title": "Utseende",
       "showStatusBar": "Visa statusfältet",
+      "groupPhotoMarkers": "Gruppera fotomarkörer",
       "autoOpenSinglePhotoAfterZoomIn": "Visa fotot automatiskt efter inzoomning om det bara finns en fotomarkör",
       "stickyFolders": {
         "title": "Fästa mappar",
@@ -337,7 +338,6 @@
       "zoomOut": "Zooma ut",
       "toggleFullScreen": "Helskärmsläge av/på",
       "mapFullScreen": "Karta i helskärm",
-      "groupPhotoMarkers": "Gruppera fotomarkörer",
       "showPrevious": "Visa bilden tagen före",
       "showNext": "Visa bilden tagen efter"
     },

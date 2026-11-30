@@ -229,6 +229,7 @@
     "appearance": {
       "title": "Izgled",
       "showStatusBar": "Prikaži statusnu traku",
+      "groupPhotoMarkers": "Grupiraj oznake fotografija",
       "autoOpenSinglePhotoAfterZoomIn": "Automatski prikaži fotografiju nakon povećavanja prikaza karte ako je na njoj samo jedna oznaka fotografije",
       "stickyFolders": {
         "title": "Prikvačene mape",
@@ -337,7 +338,6 @@
       "zoomOut": "Smanji",
       "toggleFullScreen": "Uključi/isključi prikaz preko cijelog zaslona",
       "mapFullScreen": "Karta preko cijelog zaslona",
-      "groupPhotoMarkers": "Grupiraj oznake fotografija",
       "showPrevious": "Prikaži fotografiju snimljenu prije",
       "showNext": "Prikaži fotografiju snimljenu poslije"
     },

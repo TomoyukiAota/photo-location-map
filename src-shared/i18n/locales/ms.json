@@ -229,6 +229,7 @@
     "appearance": {
       "title": "Penampilan",
       "showStatusBar": "Tunjukkan bar status",
+      "groupPhotoMarkers": "Kumpulkan penanda foto",
       "autoOpenSinglePhotoAfterZoomIn": "Paparkan foto secara automatik selepas mengezum masuk jika hanya ada satu penanda foto",
       "stickyFolders": {
         "title": "Folder yang disematkan",
@@ -337,7 +338,6 @@
       "zoomOut": "Zum keluar",
       "toggleFullScreen": "Togol skrin penuh",
       "mapFullScreen": "Peta dalam skrin penuh",
-      "groupPhotoMarkers": "Kumpulkan penanda foto",
       "showPrevious": "Tunjukkan foto yang diambil sebelumnya",
       "showNext": "Tunjukkan foto yang diambil selepasnya"
     },

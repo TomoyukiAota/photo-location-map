@@ -229,6 +229,7 @@
     "appearance": {
       "title": "Giao diện",
       "showStatusBar": "Hiển thị thanh trạng thái",
+      "groupPhotoMarkers": "Nhóm các điểm đánh dấu ảnh",
       "autoOpenSinglePhotoAfterZoomIn": "Tự động hiển thị ảnh sau khi phóng to nếu chỉ có một điểm đánh dấu ảnh",
       "stickyFolders": {
         "title": "Thư mục ghim",
@@ -337,7 +338,6 @@
       "zoomOut": "Thu nhỏ",
       "toggleFullScreen": "Bật/tắt toàn màn hình",
       "mapFullScreen": "Bản đồ toàn màn hình",
-      "groupPhotoMarkers": "Nhóm các điểm đánh dấu ảnh",
       "showPrevious": "Hiển thị ảnh chụp trước đó",
       "showNext": "Hiển thị ảnh chụp sau đó"
     },

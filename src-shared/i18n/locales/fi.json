@@ -229,6 +229,7 @@
     "appearance": {
       "title": "Ulkoasu",
       "showStatusBar": "Näytä tilapalkki",
+      "groupPhotoMarkers": "Ryhmittele kuvamerkit",
       "autoOpenSinglePhotoAfterZoomIn": "Näytä kuva automaattisesti lähentämisen jälkeen, jos kartalla on vain yksi kuvamerkki",
       "stickyFolders": {
         "title": "Kiinnitetyt kansiot",
@@ -337,7 +338,6 @@
       "zoomOut": "Loitonna",
       "toggleFullScreen": "Koko näyttö päälle/pois",
       "mapFullScreen": "Kartta koko näytöllä",
-      "groupPhotoMarkers": "Ryhmittele kuvamerkit",
       "showPrevious": "Näytä sitä ennen otettu kuva",
       "showNext": "Näytä sen jälkeen otettu kuva"
     },

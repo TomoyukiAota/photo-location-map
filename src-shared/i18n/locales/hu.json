@@ -229,6 +229,7 @@
     "appearance": {
       "title": "Megjelenés",
       "showStatusBar": "Állapotsor megjelenítése",
+      "groupPhotoMarkers": "Fényképjelölők csoportosítása",
       "autoOpenSinglePhotoAfterZoomIn": "A fénykép automatikus megjelenítése nagyítás után, ha csak egy fényképjelölő van",
       "stickyFolders": {
         "title": "Rögzített mappák",
@@ -337,7 +338,6 @@
       "zoomOut": "Kicsinyítés",
       "toggleFullScreen": "Teljes képernyő be/ki",
       "mapFullScreen": "Térkép teljes képernyőn",
-      "groupPhotoMarkers": "Fényképjelölők csoportosítása",
       "showPrevious": "Az előtte készült fotó megjelenítése",
       "showNext": "Az utána készült fotó megjelenítése"
     },

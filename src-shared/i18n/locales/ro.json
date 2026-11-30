@@ -229,6 +229,7 @@
     "appearance": {
       "title": "Aspect",
       "showStatusBar": "Afișează bara de stare",
+      "groupPhotoMarkers": "Grupează marcatoarele fotografiilor",
       "autoOpenSinglePhotoAfterZoomIn": "Afișează automat fotografia după mărirea hărții dacă există un singur marcator de fotografie",
       "stickyFolders": {
         "title": "Dosare fixate",
@@ -337,7 +338,6 @@
       "zoomOut": "Micșorează",
       "toggleFullScreen": "Activează/dezactivează ecranul complet",
       "mapFullScreen": "Harta pe ecran complet",
-      "groupPhotoMarkers": "Grupează marcatoarele fotografiilor",
       "showPrevious": "Afișează poza făcută înaintea ei",
       "showNext": "Afișează poza făcută după ea"
     },

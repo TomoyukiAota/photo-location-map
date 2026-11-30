@@ -229,6 +229,7 @@
     "appearance": {
       "title": "모양",
       "showStatusBar": "상태 표시줄 표시",
+      "groupPhotoMarkers": "사진 마커 그룹화",
       "autoOpenSinglePhotoAfterZoomIn": "확대한 후 사진 마커가 하나만 있으면 사진 자동 표시",
       "stickyFolders": {
         "title": "고정 폴더",
@@ -337,7 +338,6 @@
       "zoomOut": "축소",
       "toggleFullScreen": "전체 화면 전환",
       "mapFullScreen": "지도 전체 화면",
-      "groupPhotoMarkers": "사진 마커 그룹화",
       "showPrevious": "이전에 촬영된 사진 보기",
       "showNext": "다음에 촬영된 사진 보기"
     },

@@ -229,6 +229,7 @@
     "appearance": {
       "title": "Aspetto",
       "showStatusBar": "Mostra la barra di stato",
+      "groupPhotoMarkers": "Raggruppa i marcatori delle foto",
       "autoOpenSinglePhotoAfterZoomIn": "Mostra automaticamente la foto dopo aver ingrandito la mappa se c’è un solo marcatore di foto",
       "stickyFolders": {
         "title": "Cartelle fisse",
@@ -337,7 +338,6 @@
       "zoomOut": "Riduci",
       "toggleFullScreen": "Attiva/disattiva schermo intero",
       "mapFullScreen": "Mappa a schermo intero",
-      "groupPhotoMarkers": "Raggruppa i marcatori delle foto",
       "showPrevious": "Mostra la foto scattata prima",
       "showNext": "Mostra la foto scattata dopo"
     },

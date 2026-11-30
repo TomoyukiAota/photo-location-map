@@ -229,6 +229,7 @@
     "appearance": {
       "title": "Tampilan",
       "showStatusBar": "Tampilkan bilah status",
+      "groupPhotoMarkers": "Kelompokkan penanda foto",
       "autoOpenSinglePhotoAfterZoomIn": "Tampilkan foto secara otomatis setelah memperbesar peta jika hanya ada satu penanda foto",
       "stickyFolders": {
         "title": "Folder yang disematkan",
@@ -337,7 +338,6 @@
       "zoomOut": "Perkecil",
       "toggleFullScreen": "Aktifkan/nonaktifkan layar penuh",
       "mapFullScreen": "Peta dalam layar penuh",
-      "groupPhotoMarkers": "Kelompokkan penanda foto",
       "showPrevious": "Tampilkan foto yang diambil sebelumnya",
       "showNext": "Tampilkan foto yang diambil sesudahnya"
     },
