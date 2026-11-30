@@ -94,6 +94,7 @@
     "moreOptions": "Περισσότερες επιλογές",
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Περιστροφή μικρογραφίας",
+    "generatingThumbnail": "Δημιουργία μικρογραφίας...",
     "menu": {
       "show": "Εμφάνιση",
       "revealInMap": "Στον χάρτη",

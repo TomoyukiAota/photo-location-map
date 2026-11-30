@@ -94,6 +94,7 @@
     "moreOptions": "Fler alternativ",
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Rotera miniatyr",
+    "generatingThumbnail": "Skapar miniatyr...",
     "menu": {
       "show": "Visa",
       "revealInMap": "På kartan",

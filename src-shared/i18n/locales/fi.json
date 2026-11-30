@@ -94,6 +94,7 @@
     "moreOptions": "Lisävalinnat",
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Kierrä pikkukuvaa",
+    "generatingThumbnail": "Luodaan pikkukuvaa...",
     "menu": {
       "show": "Näytä",
       "revealInMap": "Kartalla",

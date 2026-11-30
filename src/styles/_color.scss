@@ -8,3 +8,7 @@ $white-background_revealed:           rgba(255, 193, 7, .35);
 
 // The primary color of Material's theme (indigo-pink in angular.json), for what is drawn without its components.
 $primary: rgb(63, 81, 181);
+
+// The text under the picture that stands in for a thumbnail (photo-info-viewer.component.scss): 4.5:1 or more on every
+// background that a row or a tile has, the selected and hovered tile's included.
+$placeholder-text: #555555;

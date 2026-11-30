@@ -94,6 +94,7 @@
     "moreOptions": "Opsi lainnya",
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Putar gambar mini",
+    "generatingThumbnail": "Membuat gambar mini...",
     "menu": {
       "show": "Tampilkan",
       "revealInMap": "Di peta",

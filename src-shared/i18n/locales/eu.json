@@ -94,6 +94,7 @@
     "moreOptions": "Aukera gehiago",
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Biratu miniatura",
+    "generatingThumbnail": "Miniatura sortzen...",
     "menu": {
       "show": "Erakutsi",
       "revealInMap": "Mapan",

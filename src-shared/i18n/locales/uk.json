@@ -94,6 +94,7 @@
     "moreOptions": "Інші параметри",
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Повернути мініатюру",
+    "generatingThumbnail": "Створення мініатюри...",
     "menu": {
       "show": "Показати",
       "revealInMap": "На карті",
