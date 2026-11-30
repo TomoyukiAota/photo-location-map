@@ -330,7 +330,9 @@
       "zoomOut": "Zooma ut",
       "toggleFullScreen": "Helskärmsläge av/på",
       "mapFullScreen": "Karta i helskärm",
-      "groupPhotoMarkers": "Gruppera fotomarkörer"
+      "groupPhotoMarkers": "Gruppera fotomarkörer",
+      "showPrevious": "Visa bilden tagen före",
+      "showNext": "Visa bilden tagen efter"
     },
     "selection": {
       "title": "Markering",

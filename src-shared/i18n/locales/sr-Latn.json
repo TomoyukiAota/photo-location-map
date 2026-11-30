@@ -330,7 +330,9 @@
       "zoomOut": "Umanji",
       "toggleFullScreen": "Uključi/isključi ceo ekran",
       "mapFullScreen": "Mapa preko celog ekrana",
-      "groupPhotoMarkers": "Grupiši oznake fotografija"
+      "groupPhotoMarkers": "Grupiši oznake fotografija",
+      "showPrevious": "Prikaži fotografiju snimljenu pre",
+      "showNext": "Prikaži fotografiju snimljenu posle"
     },
     "selection": {
       "title": "Izbor",

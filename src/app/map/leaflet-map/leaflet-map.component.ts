@@ -17,6 +17,7 @@ import { DirectoryTreeViewSelectionService } from '../../directory-tree-view/dir
 import { Photo } from '../../shared/model/photo.model';
 import { MapRevealMove, MapRevealRequest, PhotoRevealService } from '../../shared/service/photo-reveal.service';
 import { PinnedPhotoService } from '../../shared/service/pinned-photo.service';
+import { ShowPreviousNextService } from '../../shared/service/show-previous-next.service';
 import { PhotoClusterViewerComponent, sortByShootingTime } from '../../photo-cluster-viewer/photo-cluster-viewer.component';
 import { PhotoInfoViewerComponent } from '../../photo-info-viewer/photo-info-viewer.component';
 import { addEachMarker } from './add-each-marker';
@@ -80,6 +81,7 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
   private mapDateService = inject(MapDateService);
   private photoRevealService = inject(PhotoRevealService);
   private pinnedPhotoService = inject(PinnedPhotoService);
+  private showPreviousNextService = inject(ShowPreviousNextService);
 
   private readonly mapContainer = viewChild.required<ElementRef<HTMLDivElement>>('mapContainer');
   // Tells Leaflet of each change of the map's size (watchSize()).
@@ -386,8 +388,14 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
     this.map.on('popupopen', (event: PopupEvent) => {
       this.popupOpen = event.popup;
       this.photosOfOpenPopup.take(this.markersOfPopup.get(event.popup) ?? [], this.markerClusterGroup);
+      const photo = this.photoShownBy(event.popup);
+      if (photo)
+        this.showPreviousNextService.popupShows(photo);
     });
     this.map.on('popupclose', (event: PopupEvent) => {
+      const photo = this.photoShownBy(event.popup);
+      if (photo)
+        this.showPreviousNextService.popupClosed(photo);
       if (event.popup === this.popupOpen) {
         const markers = this.markersOfPopup.get(event.popup);
         if (markers?.length === 1)
@@ -868,6 +876,20 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
       this.markersOfPopup.set(popup, [marker]);
     }
     return popup.openOn(this.map);
+  }
+
+  /**
+   * The photo that a popup shows, which the View menu's Show Photo Taken Before and After start from: its marker's, or
+   * the one whose tile is chosen in a cluster's popup; none in the picker of overlapping photos.
+   */
+  private photoShownBy(popup: Popup): Photo | null {
+    if (popup === this.overlappingPhotoPickerPopup)
+      return null;
+    const viewer = this.viewerOfClusterPopup.get(popup);
+    if (viewer)
+      return viewer.instance.shownPhoto() ?? null;
+    const markers = this.markersOfPopup.get(popup);
+    return markers?.length === 1 ? photoOf(markers[0]) : null;
   }
 
   private activateUngroupedMarker(marker: Marker): void {

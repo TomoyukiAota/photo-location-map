@@ -330,7 +330,9 @@
       "zoomOut": "Zoom Out",
       "toggleFullScreen": "Toggle Full Screen",
       "mapFullScreen": "Map in Full Screen",
-      "groupPhotoMarkers": "Group Photo Markers"
+      "groupPhotoMarkers": "Group Photo Markers",
+      "showPrevious": "Show Photo Taken Before",
+      "showNext": "Show Photo Taken After"
     },
     "selection": {
       "title": "Selection",

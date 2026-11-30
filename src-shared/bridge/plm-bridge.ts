@@ -154,6 +154,7 @@ export interface PlmBridge {
   readonly menus: {
     updateUndoRedo(params: IpcParams.PhotoSelection.UpdateUndoRedoMenus): Promise<void>;
     updateSelectPreviousNext(params: IpcParams.PhotoSelection.UpdateSelectPreviousNextMenus): Promise<void>;
+    updateShowPreviousNext(params: IpcParams.ShowPreviousNext.UpdateMenus): Promise<void>;
     updateNarrowDownToPhotosWithFaces(params: IpcParams.PhotoSelection.UpdateNarrowDownToPhotosWithFacesMenu): Promise<void>;
   };
   /**
@@ -173,6 +174,10 @@ export interface PlmBridge {
     onRedo(listener: Listener): Unsubscribe;
     onSelectPrevious(listener: Listener): Unsubscribe;
     onSelectNext(listener: Listener): Unsubscribe;
+    /** The View menu's Show Photo Taken Before was clicked. */
+    onShowPrevious(listener: Listener): Unsubscribe;
+    /** The View menu's Show Photo Taken After was clicked. */
+    onShowNext(listener: Listener): Unsubscribe;
     onNarrowDownToPhotosWithFaces(listener: Listener): Unsubscribe;
     /** The View menu's Map in Full Screen was clicked. */
     onToggleMapFullScreen(listener: Listener): Unsubscribe;

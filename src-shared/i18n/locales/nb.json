@@ -330,7 +330,9 @@
       "zoomOut": "Zoom ut",
       "toggleFullScreen": "Fullskjerm av/på",
       "mapFullScreen": "Kart i fullskjerm",
-      "groupPhotoMarkers": "Grupper bildemarkører"
+      "groupPhotoMarkers": "Grupper bildemarkører",
+      "showPrevious": "Vis bildet tatt før",
+      "showNext": "Vis bildet tatt etter"
     },
     "selection": {
       "title": "Markering",

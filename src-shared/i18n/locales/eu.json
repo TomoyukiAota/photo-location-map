@@ -330,7 +330,9 @@
       "zoomOut": "Txikitu",
       "toggleFullScreen": "Aktibatu/desaktibatu pantaila osoa",
       "mapFullScreen": "Mapa pantaila osoan",
-      "groupPhotoMarkers": "Taldekatu argazkien markatzaileak"
+      "groupPhotoMarkers": "Taldekatu argazkien markatzaileak",
+      "showPrevious": "Erakutsi aurretik ateratako argazkia",
+      "showNext": "Erakutsi ondoren ateratako argazkia"
     },
     "selection": {
       "title": "Hautapena",

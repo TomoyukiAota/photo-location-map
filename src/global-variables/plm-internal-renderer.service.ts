@@ -8,6 +8,7 @@ import { SettingsDialogService } from '../app/settings-dialog/service/settings-d
 import { OpenAfterLaunchService } from '../app/shared/service/open-after-launch.service';
 import { PhotoSelectionHistoryService } from '../app/shared/service/photo-selection-history.service';
 import { SelectPreviousNextService } from '../app/shared/service/select-previous-next.service';
+import { ShowPreviousNextService } from '../app/shared/service/show-previous-next.service';
 import { WelcomeDialogComponent } from '../app/welcome-dialog/welcome-dialog.component';
 import {
   PlmInternalRenderer,
@@ -27,6 +28,8 @@ export class PlmInternalRendererService {
   private photoSelectionHistoryService = inject(PhotoSelectionHistoryService);
   // Made with this service, at the start: it enables the Selection menu's Select Previous and Select Next.
   private selectPreviousNextService = inject(SelectPreviousNextService);
+  // Made with this service, at the start: it enables the View menu's Show Photo Taken Before and After.
+  private showPreviousNextService = inject(ShowPreviousNextService);
   // Made with this service, at the start: it enables the Selection menu's Narrow Down to Photos with Faces.
   private faceSearchService = inject(FaceSearchService);
 

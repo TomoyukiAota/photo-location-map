@@ -330,7 +330,9 @@
       "zoomOut": "Kicsinyítés",
       "toggleFullScreen": "Teljes képernyő be/ki",
       "mapFullScreen": "Térkép teljes képernyőn",
-      "groupPhotoMarkers": "Fényképjelölők csoportosítása"
+      "groupPhotoMarkers": "Fényképjelölők csoportosítása",
+      "showPrevious": "Az előtte készült fotó megjelenítése",
+      "showNext": "Az utána készült fotó megjelenítése"
     },
     "selection": {
       "title": "Kijelölés",

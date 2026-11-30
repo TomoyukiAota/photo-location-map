@@ -330,7 +330,9 @@
       "zoomOut": "Uzaklaştır",
       "toggleFullScreen": "Tam ekranı aç/kapat",
       "mapFullScreen": "Harita tam ekranda",
-      "groupPhotoMarkers": "Fotoğraf işaretçilerini grupla"
+      "groupPhotoMarkers": "Fotoğraf işaretçilerini grupla",
+      "showPrevious": "Ondan önce çekilen fotoğrafı göster",
+      "showNext": "Ondan sonra çekilen fotoğrafı göster"
     },
     "selection": {
       "title": "Seçim",

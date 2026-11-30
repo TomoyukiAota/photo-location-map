@@ -330,7 +330,9 @@
       "zoomOut": "Reducir",
       "toggleFullScreen": "Activar ou desactivar a pantalla completa",
       "mapFullScreen": "Mapa en pantalla completa",
-      "groupPhotoMarkers": "Agrupar os marcadores de fotos"
+      "groupPhotoMarkers": "Agrupar os marcadores de fotos",
+      "showPrevious": "Mostrar a foto tirada antes",
+      "showNext": "Mostrar a foto tirada despois"
     },
     "selection": {
       "title": "Selección",

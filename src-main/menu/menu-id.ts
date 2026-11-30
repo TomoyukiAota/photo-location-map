@@ -2,6 +2,8 @@ export namespace MenuId {
   export namespace View {
     export const MapFullScreen = 'view-map-full-screen';
     export const GroupPhotoMarkers = 'view-group-photo-markers';
+    export const ShowPrevious = 'view-show-previous';
+    export const ShowNext = 'view-show-next';
   }
 
   export namespace Selection {

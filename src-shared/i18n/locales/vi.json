@@ -330,7 +330,9 @@
       "zoomOut": "Thu nhỏ",
       "toggleFullScreen": "Bật/tắt toàn màn hình",
       "mapFullScreen": "Bản đồ toàn màn hình",
-      "groupPhotoMarkers": "Nhóm các điểm đánh dấu ảnh"
+      "groupPhotoMarkers": "Nhóm các điểm đánh dấu ảnh",
+      "showPrevious": "Hiển thị ảnh chụp trước đó",
+      "showNext": "Hiển thị ảnh chụp sau đó"
     },
     "selection": {
       "title": "Lựa chọn",

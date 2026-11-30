@@ -330,7 +330,9 @@
       "zoomOut": "Zoom uit",
       "toggleFullScreen": "Schermvullende weergave aan/uit",
       "mapFullScreen": "Kaart schermvullend",
-      "groupPhotoMarkers": "Fotomarkeringen groeperen"
+      "groupPhotoMarkers": "Fotomarkeringen groeperen",
+      "showPrevious": "Toon eerder gemaakte foto",
+      "showNext": "Toon later gemaakte foto"
     },
     "selection": {
       "title": "Selectie",

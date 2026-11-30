@@ -57,6 +57,16 @@ export namespace IpcConstants {
   }
 
   /**
+   * The View menu's Show Photo Taken Before and Show Photo Taken After, which act on the photo of the popup open on the
+   * map (src-main/menu/show-previous-next-menu.ts, src/app/shared/service/show-previous-next.service.ts).
+   */
+  export namespace ShowPreviousNext {
+    export const ShowPrevious = 'ipc-constants-show-previous-next-show-previous';
+    export const ShowNext = 'ipc-constants-show-previous-next-show-next';
+    export const UpdateMenus = 'ipc-constants-show-previous-next-update-menus';
+  }
+
+  /**
    * The map in full screen: the window in full screen, with the map alone in it (src-main/menu/map-full-screen.ts,
    * src/app/map/leaflet-map/full-screen/).
    */

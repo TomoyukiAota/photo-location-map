@@ -1,9 +1,10 @@
-import { afterRenderEffect, Component, computed, ElementRef, input, linkedSignal, untracked, viewChild, viewChildren } from '@angular/core';
+import { afterRenderEffect, Component, computed, ElementRef, inject, input, linkedSignal, untracked, viewChild, viewChildren } from '@angular/core';
 import { compareNames } from '../directory-tree-view/dir-tree-view-sort/dir-tree-view-sort-comparison';
 import { PhotoInfoViewerComponent } from '../photo-info-viewer/photo-info-viewer.component';
 import { NearViewDirective } from '../shared/near-view/near-view.directive';
 import { Photo } from '../shared/model/photo.model';
 import { comparePaths } from '../shared/service/shooting-order';
+import { ShowPreviousNextService } from '../shared/service/show-previous-next.service';
 
 /**
  * The photos in the order of their shooting times, then those without one by their names.
@@ -39,7 +40,7 @@ export function sortByShootingTime(photos: readonly Photo[]): Photo[] {
                                place="leaflet-map-tile"
                                [class.selected-tile]="photo === selectedPhoto()"
                                [photo]="photo"
-                               (click)="selectedPhoto.set(photo)" />
+                               (click)="choose(photo)" />
       }
     </div>
     <div class="photo-cluster-viewer-right-pane">
@@ -70,8 +71,17 @@ export class PhotoClusterViewerComponent {
     const chosenPhotoPath = this.chosenPhoto()?.path;
     return sortedPhotos.find(photo => photo.path === chosenPhotoPath) ?? sortedPhotos[0];
   });
+  /** The photo whose tile is chosen, which the popup shows beside the tiles. */
+  public readonly shownPhoto = computed(() => this.selectedPhoto());
+  private readonly showPreviousNextService = inject(ShowPreviousNextService);
   private readonly tiles = viewChild.required<ElementRef<HTMLElement>>('tiles');
   private readonly tileElements = viewChildren('tile', { read: ElementRef });
+
+  /** Chooses the photo's tile, which the View menu's Show Photo Taken Before and After then start from. */
+  protected choose(photo: Photo): void {
+    this.selectedPhoto.set(photo);
+    this.showPreviousNextService.popupShows(photo);
+  }
 
   constructor() {
     // The map gives the viewer its photos again when the cluster's popup is opened again: the viewer then starts

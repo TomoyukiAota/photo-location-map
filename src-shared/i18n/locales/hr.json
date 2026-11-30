@@ -330,7 +330,9 @@
       "zoomOut": "Smanji",
       "toggleFullScreen": "Uključi/isključi prikaz preko cijelog zaslona",
       "mapFullScreen": "Karta preko cijelog zaslona",
-      "groupPhotoMarkers": "Grupiraj oznake fotografija"
+      "groupPhotoMarkers": "Grupiraj oznake fotografija",
+      "showPrevious": "Prikaži fotografiju snimljenu prije",
+      "showNext": "Prikaži fotografiju snimljenu poslije"
     },
     "selection": {
       "title": "Odabir",
