@@ -72,10 +72,10 @@ describe('fetchExifUsingExifr', () => {
     assert.deepStrictEqual(exifReadFailures.reasons, []);
   });
 
-  // exifr reads the directories of a TIFF file where they are when it parses the EXIF data, but looks for them in the
-  // first 64 KB of the file when it extracts the thumbnail, and throws for a file whose directories lie past them, as
-  // libtiff writes a file, after its pixels. The photo has its location and its date all the same.
-  it('should give the EXIF data of a TIFF file whose directories lie past its first 64 KB, without a thumbnail, counted by why', async () => {
+  // exifr looked for a TIFF file's thumbnail in its first 64 KB, and threw for one whose directories lie past them, as
+  // libtiff and ImageIO write a file, after its pixels: the main process reads a TIFF file's thumbnail itself
+  // (src-main/tiff/tiff-file.ts). The photo has its location and its date, and no failure is counted for it.
+  it('should give the EXIF data of a TIFF file whose directories lie past its first 64 KB, without a thumbnail or a failure', async () => {
     const filePath = path.join(directory, 'Trip to Kyoto 0004.tif');
     fs.writeFileSync(filePath, tiffWithDirectoriesAfterPixels(34.688075, 135.195861, '2024:04:01 09:30:00'));
     exifReadFailures.clear();
@@ -86,8 +86,7 @@ describe('fetchExifUsingExifr', () => {
     assert(nearlyEqual(exif.gpsInfo.latLng.longitude, 135.195861, 1.0e-5));
     assert(exif.dateTimeOriginal);
     assert.strictEqual(exif.thumbnail, undefined);
-    assert.deepStrictEqual(exifReadFailures.reasons,
-      [{ reason: 'extract-failed: RangeError: Offset is outside the bounds of the DataView', files: 1 }]);
+    assert.deepStrictEqual(exifReadFailures.reasons, []);
   });
 
   // exifr throws so too for a JPEG whose EXIF data link to the thumbnail's IFD past their end.

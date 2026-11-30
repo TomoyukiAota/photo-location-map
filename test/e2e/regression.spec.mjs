@@ -15,6 +15,7 @@ import { jpegWithoutExifThumbnail } from '../test-util/jpeg-without-exif-thumbna
 import { jpegWithUndecodableExifThumbnail } from '../test-util/jpeg-with-undecodable-exif-thumbnail.mjs';
 import { jpegWithCutShortExifThumbnail } from '../test-util/jpeg-with-cut-short-exif-thumbnail.mjs';
 import { jpegWithSwappedExifSize } from '../test-util/jpeg-with-swapped-exif-size.mjs';
+import { jpegOfColor, tiffFile } from '../test-util/tiff-file.mjs';
 import { answerDatedLayers } from '../test-util/dated-layer-answers.mjs';
 const require = createRequire(import.meta.url);
 const root = path.resolve(import.meta.dirname, '../..');
@@ -5788,6 +5789,39 @@ test('a CR3 photo taken with HDR PQ, whose camera wrote HEVC rather than JPEGs, 
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect.poll(async () => (await shown())?.size, { timeout: 30000 }).toBe('320x214');
   expect((await shown()).src).toMatch(/^blob:/);
+});
+test('a TIFF photo shows a thumbnail that the app makes of its image, at High quality and at Fast, or at Fast Photoshop\'s thumbnail that it holds', async () => {
+  // Chromium decodes no TIFF: the main process makes a JPEG of the file's image in a utility process, which the page
+  // makes the thumbnail of and keeps in the cache, turned as the file says (src-main/tiff/). The portrait is written as
+  // ImageIO writes one: big-endian, LZW with the predictor, its directories after its pixels, turned by Orientation 6.
+  // The scan holds Photoshop's thumbnail, 160x120, which Fast shows as a JPEG photo's EXIF thumbnail.
+  const folder = path.join(profile, 'TIFF');
+  await mkdir(folder);
+  const halves = (width, left, right) => x => x < width / 2 ? left : right;
+  await writeFile(path.join(folder, 'portrait.tif'), tiffFile({ littleEndian: false, orientation: 6, dateTime: '2017:12:16 20:11:22',
+    location: { latitude: 34.688075, longitude: 135.195861 },
+    pages: [{ width: 600, height: 400, samples: halves(600, [220, 40, 40], [40, 60, 220]), compression: 'lzw', predictor: true, rowsPerStrip: 16 }] }));
+  await writeFile(path.join(folder, 'scan.tif'), tiffFile({ photoshopThumbnail: jpegOfColor(160, 120, [30, 200, 30]),
+    location: { latitude: 35.914803, longitude: 139.910872 },
+    pages: [{ width: 1200, height: 900, samples: halves(1200, [240, 240, 240], [20, 20, 20]), compression: 'deflate', tile: 256 }] }));
+  await dismissWelcome();
+  await openFolderWithPicker(folder);
+  const inTree = name => page.locator('mat-tree-node').filter({ hasText: name }).locator('.photo-info-viewer-thumbnail');
+  /** The image that the thumbnail shows, once it has loaded one: not the image that stands in for one being made. */
+  const shown = name => inTree(name).evaluate(image => image.complete && image.naturalWidth && !image.src.startsWith('data:')
+    ? { src: image.src, size: `${image.naturalWidth}x${image.naturalHeight}` } : null);
+
+  await expect.poll(async () => (await shown('portrait.tif'))?.size, { timeout: 30000 }).toBe('267x400');
+  expect((await shown('portrait.tif')).src).toMatch(/portrait\.tif\.plm\.jpg\?size=400$/);
+  await expect.poll(async () => (await shown('scan.tif'))?.size, { timeout: 30000 }).toBe('400x300');
+  expect((await shown('scan.tif')).src).toMatch(/scan\.tif\.plm\.jpg\?size=400$/);
+
+  await settings('Thumbnails');
+  await page.locator('app-thumbnail-settings').getByRole('radio', { name: /^Prefer app performance/ }).check();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect.poll(async () => (await shown('scan.tif'))?.size, { timeout: 30000 }).toBe('160x120');
+  expect((await shown('scan.tif')).src).toMatch(/scan\.tif\?exif-thumbnail=1&modified=/);
+  await expect.poll(async () => (await shown('portrait.tif'))?.size, { timeout: 30000 }).toBe('267x400');
 });
 test('Fast shows a thumbnail of 400 pixels that the app makes of a JPEG whose EXIF thumbnail the page cannot decode or is cut short, never the photo itself', async () => {
   // Fast shows a photo's EXIF thumbnail as it is, and makes no thumbnail of a photo that has one. The page finds that it

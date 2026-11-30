@@ -209,6 +209,7 @@ describe('PhotoInfoViewerComponent', () => {
             states: async (photoPaths: string[]) => photoPaths.map((): ThumbnailState =>
               ({ attemptFinished: false, cacheAvailable: false, thumbnailFilePath: '/cache/photos/# 1/drawing #2.png.plm.jpg' })),
             readPhoto: async () => ({ bytes: new Uint8Array([1]), lastModified: '2026-11-23T01:02:03.000Z' }),
+            readTiffJpeg: async () => ({ bytes: new Uint8Array([1]), lastModified: '2026-11-23T01:02:03.000Z' }),
             makeThumbnail: () => new Promise<Blob>(resolve => { decoded = resolve; }),
             save: async () => '/cache/photos/# 1/drawing #2.png.plm.jpg',
           },
@@ -238,14 +239,31 @@ describe('PhotoInfoViewerComponent', () => {
         expect(thumbnail().getAttribute('src')).toBe(`plm-file://local/${encodeURIComponent(drawing)}`);
         expect(thumbnail().className).toBe('photo-info-viewer-thumbnail');
       });
-    });
 
-    it('is an image that says so, for a photo that the page cannot show and that no thumbnail is made of', async () => {
-      await show(photoAt('/photos/scan.tif'), 'leaflet-map-popup');
+      it('is made of a TIFF photo too, which shows the image that flickers until then', async () => {
+        const scan = photoAt('/photos/scan.tif');
+        await TestBed.inject(JpegPngThumbnailService).prepare([scan]);
+        await show(scan, 'leaflet-map-popup');
+        expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.generatingThumbnail);
 
-      expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.noThumbnailAvailable);
-      expect(thumbnail().classList.contains('photo-info-viewer-thumbnail-placeholder')).toBe(true);
-      expect(thumbnail().classList.contains('photo-info-viewer-generating-thumbnail')).toBe(false);
+        await vi.waitFor(() => expect(decoded).toBeDefined());
+        decoded(new Blob(['jpeg']));
+        await vi.waitFor(() => {
+          fixture.detectChanges();
+          expect(thumbnail().getAttribute('src')).toBe(madeAddress('/cache/photos/# 1/drawing #2.png.plm.jpg'));
+        });
+      });
+
+      it('is an image that says so, for a TIFF photo, which the page cannot show itself, where its thumbnail cannot be made', async () => {
+        canMake = false;
+        const scan = photoAt('/photos/scan.tif');
+        await TestBed.inject(JpegPngThumbnailService).prepare([scan]);
+        await show(scan, 'leaflet-map-popup');
+
+        expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.noThumbnailAvailable);
+        expect(thumbnail().classList.contains('photo-info-viewer-thumbnail-placeholder')).toBe(true);
+        expect(thumbnail().classList.contains('photo-info-viewer-generating-thumbnail')).toBe(false);
+      });
     });
 
     // Nothing decodes the EXIF thumbnails while a folder opens: the img element finds one that does not decode.
@@ -260,6 +278,7 @@ describe('PhotoInfoViewerComponent', () => {
             states: async (photoPaths: string[]) => photoPaths.map((photoPath): ThumbnailState =>
               ({ attemptFinished: false, cacheAvailable: false, thumbnailFilePath: `/cache${photoPath}.plm.jpg` })),
             readPhoto: async () => ({ bytes: new Uint8Array([1]), lastModified: '2026-11-23T01:02:03.000Z' }),
+            readTiffJpeg: async () => ({ bytes: new Uint8Array([1]), lastModified: '2026-11-23T01:02:03.000Z' }),
             makeThumbnail: () => new Promise<Blob>(resolve => { decoded = resolve; }),
             save: async (photoPath: string) => `/cache${photoPath}.plm.jpg`,
           },
@@ -333,13 +352,17 @@ describe('PhotoInfoViewerComponent', () => {
         warn.mockRestore();
       });
 
-      it('gives way to the image that says that there is none, for a photo that the page cannot show itself', async () => {
+      it('gives way to the thumbnail that the app makes of a TIFF photo, which the page cannot show itself, as of a JPEG photo', async () => {
+        quality.set('fast');
         const warn = vi.spyOn(Logger, 'warn').mockImplementation(() => undefined);
-        await show(photoAt('/photos/scan.tif', { thumbnail: new Thumbnail('blob:thumbnail-of-scan', new Dimensions(160, 120)) }), 'leaflet-map-tile');
+        const scan = photoAt('/photos/scan.tif', { thumbnail: new Thumbnail('blob:thumbnail-of-scan', new Dimensions(160, 120)) });
+        await TestBed.inject(JpegPngThumbnailService).prepare([scan]);
+        await show(scan, 'leaflet-map-tile');
         expect(thumbnail().getAttribute('src')).toBe('blob:thumbnail-of-scan');
 
         await failToDecode();
-        expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.noThumbnailAvailable);
+        expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.generatingThumbnail);
+        await expectMade('/cache/photos/scan.tif.plm.jpg');
         warn.mockRestore();
       });
 
@@ -365,6 +388,7 @@ describe('PhotoInfoViewerComponent', () => {
             states: async (photoPaths: string[]) => photoPaths.map((photoPath): ThumbnailState =>
               ({ attemptFinished: false, cacheAvailable: false, thumbnailFilePath: `/cache${photoPath}.plm.jpg` })),
             readPhoto: async () => ({ bytes: new Uint8Array([1]), lastModified: '2026-11-23T01:02:03.000Z' }),
+            readTiffJpeg: async () => ({ bytes: new Uint8Array([1]), lastModified: '2026-11-23T01:02:03.000Z' }),
             makeThumbnail: () => new Promise<Blob>(resolve => { decoded = resolve; }),
             save: async (photoPath: string) => `/cache${photoPath}.plm.jpg`,
           },
@@ -414,6 +438,7 @@ describe('PhotoInfoViewerComponent', () => {
             states: async (photoPaths: string[]) => photoPaths.map((photoPath): ThumbnailState =>
               ({ attemptFinished: false, cacheAvailable: false, thumbnailFilePath: `/cache${photoPath}.plm.jpg` })),
             readPhoto: async () => ({ bytes: new Uint8Array([1]), lastModified: '2026-11-23T01:02:03.000Z' }),
+            readTiffJpeg: async () => ({ bytes: new Uint8Array([1]), lastModified: '2026-11-23T01:02:03.000Z' }),
             makeThumbnail: () => new Promise<Blob>(resolve => { decoded = resolve; }),
             save: async (photoPath: string) => `/cache${photoPath}.plm.jpg`,
           },
@@ -462,10 +487,13 @@ describe('PhotoInfoViewerComponent', () => {
         expect(thumbnail().getAttribute('src')).toBe(`plm-file://local/${encodeURIComponent('/photos/IMG_2581.JPG')}`);
       });
 
-      it('is shown as it is for a photo that the page cannot show itself, rather than the image that says that there is none', async () => {
-        await show(photoAt('/photos/scan.tif', {
+      it('is shown as it is for a TIFF photo, which the page cannot show itself, where its thumbnail cannot be made, rather than the image that says that there is none', async () => {
+        canMake = false;
+        const scan = photoAt('/photos/scan.tif', {
           thumbnail: new Thumbnail('blob:thumbnail-of-scan', new Dimensions(160, 120)), imageDimensions: new Dimensions(2448, 3264),
-        }), 'leaflet-map-popup');
+        });
+        await TestBed.inject(JpegPngThumbnailService).prepare([scan]);
+        await show(scan, 'leaflet-map-popup');
 
         expect(thumbnail().getAttribute('src')).toBe('blob:thumbnail-of-scan');
       });

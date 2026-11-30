@@ -111,6 +111,8 @@ describe('The main window\'s preload', () => {
         { method: 'invoke', channel: IpcConstants.Cr3.Preview, args: ['/photos/a.CR3', true] }],
       [plm => plm.cr3.jpegForThumbnail('/photos/a.CR3', 600),
         { method: 'invoke', channel: IpcConstants.Cr3.JpegForThumbnail, args: ['/photos/a.CR3', 600] }],
+      [plm => plm.tiff.jpegForThumbnail('/photos/a.tif', 600, 'fast'),
+        { method: 'invoke', channel: IpcConstants.Tiff.JpegForThumbnail, args: ['/photos/a.tif', 600, 'fast'] }],
       [plm => plm.faceRegions.have(['/photos/a.jpg', '/photos/b.jpg']),
         { method: 'invoke', channel: IpcConstants.FaceRegions.Have, args: [['/photos/a.jpg', '/photos/b.jpg']] }],
       [plm => plm.directoryTree.create('/photos'), { method: 'invoke', channel: IpcConstants.DirectoryTree.Create, args: ['/photos'] }],
@@ -264,7 +266,7 @@ describe('The main window\'s preload', () => {
     const { exposed } = runPreload(true);
     const api = exposed[0].api;
     assert.deepStrictEqual(Object.keys(api), ['version', 'startup', 'storage', 'log', 'analytics', 'folderDialog', 'exif', 'photoDataCache', 'cr3',
-      'faceRegions', 'directoryTree', 'thumbnails', 'heif', 'jpegPngThumbnails', 'thumbnailCache', 'shell', 'app', 'commandLine',
+      'tiff', 'faceRegions', 'directoryTree', 'thumbnails', 'heif', 'jpegPngThumbnails', 'thumbnailCache', 'shell', 'app', 'commandLine',
       'droppedItem', 'menus', 'mapFullScreen', 'photoMarkerGrouping', 'photoDataViewer', 'explorerContextMenu', 'events']);
     const memberNames = Object.values(api).flatMap(member => typeof member === 'object' && member !== null ? Object.keys(member) : []);
     for (const generic of ['send', 'sendSync', 'invoke', 'on', 'require', 'ipcRenderer', 'process', 'exec', 'spawn', 'readFile'])

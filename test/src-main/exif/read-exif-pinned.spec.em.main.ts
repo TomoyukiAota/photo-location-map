@@ -10,6 +10,8 @@ import { jpegWithCutShortExifThumbnail } from '../../test-util/jpeg-with-cut-sho
 import { jpegWithSwappedExifSize } from '../../test-util/jpeg-with-swapped-exif-size.mjs';
 import { jpegWithoutExifThumbnail } from '../../test-util/jpeg-without-exif-thumbnail.mjs';
 import { repositoryPath } from '../../test-util/repository.js';
+import { jpegOfColor, tiffFile } from '../../test-util/tiff-file.mjs';
+import { tiffWithDirectoriesAfterPixels } from '../../test-util/tiff-with-directories-after-pixels.mjs';
 
 // TL;DR: What readExif() gives of the test photos, pinned with readerVersion of the photo data cache, so that a change
 // of what it gives fails here, and what the failure prints to pin passes only with readerVersion bumped.
@@ -43,6 +45,15 @@ const madeJpegs: Record<string, () => Uint8Array> = {
   'Kobe/IMG_4676.JPG, without its EXIF thumbnail': () => jpegWithoutExifThumbnail(kobe()),
   'Unga/IMG_2581.JPG, with the size in its EXIF data swapped': () => jpegWithSwappedExifSize(unga()),
   'A JPEG of its start and its end alone, without EXIF data': () => Uint8Array.from([0xff, 0xd8, 0xff, 0xd9]),
+};
+
+/** TIFF files made here, by what they are, whose thumbnails the main process reads itself (src-main/tiff/). */
+const madeTiffs: Record<string, () => Uint8Array> = {
+  'A TIFF file whose directories come after its pixels, without a thumbnail': () =>
+    tiffWithDirectoriesAfterPixels(34.688075, 135.195861, '2024:04:01 09:30:00'),
+  'A TIFF file with Photoshop\'s thumbnail, turned by its orientation': () => tiffFile({ orientation: 6, dateTime: '2024:04:01 09:30:00',
+    location: { latitude: 35.91480277777778, longitude: 139.91087222222222 }, photoshopThumbnail: jpegOfColor(160, 120, [200, 30, 30]),
+    pages: [{ width: 64, height: 48, samples: () => [1, 2, 3], compression: 'lzw' }] }),
 };
 
 const twoDigits = (value: number) => String(value).padStart(2, '0');
@@ -81,13 +92,12 @@ function pinnableResult(result: ExifReadResult): unknown {
 
 /**
  * What readExif() gave of each photo with the readerVersion here. Each of them is one that the photo data cache keeps:
- * none failed, and none has a thumbnail that could not be extracted, or one that comes with its bytes. Not a TIFF made
- * by test/test-util/tiff-with-directories-after-pixels.mjs, whose thumbnail exifr cannot extract.
+ * none failed, and none has a thumbnail that could not be extracted, or one that comes with its bytes.
  * Pin here what a failure prints, with readerVersion of the cache bumped to its number: results changed here by hand,
  * with the readerVersion here as it was, would pass without the bump.
  */
 const pinned = {
-  readerVersion: 1,
+  readerVersion: 2,
   results: {
     'test/test-resources/actual-photos/Apple Park/IMG_5769.JPG': {
       parse: 'ok',
@@ -217,6 +227,21 @@ const pinned = {
       thumbnail: { kind: 'jpeg', width: 160, height: 120 },
     },
     'A JPEG of its start and its end alone, without EXIF data': { parse: 'empty' },
+    'A TIFF file whose directories come after its pixels, without a thumbnail': {
+      parse: 'ok',
+      output: { DateTimeOriginal: { localClock: '2024-04-01 09:30:00.000' }, latitude: 34.688075, longitude: 135.19586111111113 },
+      frame: null,
+      thumbnail: null,
+    },
+    'A TIFF file with Photoshop\'s thumbnail, turned by its orientation': {
+      parse: 'ok',
+      output: {
+        DateTimeOriginal: { localClock: '2024-04-01 09:30:00.000' }, latitude: 35.91480277777778, longitude: 139.91087222222222,
+        Orientation: 6,
+      },
+      frame: null,
+      thumbnail: { kind: 'jpeg', width: 120, height: 160 },
+    },
   },
 };
 
@@ -231,6 +256,11 @@ describe('What readExif() gives of the test photos (in main process)', () => {
       results[photo] = pinnableResult(await readExif(repositoryPath(...photo.split('/'))));
     for (const [index, [name, make]] of Object.entries(madeJpegs).entries()) {
       const file = path.join(directory, `${index}.JPG`);
+      fs.writeFileSync(file, make());
+      results[name] = pinnableResult(await readExif(file));
+    }
+    for (const [index, [name, make]] of Object.entries(madeTiffs).entries()) {
+      const file = path.join(directory, `${index}.tif`);
       fs.writeFileSync(file, make());
       results[name] = pinnableResult(await readExif(file));
     }

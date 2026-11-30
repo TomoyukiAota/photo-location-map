@@ -1,0 +1,87 @@
+import assert from 'assert';
+import * as fs from 'fs';
+import jpegJs from 'jpeg-js';
+import * as os from 'os';
+import * as path from 'path';
+import { readTiffStructure } from '../../../src-main/tiff/tiff-file.js';
+import { readTiffJpegForThumbnail } from '../../../src-main/tiff/tiff-thumbnail.js';
+import { jpegOfColor, tiffFile } from '../../test-util/tiff-file.mjs';
+
+/** An image whose left half is red and right half blue, so that a turn or a mirror would show. */
+const halves = (width: number) => (x: number) => x < width / 2 ? [220, 40, 40] : [40, 60, 220];
+
+describe('The JPEG from which the page makes the thumbnail of a TIFF photo (in main process)', () => {
+  let folder: string;
+  beforeEach(() => { folder = fs.mkdtempSync(path.join(os.tmpdir(), 'plm-tiff-thumbnail-')); });
+  afterEach(() => fs.rmSync(folder, { recursive: true, force: true }));
+
+  const write = (name: string, bytes: Uint8Array) => {
+    const file = path.join(folder, name);
+    fs.writeFileSync(file, bytes);
+    return file;
+  };
+
+  it('is made of the image in a utility process, at the size, as the file stores the pixels, with the file\'s orientation and time', async () => {
+    // As ImageIO writes a portrait photo: big-endian, LZW with the predictor, turned by its orientation.
+    const file = write('portrait.tif', tiffFile({ littleEndian: false, orientation: 6,
+      pages: [{ width: 600, height: 400, samples: halves(600), compression: 'lzw', predictor: true, rowsPerStrip: 10 }] }));
+    const jpeg = await readTiffJpegForThumbnail(file, 400, 'high');
+    assert.strictEqual(jpeg.orientation, 6);
+    assert.strictEqual(jpeg.lastModified, fs.statSync(file).mtime.toISOString());
+    const decoded = jpegJs.decode(jpeg.bytes);
+    assert.deepStrictEqual([decoded.width, decoded.height], [400, 267]);
+    const at = (x: number) => [...decoded.data.subarray((133 * 400 + x) * 4, (133 * 400 + x) * 4 + 3)];
+    assert(at(50).every((value, index) => Math.abs(value - [220, 40, 40][index]) <= 8), `left: ${at(50)}`);
+    assert(at(350).every((value, index) => Math.abs(value - [40, 60, 220][index]) <= 8), `right: ${at(350)}`);
+  });
+
+  it('is a JPEG that the file holds, as it is, where that one is the smallest as large as the size', async () => {
+    const preview = jpegOfColor(1280, 960, [30, 200, 30]);
+    const file = write('preview.tif', tiffFile({ photoshopThumbnail: preview, pages: [{ width: 1600, height: 1200, samples: () => [0, 0, 0], tile: 512, compression: 'deflate' }] }));
+    assert.deepStrictEqual(Buffer.from((await readTiffJpegForThumbnail(file, 400, 'high')).bytes), preview);
+  });
+
+  it('is made at Fast of a reduced copy that the file holds, as large as it is where it is smaller than the size', async () => {
+    const file = write('copies.tif', tiffFile({ pages: [
+      { width: 1600, height: 1200, samples: () => [0, 0, 0], compression: 'deflate', rowsPerStrip: 64 },
+      { width: 300, height: 225, samples: halves(300), subfileType: 1 },
+    ] }));
+    const decoded = jpegJs.decode((await readTiffJpegForThumbnail(file, 400, 'fast')).bytes);
+    assert.deepStrictEqual([decoded.width, decoded.height], [300, 225]);
+    // The first page, black, at High quality.
+    const high = jpegJs.decode((await readTiffJpegForThumbnail(file, 400, 'high')).bytes);
+    assert.deepStrictEqual([high.width, high.height, high.data[0]], [400, 300, 0]);
+  });
+
+  it('is made of several photos asked for at once, in one process', async () => {
+    const files = [1, 2, 3].map(index => write(`${index}.tif`, tiffFile({ pages: [{ width: 300 * index, height: 200, samples: halves(300 * index), compression: 'packbits' }] })));
+    const jpegs = await Promise.all(files.map(file => readTiffJpegForThumbnail(file, 400, 'high')));
+    assert.deepStrictEqual(jpegs.map(jpeg => { const { width, height } = jpegJs.decode(jpeg.bytes); return [width, height]; }),
+      [[300, 200], [400, 133], [400, 89]]);
+  });
+
+  it('is null for a file that is not TIFF, for an image too large to decode without a reduced copy, and for data that do not decode', async () => {
+    assert.strictEqual(await readTiffJpegForThumbnail(write('jpeg.tif', jpegOfColor(64, 64, [0, 0, 0])), 400, 'high'), null);
+
+    const bytes = tiffFile({ pages: [{ width: 64, height: 64, samples: () => [9, 9, 9], compression: 'deflate' }] });
+    const directory = bytes.readUInt32LE(4);
+    const huge = Buffer.from(bytes);
+    for (let index = 0; index < huge.readUInt16LE(directory); index++) {
+      const entry = directory + 2 + 12 * index;
+      const tag = huge.readUInt16LE(entry);
+      if (tag === 256 || tag === 257)
+        huge.writeUInt32LE(tag === 256 ? 40_000 : 30_000, entry + 8);
+    }
+    assert.strictEqual(await readTiffJpegForThumbnail(write('huge.tif', huge), 400, 'high'), null);
+
+    const broken = write('broken.tif', bytes);
+    const handle = await fs.promises.open(broken, 'r+');
+    try {
+      const [image] = (await readTiffStructure(handle)).images;
+      await handle.write(Buffer.alloc(image.byteCounts[0]), 0, image.byteCounts[0], image.offsets[0]);
+    } finally {
+      await handle.close();
+    }
+    assert.strictEqual(await readTiffJpegForThumbnail(broken, 400, 'high'), null);
+  });
+});

@@ -146,10 +146,11 @@ async function createExifFromExifrParseOutput(read: ExifrRead | null, filePath: 
   // Details:
   // - The photo had no Exif at all, as when the renderer extracted the thumbnail and exifr threw, so a photo with a
   //   location was not on the map, though exifr had read the location.
-  // - exifr 7.1.3 throws "RangeError: Offset is outside the bounds of the DataView" for the thumbnail of a TIFF file
-  //   whose directories lie past its first 64 KB, as libtiff writes them, after the pixels: it reads the directories
-  //   where they are when it parses the file, but looks for them in the first 64 KB when it extracts the thumbnail. It
-  //   throws so too for a JPEG whose EXIF data link to the thumbnail past their end.
+  // - exifr 7.1.3 throws "RangeError: Offset is outside the bounds of the DataView" for a JPEG whose EXIF data link to
+  //   the thumbnail past their end: it reads the directories where they are when it parses the file, but looks for them
+  //   in its first 64 KB when it extracts the thumbnail. It threw so for nearly every TIFF file too, whose directories
+  //   come after the pixels as libtiff and ImageIO write them: the main process reads a TIFF file's thumbnail itself
+  //   (src-main/tiff/tiff-file.ts).
   if (read.thumbnailError) {
     Logger.info(`[using exifr] The thumbnail of "${filePath}" could not be extracted, so the photo is shown as one without it.`,
       read.thumbnailError);
