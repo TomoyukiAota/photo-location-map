@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Darstellung",
       "showStatusBar": "Statusleiste anzeigen",
+      "groupPhotoMarkers": "Fotomarkierungen gruppieren",
       "autoOpenSinglePhotoAfterZoomIn": "Foto nach dem Vergrößern der Karte automatisch anzeigen, wenn es nur eine Fotomarkierung gibt",
       "stickyFolders": {
         "title": "Fixierte Ordner",
@@ -251,7 +252,7 @@
     "thumbnails": {
       "title": "Qualität der Miniaturen und Leistung der App",
       "highQuality": "Qualität der Miniaturen bevorzugen",
-      "highQualityDescription": "Die Miniaturen werden immer aus den Fotodateien erstellt. Bei RAW-Dateien werden sie aus dem Bild erstellt, das die Kamera in der Datei gespeichert hat.",
+      "highQualityDescription": "Die Miniaturen werden immer aus den Fotodateien erstellt.",
       "size": "Größe der Miniaturen",
       "sidebarSize": "Seitenleiste",
       "mapSize": "Karte",
@@ -275,7 +276,7 @@
     },
     "cache": {
       "title": "Cache für Miniaturen",
-      "generationRequired": "Für JPEG-/PNG-Dateien ohne ausreichend große Miniatur in ihren EXIF-Daten, für RAW-Dateien, wenn die Qualität der Miniaturen bevorzugt wird, und für <heifLink>HEIF-Dateien</heifLink>, die die Grafikhardware dieses Computers nicht decodieren kann, müssen Miniaturen erstellt werden, was Zeit braucht.",
+      "generationRequired": "Für JPEG-/PNG-Dateien ohne ausreichend große Miniatur in ihren EXIF-Daten und für <heifLink>HEIF-Dateien</heifLink>, die die Grafikhardware dieses Computers nicht decodieren kann, müssen Miniaturen erstellt werden, was Zeit braucht.",
       "thereforeCached": "Daher werden die erstellten Miniaturen im Cache gespeichert.",
       "usedNextTime": "Ab dem nächsten Mal wird der Cache verwendet, sodass die Miniaturen nicht erneut erstellt werden.",
       "size": "Größe des Caches:",
@@ -287,6 +288,7 @@
       "confirmDelete": "Diese App wird nach dem Löschen des Miniatur-Caches neu gestartet.\nMöchten Sie fortfahren?"
     },
     "cacheTab": {
+      "size": "Größe des Caches: {{size}}",
       "thumbnails": {
         "title": "Cache für Miniaturen",
         "description": "Die Einstellungen des Caches für Miniaturen befinden sich auf dem Tab „Miniaturen“.",
@@ -295,7 +297,6 @@
       "photoData": {
         "title": "Cache für Fotodaten",
         "description": "Damit sich ein Ordner beim nächsten Mal schneller öffnet, werden die aus seinen Fotos gelesenen Daten wie Aufnahmezeit und Ort zwischengespeichert und für die Fotos verwendet, die sich seitdem nicht geändert haben.",
-        "size": "Größe des Caches: {{size}}",
         "delete": "Cache für Fotodaten löschen",
         "confirmDelete": "Möchten Sie den Cache für Fotodaten löschen? Die Fotos werden beim nächsten Öffnen ihrer Ordner erneut gelesen."
       },
@@ -335,7 +336,6 @@
       "zoomOut": "Verkleinern",
       "toggleFullScreen": "Vollbild ein/aus",
       "mapFullScreen": "Karte im Vollbild",
-      "groupPhotoMarkers": "Fotomarkierungen gruppieren",
       "showPrevious": "Davor aufgenommenes Foto anzeigen",
       "showNext": "Danach aufgenommenes Foto anzeigen"
     },

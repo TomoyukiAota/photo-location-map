@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Videz",
       "showStatusBar": "Prikaži vrstico stanja",
+      "groupPhotoMarkers": "Združi oznake fotografij",
       "autoOpenSinglePhotoAfterZoomIn": "Po povečavi samodejno prikaži fotografijo, če je na zemljevidu samo ena oznaka fotografije",
       "stickyFolders": {
         "title": "Pripete mape",
@@ -251,7 +252,7 @@
     "thumbnails": {
       "title": "Kakovost sličic in zmogljivost aplikacije",
       "highQuality": "Prednost kakovosti sličic",
-      "highQualityDescription": "Sličice se vedno ustvarijo iz datotek fotografij. Pri datotekah RAW se ustvarijo iz slike, ki jo je fotoaparat zapisal v datoteko.",
+      "highQualityDescription": "Sličice se vedno ustvarijo iz datotek fotografij.",
       "size": "Velikost sličic",
       "sidebarSize": "Stranska vrstica",
       "mapSize": "Zemljevid",
@@ -275,7 +276,7 @@
     },
     "cache": {
       "title": "Predpomnilnik sličic",
-      "generationRequired": "Za datoteke JPEG/PNG brez dovolj velike sličice v podatkih EXIF, za datoteke RAW, ko ima prednost kakovost sličic, in za <heifLink>datoteke HEIF</heifLink>, ki jih grafična strojna oprema tega računalnika ne zmore dekodirati, je treba ustvariti sličice, kar traja nekaj časa.",
+      "generationRequired": "Za datoteke JPEG/PNG brez dovolj velike sličice v podatkih EXIF in za <heifLink>datoteke HEIF</heifLink>, ki jih grafična strojna oprema tega računalnika ne zmore dekodirati, je treba ustvariti sličice, kar traja nekaj časa.",
       "thereforeCached": "Zato se ustvarjene sličice shranijo v predpomnilnik.",
       "usedNextTime": "Naslednjič bo uporabljen predpomnilnik, zato sličic ne bo treba znova ustvarjati.",
       "size": "Velikost predpomnilnika:",
@@ -287,6 +288,7 @@
       "confirmDelete": "Aplikacija se bo po brisanju predpomnilnika sličic znova zagnala.\nAli želite nadaljevati?"
     },
     "cacheTab": {
+      "size": "Velikost predpomnilnika: {{size}}",
       "thumbnails": {
         "title": "Predpomnilnik sličic",
         "description": "Nastavitve predpomnilnika sličic so na zavihku »Sličice«.",
@@ -295,7 +297,6 @@
       "photoData": {
         "title": "Predpomnilnik podatkov fotografij",
         "description": "Da bi se mapa naslednjič odprla hitreje, se datumi, lokacije in drugi podatki, prebrani iz njenih fotografij, shranijo v predpomnilnik in uporabijo za fotografije, ki se od takrat niso spremenile.",
-        "size": "Velikost predpomnilnika: {{size}}",
         "delete": "Izbriši predpomnilnik podatkov fotografij",
         "confirmDelete": "Ali želite izbrisati predpomnilnik podatkov fotografij? Fotografije bodo znova prebrane, ko bodo njihove mape naslednjič odprte."
       },
@@ -335,7 +336,6 @@
       "zoomOut": "Pomanjšaj",
       "toggleFullScreen": "Vklopi/izklopi celozaslonski način",
       "mapFullScreen": "Zemljevid v celozaslonskem načinu",
-      "groupPhotoMarkers": "Združi oznake fotografij",
       "showPrevious": "Prikaži fotografijo, posneto prej",
       "showNext": "Prikaži fotografijo, posneto potem"
     },

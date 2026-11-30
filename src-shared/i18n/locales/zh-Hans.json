@@ -227,6 +227,7 @@
     "appearance": {
       "title": "外观",
       "showStatusBar": "显示状态栏",
+      "groupPhotoMarkers": "将照片标记分组",
       "autoOpenSinglePhotoAfterZoomIn": "放大地图后，如果只有一个照片标记，则自动显示该照片",
       "stickyFolders": {
         "title": "置顶文件夹",
@@ -251,7 +252,7 @@
     "thumbnails": {
       "title": "缩略图画质与应用性能",
       "highQuality": "缩略图画质优先",
-      "highQualityDescription": "始终从照片文件生成缩略图。对于 RAW 文件，则从相机记录在文件中的图像生成。",
+      "highQualityDescription": "始终从照片文件生成缩略图。",
       "size": "缩略图尺寸",
       "sidebarSize": "边栏",
       "mapSize": "地图",
@@ -275,7 +276,7 @@
     },
     "cache": {
       "title": "缩略图缓存",
-      "generationRequired": "EXIF 中没有足够大的缩略图的 JPEG/PNG 文件、选择缩略图画质优先时的 RAW 文件，以及这台计算机的图形硬件无法解码的<heifLink>HEIF 文件</heifLink>，需要生成缩略图，而生成需要一些时间。",
+      "generationRequired": "EXIF 中没有足够大的缩略图的 JPEG/PNG 文件，以及这台计算机的图形硬件无法解码的<heifLink>HEIF 文件</heifLink>，需要生成缩略图，而生成需要一些时间。",
       "thereforeCached": "因此，生成的缩略图会被缓存。",
       "usedNextTime": "下次起将使用缓存，不再重新生成缩略图。",
       "size": "缓存大小：",
@@ -287,6 +288,7 @@
       "confirmDelete": "删除缩略图缓存后，此应用将重新启动。\n是否继续？"
     },
     "cacheTab": {
+      "size": "缓存大小：{{size}}",
       "thumbnails": {
         "title": "缩略图缓存",
         "description": "缩略图缓存的设置位于“缩略图”选项卡中。",
@@ -295,7 +297,6 @@
       "photoData": {
         "title": "照片数据缓存",
         "description": "为了下次更快地打开文件夹，从其照片中读取的日期、位置等数据会被缓存，并用于此后未更改的照片。",
-        "size": "缓存大小：{{size}}",
         "delete": "删除照片数据缓存",
         "confirmDelete": "要删除照片数据缓存吗？下次打开文件夹时将重新读取照片。"
       },
@@ -335,7 +336,6 @@
       "zoomOut": "缩小",
       "toggleFullScreen": "切换全屏",
       "mapFullScreen": "地图全屏",
-      "groupPhotoMarkers": "将照片标记分组",
       "showPrevious": "显示前一张拍摄的照片",
       "showNext": "显示后一张拍摄的照片"
     },

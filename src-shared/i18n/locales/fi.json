@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Ulkoasu",
       "showStatusBar": "Näytä tilapalkki",
+      "groupPhotoMarkers": "Ryhmittele kuvamerkit",
       "autoOpenSinglePhotoAfterZoomIn": "Näytä kuva automaattisesti lähentämisen jälkeen, jos kartalla on vain yksi kuvamerkki",
       "stickyFolders": {
         "title": "Kiinnitetyt kansiot",
@@ -251,7 +252,7 @@
     "thumbnails": {
       "title": "Pikkukuvien laatu ja sovelluksen suorituskyky",
       "highQuality": "Pikkukuvien laatu ensin",
-      "highQualityDescription": "Pikkukuvat luodaan aina kuvatiedostoista. RAW-tiedostoissa ne luodaan kuvasta, jonka kamera tallensi tiedostoon.",
+      "highQualityDescription": "Pikkukuvat luodaan aina kuvatiedostoista.",
       "size": "Pikkukuvien koko",
       "sidebarSize": "Sivupalkki",
       "mapSize": "Kartta",
@@ -275,7 +276,7 @@
     },
     "cache": {
       "title": "Pikkukuvien välimuisti",
-      "generationRequired": "JPEG-/PNG-tiedostoille, joiden EXIF-tiedoissa ei ole riittävän suurta pikkukuvaa, RAW-tiedostoille, kun pikkukuvien laatu on etusijalla, ja <heifLink>HEIF-tiedostoille</heifLink>, joita tämän tietokoneen grafiikkalaitteisto ei pysty purkamaan, on luotava pikkukuvat, mikä vie aikaa.",
+      "generationRequired": "JPEG-/PNG-tiedostoille, joiden EXIF-tiedoissa ei ole riittävän suurta pikkukuvaa, ja <heifLink>HEIF-tiedostoille</heifLink>, joita tämän tietokoneen grafiikkalaitteisto ei pysty purkamaan, on luotava pikkukuvat, mikä vie aikaa.",
       "thereforeCached": "Siksi luodut pikkukuvat tallennetaan välimuistiin.",
       "usedNextTime": "Seuraavasta kerrasta alkaen käytetään välimuistia, jolloin pikkukuvia ei tarvitse luoda uudelleen.",
       "size": "Välimuistin koko:",
@@ -287,6 +288,7 @@
       "confirmDelete": "Tämä sovellus käynnistyy uudelleen, kun pikkukuvien välimuisti on poistettu.\nHaluatko jatkaa?"
     },
     "cacheTab": {
+      "size": "Välimuistin koko: {{size}}",
       "thumbnails": {
         "title": "Pikkukuvien välimuisti",
         "description": "Pikkukuvien välimuistin asetukset ovat ”Pikkukuvat”-välilehdellä.",
@@ -295,7 +297,6 @@
       "photoData": {
         "title": "Kuvien tietojen välimuisti",
         "description": "Jotta kansio avautuisi seuraavalla kerralla nopeammin, sen kuvista luetut päivämäärät, sijainnit ja muut tiedot tallennetaan välimuistiin ja niitä käytetään kuville, jotka eivät ole sen jälkeen muuttuneet.",
-        "size": "Välimuistin koko: {{size}}",
         "delete": "Poista kuvien tietojen välimuisti",
         "confirmDelete": "Haluatko poistaa kuvien tietojen välimuistin? Kuvat luetaan uudelleen, kun niiden kansiot avataan seuraavan kerran."
       },
@@ -335,7 +336,6 @@
       "zoomOut": "Loitonna",
       "toggleFullScreen": "Koko näyttö päälle/pois",
       "mapFullScreen": "Kartta koko näytöllä",
-      "groupPhotoMarkers": "Ryhmittele kuvamerkit",
       "showPrevious": "Näytä sitä ennen otettu kuva",
       "showNext": "Näytä sen jälkeen otettu kuva"
     },

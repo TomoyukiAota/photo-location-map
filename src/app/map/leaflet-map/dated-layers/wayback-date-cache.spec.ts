@@ -64,6 +64,30 @@ describe('WaybackDateCache', () => {
     expect([...store.places.keys()].sort()).toEqual(['a', 'd']);
   });
 
+  it('measures what it keeps as JSON: the list of the releases, and the places, read a few at a time in the order of their keys', async () => {
+    const cache = cacheWith();
+    cache.placesMeasuredAtOnce = 2;
+    const versions: WaybackVersion[] = [{ release: releases[1], captureDate: '2025-11-27' }, { release: releases[2], captureDate: null }];
+    expect(await cache.size()).toBe(0);
+    await cache.saveReleases(releases, 1000);
+    for (const key of ['e', 'a', 'd', 'c', 'b'])
+      await cache.savePlace(key, 3692, versions, false, 1000);
+    const placesAfter = vi.spyOn(store, 'placesAfter');
+
+    // The list, 479 characters, and five places of 93, read two, two and one, which ends them:
+    // {"key":"a","newestRelease":3692,"versions":[[49059,"2025-11-27"],[49999,null]],"seenAt":1000}
+    expect(await cache.size()).toBe(479 + 5 * 93);
+    expect(placesAfter.mock.calls).toEqual([[undefined, 2], ['b', 2], ['d', 2]]);
+    // Four places, read two, two and none.
+    store.places.delete('e');
+    placesAfter.mockClear();
+    expect(await cache.size()).toBe(479 + 4 * 93);
+    expect(placesAfter.mock.calls).toEqual([[undefined, 2], ['b', 2], ['d', 2]]);
+
+    await cache.clear();
+    expect(await cache.size()).toBe(0);
+  });
+
   it('forgets every place and the list of the releases', async () => {
     const cache = cacheWith();
     await cache.saveReleases(releases, Date.now());
@@ -81,6 +105,7 @@ describe('WaybackDateCache', () => {
     await none.savePlace('a', 3692, [], false);
     expect(await none.place('a', releases)).toEqual({ kept: false });
     expect(await none.count()).toBe(0);
+    expect(await none.size()).toBe(0);
 
     TestBed.resetTestingModule();
     const failing = cacheWith();
@@ -91,5 +116,6 @@ describe('WaybackDateCache', () => {
     await failing.savePlace('b', 3692, [], false);
     expect(await failing.place('a', releases)).toEqual({ kept: false });
     expect(await failing.count()).toBe(0);
+    expect(await failing.size()).toBe(0);
   });
 });

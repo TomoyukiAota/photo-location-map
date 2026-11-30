@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Aspeto",
       "showStatusBar": "Mostrar a barra de estado",
+      "groupPhotoMarkers": "Agrupar marcadores de fotografias",
       "autoOpenSinglePhotoAfterZoomIn": "Mostrar a fotografia automaticamente depois de ampliar o mapa se houver apenas um marcador de fotografia",
       "stickyFolders": {
         "title": "Pastas fixas",
@@ -251,7 +252,7 @@
     "thumbnails": {
       "title": "Qualidade das miniaturas e desempenho da aplicação",
       "highQuality": "Dar prioridade à qualidade das miniaturas",
-      "highQualityDescription": "As miniaturas são sempre geradas a partir dos ficheiros das fotografias. Nos ficheiros RAW, são geradas a partir da imagem que a câmara gravou no ficheiro.",
+      "highQualityDescription": "As miniaturas são sempre geradas a partir dos ficheiros das fotografias.",
       "size": "Tamanho das miniaturas",
       "sidebarSize": "Barra lateral",
       "mapSize": "Mapa",
@@ -275,7 +276,7 @@
     },
     "cache": {
       "title": "Cache de miniaturas",
-      "generationRequired": "Os ficheiros JPEG/PNG sem uma miniatura suficientemente grande nos dados EXIF, os ficheiros RAW quando se dá prioridade à qualidade das miniaturas e os <heifLink>ficheiros HEIF</heifLink> que o hardware gráfico deste computador não consegue descodificar exigem a geração de miniaturas, o que demora tempo.",
+      "generationRequired": "Os ficheiros JPEG/PNG sem uma miniatura suficientemente grande nos dados EXIF e os <heifLink>ficheiros HEIF</heifLink> que o hardware gráfico deste computador não consegue descodificar exigem a geração de miniaturas, o que demora tempo.",
       "thereforeCached": "Por isso, as miniaturas geradas ficam guardadas na cache.",
       "usedNextTime": "A partir da próxima vez, a cache será usada para não gerar as miniaturas de novo.",
       "size": "Tamanho da cache:",
@@ -287,6 +288,7 @@
       "confirmDelete": "Esta aplicação será reiniciada depois de apagar a cache de miniaturas.\nPretende continuar?"
     },
     "cacheTab": {
+      "size": "Tamanho da cache: {{size}}",
       "thumbnails": {
         "title": "Cache de miniaturas",
         "description": "As definições da cache de miniaturas estão no separador «Miniaturas».",
@@ -295,7 +297,6 @@
       "photoData": {
         "title": "Cache de dados das fotografias",
         "description": "Para que uma pasta abra mais depressa da próxima vez, as datas, as localizações e outros dados lidos das suas fotografias são guardados em cache e usados para as fotografias que não mudaram desde então.",
-        "size": "Tamanho da cache: {{size}}",
         "delete": "Apagar a cache de dados das fotografias",
         "confirmDelete": "Pretende apagar a cache de dados das fotografias? As fotografias serão lidas novamente da próxima vez que as respetivas pastas forem abertas."
       },
@@ -335,7 +336,6 @@
       "zoomOut": "Reduzir",
       "toggleFullScreen": "Ativar/desativar ecrã completo",
       "mapFullScreen": "Mapa em ecrã completo",
-      "groupPhotoMarkers": "Agrupar marcadores de fotografias",
       "showPrevious": "Mostrar a fotografia tirada antes",
       "showNext": "Mostrar a fotografia tirada depois"
     },

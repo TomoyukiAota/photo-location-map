@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Utseende",
       "showStatusBar": "Vis statuslinjen",
+      "groupPhotoMarkers": "Grupper bildemarkører",
       "autoOpenSinglePhotoAfterZoomIn": "Vis bildet automatisk etter innzooming hvis det bare er én bildemarkør",
       "stickyFolders": {
         "title": "Festede mapper",
@@ -251,7 +252,7 @@
     "thumbnails": {
       "title": "Kvaliteten på miniatyrbilder og appens ytelse",
       "highQuality": "Prioriter kvaliteten på miniatyrbildene",
-      "highQualityDescription": "Miniatyrbildene lages alltid fra bildefilene. For RAW-filer lages de fra bildet som kameraet lagret i filen.",
+      "highQualityDescription": "Miniatyrbildene lages alltid fra bildefilene.",
       "size": "Størrelse på miniatyrbilder",
       "sidebarSize": "Sidepanel",
       "mapSize": "Kart",
@@ -275,7 +276,7 @@
     },
     "cache": {
       "title": "Buffer for miniatyrbilder",
-      "generationRequired": "For JPEG/PNG-filer uten et stort nok miniatyrbilde i EXIF-informasjonen, for RAW-filer når kvaliteten på miniatyrbildene prioriteres, og for <heifLink>HEIF-filer</heifLink> som denne datamaskinen ikke kan dekode med grafikkmaskinvaren, må det lages miniatyrbilder, og det tar tid.",
+      "generationRequired": "For JPEG/PNG-filer uten et stort nok miniatyrbilde i EXIF-informasjonen og for <heifLink>HEIF-filer</heifLink> som denne datamaskinen ikke kan dekode med grafikkmaskinvaren, må det lages miniatyrbilder, og det tar tid.",
       "thereforeCached": "Derfor lagres de genererte miniatyrbildene i en buffer.",
       "usedNextTime": "Fra neste gang brukes bufferen, slik at miniatyrbildene ikke må lages på nytt.",
       "size": "Bufferens størrelse:",
@@ -287,6 +288,7 @@
       "confirmDelete": "Appen starter på nytt etter at bufferen for miniatyrbilder er slettet.\nVil du fortsette?"
     },
     "cacheTab": {
+      "size": "Bufferens størrelse: {{size}}",
       "thumbnails": {
         "title": "Buffer for miniatyrbilder",
         "description": "Innstillingene for bufferen for miniatyrbilder finnes i fanen «Miniatyrbilder».",
@@ -295,7 +297,6 @@
       "photoData": {
         "title": "Buffer for bildedata",
         "description": "For at en mappe skal åpnes raskere neste gang, lagres datoer, steder og andre data som er lest fra bildene i den, i bufferen, og brukes for bildene som ikke er endret siden.",
-        "size": "Bufferens størrelse: {{size}}",
         "delete": "Slett bufferen for bildedata",
         "confirmDelete": "Vil du slette bufferen for bildedata? Bildene leses på nytt neste gang mappene deres åpnes."
       },
@@ -335,7 +336,6 @@
       "zoomOut": "Zoom ut",
       "toggleFullScreen": "Fullskjerm av/på",
       "mapFullScreen": "Kart i fullskjerm",
-      "groupPhotoMarkers": "Grupper bildemarkører",
       "showPrevious": "Vis bildet tatt før",
       "showNext": "Vis bildet tatt etter"
     },

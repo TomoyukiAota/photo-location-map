@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Giao diện",
       "showStatusBar": "Hiển thị thanh trạng thái",
+      "groupPhotoMarkers": "Nhóm các điểm đánh dấu ảnh",
       "autoOpenSinglePhotoAfterZoomIn": "Tự động hiển thị ảnh sau khi phóng to nếu chỉ có một điểm đánh dấu ảnh",
       "stickyFolders": {
         "title": "Thư mục ghim",
@@ -251,7 +252,7 @@
     "thumbnails": {
       "title": "Chất lượng hình thu nhỏ và hiệu năng ứng dụng",
       "highQuality": "Ưu tiên chất lượng hình thu nhỏ",
-      "highQualityDescription": "Hình thu nhỏ luôn được tạo từ các tệp ảnh. Với tệp RAW, hình thu nhỏ được tạo từ ảnh mà máy ảnh đã ghi vào tệp.",
+      "highQualityDescription": "Hình thu nhỏ luôn được tạo từ các tệp ảnh.",
       "size": "Kích thước hình thu nhỏ",
       "sidebarSize": "Thanh bên",
       "mapSize": "Bản đồ",
@@ -275,7 +276,7 @@
     },
     "cache": {
       "title": "Bộ nhớ đệm hình thu nhỏ",
-      "generationRequired": "Tệp JPEG/PNG không có hình thu nhỏ đủ lớn trong EXIF, tệp RAW khi ưu tiên chất lượng hình thu nhỏ và <heifLink>tệp HEIF</heifLink> mà phần cứng đồ họa của máy tính này không giải mã được cần được tạo hình thu nhỏ, và việc này mất thời gian.",
+      "generationRequired": "Tệp JPEG/PNG không có hình thu nhỏ đủ lớn trong EXIF và <heifLink>tệp HEIF</heifLink> mà phần cứng đồ họa của máy tính này không giải mã được cần được tạo hình thu nhỏ, và việc này mất thời gian.",
       "thereforeCached": "Vì vậy, các hình thu nhỏ đã tạo được lưu vào bộ nhớ đệm.",
       "usedNextTime": "Từ lần sau, bộ nhớ đệm sẽ được dùng và hình thu nhỏ không được tạo lại.",
       "size": "Dung lượng bộ nhớ đệm:",
@@ -287,6 +288,7 @@
       "confirmDelete": "Ứng dụng này sẽ khởi động lại sau khi xóa bộ nhớ đệm hình thu nhỏ.\nBạn có muốn tiếp tục không?"
     },
     "cacheTab": {
+      "size": "Dung lượng bộ nhớ đệm: {{size}}",
       "thumbnails": {
         "title": "Bộ nhớ đệm hình thu nhỏ",
         "description": "Cài đặt bộ nhớ đệm hình thu nhỏ nằm ở thẻ “Hình thu nhỏ”.",
@@ -295,7 +297,6 @@
       "photoData": {
         "title": "Bộ nhớ đệm dữ liệu ảnh",
         "description": "Để thư mục mở nhanh hơn vào lần sau, ngày, vị trí và các dữ liệu khác đọc từ ảnh trong thư mục được lưu vào bộ nhớ đệm và dùng cho những ảnh không thay đổi kể từ đó.",
-        "size": "Dung lượng bộ nhớ đệm: {{size}}",
         "delete": "Xóa bộ nhớ đệm dữ liệu ảnh",
         "confirmDelete": "Bạn có muốn xóa bộ nhớ đệm dữ liệu ảnh không? Ảnh sẽ được đọc lại vào lần tới khi mở thư mục của chúng."
       },
@@ -335,7 +336,6 @@
       "zoomOut": "Thu nhỏ",
       "toggleFullScreen": "Bật/tắt toàn màn hình",
       "mapFullScreen": "Bản đồ toàn màn hình",
-      "groupPhotoMarkers": "Nhóm các điểm đánh dấu ảnh",
       "showPrevious": "Hiển thị ảnh chụp trước đó",
       "showNext": "Hiển thị ảnh chụp sau đó"
     },

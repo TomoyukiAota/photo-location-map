@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Izskats",
       "showStatusBar": "Rādīt statusa joslu",
+      "groupPhotoMarkers": "Grupēt fotoattēlu marķierus",
       "autoOpenSinglePhotoAfterZoomIn": "Pēc tuvināšanas automātiski rādīt fotoattēlu, ja ir tikai viens fotoattēla marķieris",
       "stickyFolders": {
         "title": "Piespraustās mapes",
@@ -251,7 +252,7 @@
     "thumbnails": {
       "title": "Sīktēlu kvalitāte un lietotnes veiktspēja",
       "highQuality": "Priekšroka sīktēlu kvalitātei",
-      "highQualityDescription": "Sīktēli vienmēr tiek veidoti no fotoattēlu failiem. RAW failiem tie tiek veidoti no attēla, ko kamera ierakstīja failā.",
+      "highQualityDescription": "Sīktēli vienmēr tiek veidoti no fotoattēlu failiem.",
       "size": "Sīktēlu izmērs",
       "sidebarSize": "Sānjosla",
       "mapSize": "Karte",
@@ -275,7 +276,7 @@
     },
     "cache": {
       "title": "Sīktēlu kešatmiņa",
-      "generationRequired": "JPEG/PNG failiem, kuru EXIF datos nav pietiekami liela sīktēla, RAW failiem, kad priekšroka dota sīktēlu kvalitātei, un <heifLink>HEIF failiem</heifLink>, kurus šī datora grafikas aparatūra nevar dekodēt, ir jāveido sīktēli, un tas aizņem laiku.",
+      "generationRequired": "JPEG/PNG failiem, kuru EXIF datos nav pietiekami liela sīktēla, un <heifLink>HEIF failiem</heifLink>, kurus šī datora grafikas aparatūra nevar dekodēt, ir jāveido sīktēli, un tas aizņem laiku.",
       "thereforeCached": "Tāpēc izveidotie sīktēli tiek saglabāti kešatmiņā.",
       "usedNextTime": "Sākot ar nākamo reizi, tiek izmantota kešatmiņa, un sīktēli netiek veidoti atkārtoti.",
       "size": "Kešatmiņas lielums:",
@@ -287,6 +288,7 @@
       "confirmDelete": "Pēc sīktēlu kešatmiņas dzēšanas šī lietotne tiks restartēta.\nVai vēlaties turpināt?"
     },
     "cacheTab": {
+      "size": "Kešatmiņas lielums: {{size}}",
       "thumbnails": {
         "title": "Sīktēlu kešatmiņa",
         "description": "Sīktēlu kešatmiņas iestatījumi ir cilnē “Sīktēli”.",
@@ -295,7 +297,6 @@
       "photoData": {
         "title": "Fotoattēlu datu kešatmiņa",
         "description": "Lai mape nākamreiz atvērtos ātrāk, no tās fotoattēliem nolasītie datumi, atrašanās vietas un citi dati tiek saglabāti kešatmiņā un izmantoti fotoattēliem, kas kopš tā laika nav mainījušies.",
-        "size": "Kešatmiņas lielums: {{size}}",
         "delete": "Dzēst fotoattēlu datu kešatmiņu",
         "confirmDelete": "Vai vēlaties dzēst fotoattēlu datu kešatmiņu? Fotoattēli tiks nolasīti no jauna, kad nākamreiz tiks atvērtas to mapes."
       },
@@ -335,7 +336,6 @@
       "zoomOut": "Tālināt",
       "toggleFullScreen": "Pārslēgt pilnekrāna režīmu",
       "mapFullScreen": "Karte pilnekrāna režīmā",
-      "groupPhotoMarkers": "Grupēt fotoattēlu marķierus",
       "showPrevious": "Rādīt pirms tam uzņemto fotoattēlu",
       "showNext": "Rādīt pēc tam uzņemto fotoattēlu"
     },

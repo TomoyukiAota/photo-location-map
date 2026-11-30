@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Išvaizda",
       "showStatusBar": "Rodyti būsenos juostą",
+      "groupPhotoMarkers": "Grupuoti nuotraukų žymeklius",
       "autoOpenSinglePhotoAfterZoomIn": "Priartinus automatiškai rodyti nuotrauką, jei yra tik vienas nuotraukos žymeklis",
       "stickyFolders": {
         "title": "Prisegti aplankai",
@@ -251,7 +252,7 @@
     "thumbnails": {
       "title": "Miniatiūrų kokybė ir programos našumas",
       "highQuality": "Pirmenybė miniatiūrų kokybei",
-      "highQualityDescription": "Miniatiūros visada kuriamos iš nuotraukų failų. RAW failų miniatiūros kuriamos iš vaizdo, kurį fotoaparatas įrašė į failą.",
+      "highQualityDescription": "Miniatiūros visada kuriamos iš nuotraukų failų.",
       "size": "Miniatiūrų dydis",
       "sidebarSize": "Šoninė juosta",
       "mapSize": "Žemėlapis",
@@ -275,7 +276,7 @@
     },
     "cache": {
       "title": "Miniatiūrų talpykla",
-      "generationRequired": "JPEG/PNG failams, kurių EXIF duomenyse nėra pakankamai didelės miniatiūros, RAW failams, kai pirmenybė teikiama miniatiūrų kokybei, ir <heifLink>HEIF failams</heifLink>, kurių šio kompiuterio grafinė aparatinė įranga negali iškoduoti, reikia kurti miniatiūras, o tai užtrunka.",
+      "generationRequired": "JPEG/PNG failams, kurių EXIF duomenyse nėra pakankamai didelės miniatiūros, ir <heifLink>HEIF failams</heifLink>, kurių šio kompiuterio grafinė aparatinė įranga negali iškoduoti, reikia kurti miniatiūras, o tai užtrunka.",
       "thereforeCached": "Todėl sukurtos miniatiūros įrašomos į talpyklą.",
       "usedNextTime": "Nuo kito karto naudojama talpykla ir miniatiūros iš naujo nekuriamos.",
       "size": "Talpyklos dydis:",
@@ -287,6 +288,7 @@
       "confirmDelete": "Ištrynus miniatiūrų talpyklą, ši programa bus paleista iš naujo.\nAr norite tęsti?"
     },
     "cacheTab": {
+      "size": "Talpyklos dydis: {{size}}",
       "thumbnails": {
         "title": "Miniatiūrų talpykla",
         "description": "Miniatiūrų talpyklos nustatymai yra skirtuke „Miniatiūros“.",
@@ -295,7 +297,6 @@
       "photoData": {
         "title": "Nuotraukų duomenų talpykla",
         "description": "Kad aplankas kitą kartą atsidarytų greičiau, iš jo nuotraukų nuskaitytos datos, vietos ir kiti duomenys išsaugomi talpykloje ir naudojami nuotraukoms, kurios nuo to laiko nepasikeitė.",
-        "size": "Talpyklos dydis: {{size}}",
         "delete": "Ištrinti nuotraukų duomenų talpyklą",
         "confirmDelete": "Ar norite ištrinti nuotraukų duomenų talpyklą? Nuotraukos bus nuskaitytos iš naujo, kai kitą kartą bus atidaryti jų aplankai."
       },
@@ -335,7 +336,6 @@
       "zoomOut": "Tolinti",
       "toggleFullScreen": "Įjungti arba išjungti viso ekrano režimą",
       "mapFullScreen": "Žemėlapis per visą ekraną",
-      "groupPhotoMarkers": "Grupuoti nuotraukų žymeklius",
       "showPrevious": "Rodyti prieš tai padarytą nuotrauką",
       "showNext": "Rodyti po to padarytą nuotrauką"
     },

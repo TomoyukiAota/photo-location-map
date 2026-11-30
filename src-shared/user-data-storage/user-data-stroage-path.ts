@@ -29,6 +29,9 @@ export namespace UserDataStoragePath {
 
   export namespace LeafletMap {
     export const SelectedBaseLayer: ReadonlyArray<string> = ['LeafletMap', 'SelectedBaseLayer'];
+    // The Appearance setting Group photo markers (src-shared/user-settings/user-settings.ts). It is here, not under
+    // UserSettings, as the View menu had it before the Settings dialog did and saved it here: what a user chose there
+    // is kept.
     export const GroupPhotoMarkers: ReadonlyArray<string> = ['LeafletMap', 'GroupPhotoMarkers'];
     // The configs of the map's base layers that a launch last fetched, for a launch whose fetches give none
     // (src/app/map/leaflet-map/raster-tile-base-layer-configs-version-1.ts). Named with the version of their format.

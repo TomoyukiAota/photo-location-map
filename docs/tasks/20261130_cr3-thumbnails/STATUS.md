@@ -96,9 +96,10 @@ from.
 - At High quality, the thumbnail of a CR3 photo is made as that of a JPEG photo is, at the size chosen, and kept in the
   cache: from the smallest of the camera's JPEGs that is at least that large, PRVW up to its own longer side, 1,620
   pixels from most cameras and 1,440 from a PowerShot SX70 HS, and track 1 above that. Fast is as it was.
-- The text of the setting says so: "For RAW files, they are generated from the JPEG that the camera recorded in the
-  file." The text of the cache lists RAW files among those whose thumbnails are made, when thumbnail quality is
-  preferred, as a review of the pull request pointed out that Fast makes none of them.
+- The text of the setting said so: "For RAW files, they are generated from the JPEG that the camera recorded in the
+  file." The text of the cache listed RAW files among those whose thumbnails are made, when thumbnail quality is
+  preferred, as a review of the pull request pointed out that Fast makes none of them. Both were taken out the next
+  day ("The settings' texts").
 - The file for the tests is the original without its sensor data, of 1.4 MB, not the original.
 - The photos taken with HDR PQ are for later. The owner asked for them the same day ("The photos taken with HDR PQ").
 
@@ -140,11 +141,20 @@ At first left for later, as their camera wrote no JPEG: the owner then asked tha
   did, in brightness and in colors; its brightest pixel was 128 nits, and the EOS R5 Mark II's 672.
 - **Sizes.** A thumbnail is made from PRVW at most 1,620 pixels on its longer side: track 1 is not decoded. Fast shows
   THMB, 320x214.
-- **The setting's text** says that the thumbnails of RAW files are generated from the image, rather than the JPEG, that
-  the camera recorded in the file.
+- **The setting's text** said that the thumbnails of RAW files are generated from the image, rather than the JPEG, that
+  the camera recorded in the file, until it was taken out ("The settings' texts").
 - **The file for the tests**, `EOS-R5-Mark-II-HDR-PQ-without-sensor-data.CR3`, of 0.6 MB, is a photo of raw.pixls.us,
   in the public domain, without its sensor data, its track 1 and its timed metadata, which repeat the lens's serial
   number (`test/e2e/fixtures/README.md`).
+
+## The settings' texts (2026-12-01)
+
+The owner asked that the settings not mention RAW files, so as not to suggest that the app supports them in general.
+The description of High quality on the Thumbnails tab (`settings.thumbnails.highQualityDescription`) and the text of
+the thumbnail cache (`settings.cache.generationRequired`) are back to their texts before the CR3 thumbnails, in every
+language, and so are the references of the tab's screenshots (`settings-thumbnails.png` and
+`settings-thumbnails-cache.png`, in `test/e2e/snapshots/` and `snapshots-ci/macos-26-arm64/`). The thumbnails are made
+as above.
 
 ## Left for later
 

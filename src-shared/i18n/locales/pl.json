@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Wygląd",
       "showStatusBar": "Pokaż pasek stanu",
+      "groupPhotoMarkers": "Grupuj znaczniki zdjęć",
       "autoOpenSinglePhotoAfterZoomIn": "Automatycznie pokazuj zdjęcie po przybliżeniu mapy, jeśli jest tylko jeden znacznik zdjęcia",
       "stickyFolders": {
         "title": "Przypięte foldery",
@@ -251,7 +252,7 @@
     "thumbnails": {
       "title": "Jakość miniaturek i wydajność aplikacji",
       "highQuality": "Stawiaj na jakość miniaturek",
-      "highQualityDescription": "Miniaturki są zawsze tworzone z plików zdjęć. W przypadku plików RAW są tworzone z obrazu, który aparat zapisał w pliku.",
+      "highQualityDescription": "Miniaturki są zawsze tworzone z plików zdjęć.",
       "size": "Rozmiar miniaturek",
       "sidebarSize": "Pasek boczny",
       "mapSize": "Mapa",
@@ -275,7 +276,7 @@
     },
     "cache": {
       "title": "Pamięć podręczna miniaturek",
-      "generationRequired": "Dla plików JPEG/PNG bez dostatecznie dużej miniaturki w danych EXIF, dla plików RAW, gdy stawiasz na jakość miniaturek, i dla <heifLink>plików HEIF</heifLink>, których sprzęt graficzny tego komputera nie potrafi dekodować, trzeba tworzyć miniaturki, a to zajmuje czas.",
+      "generationRequired": "Dla plików JPEG/PNG bez dostatecznie dużej miniaturki w danych EXIF i dla <heifLink>plików HEIF</heifLink>, których sprzęt graficzny tego komputera nie potrafi dekodować, trzeba tworzyć miniaturki, a to zajmuje czas.",
       "thereforeCached": "Dlatego utworzone miniaturki są zapisywane w pamięci podręcznej.",
       "usedNextTime": "Od następnego razu będzie używana pamięć podręczna, dzięki czemu miniaturki nie będą tworzone ponownie.",
       "size": "Rozmiar pamięci podręcznej:",
@@ -287,6 +288,7 @@
       "confirmDelete": "Aplikacja uruchomi się ponownie po usunięciu pamięci podręcznej miniaturek.\nCzy chcesz kontynuować?"
     },
     "cacheTab": {
+      "size": "Rozmiar pamięci podręcznej: {{size}}",
       "thumbnails": {
         "title": "Pamięć podręczna miniaturek",
         "description": "Ustawienia pamięci podręcznej miniaturek znajdują się na karcie „Miniaturki”.",
@@ -295,7 +297,6 @@
       "photoData": {
         "title": "Pamięć podręczna danych zdjęć",
         "description": "Aby folder otwierał się następnym razem szybciej, daty, lokalizacje i inne dane odczytane z jego zdjęć są zapisywane w pamięci podręcznej i używane dla zdjęć, które od tego czasu się nie zmieniły.",
-        "size": "Rozmiar pamięci podręcznej: {{size}}",
         "delete": "Usuń pamięć podręczną danych zdjęć",
         "confirmDelete": "Czy chcesz usunąć pamięć podręczną danych zdjęć? Zdjęcia zostaną odczytane ponownie przy następnym otwarciu ich folderów."
       },
@@ -335,7 +336,6 @@
       "zoomOut": "Pomniejsz",
       "toggleFullScreen": "Włącz/wyłącz pełny ekran",
       "mapFullScreen": "Mapa na pełnym ekranie",
-      "groupPhotoMarkers": "Grupuj znaczniki zdjęć",
       "showPrevious": "Pokaż zdjęcie zrobione wcześniej",
       "showNext": "Pokaż zdjęcie zrobione później"
     },

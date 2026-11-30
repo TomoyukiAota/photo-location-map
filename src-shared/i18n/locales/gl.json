@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Aparencia",
       "showStatusBar": "Mostrar a barra de estado",
+      "groupPhotoMarkers": "Agrupar os marcadores de fotos",
       "autoOpenSinglePhotoAfterZoomIn": "Mostrar a foto automaticamente despois de ampliar o mapa se só hai un marcador de foto",
       "stickyFolders": {
         "title": "Cartafoles fixados",
@@ -251,7 +252,7 @@
     "thumbnails": {
       "title": "Calidade das miniaturas e rendemento da aplicación",
       "highQuality": "Priorizar a calidade das miniaturas",
-      "highQualityDescription": "As miniaturas xéranse sempre a partir dos ficheiros das fotos. Nos ficheiros RAW, xéranse a partir da imaxe que a cámara gravou no ficheiro.",
+      "highQualityDescription": "As miniaturas xéranse sempre a partir dos ficheiros das fotos.",
       "size": "Tamaño das miniaturas",
       "sidebarSize": "Barra lateral",
       "mapSize": "Mapa",
@@ -275,7 +276,7 @@
     },
     "cache": {
       "title": "Caché de miniaturas",
-      "generationRequired": "Para os ficheiros JPEG/PNG sen unha miniatura o bastante grande nos seus datos EXIF, para os ficheiros RAW cando se prioriza a calidade das miniaturas e para os <heifLink>ficheiros HEIF</heifLink> que este ordenador non pode descodificar co seu hardware gráfico, hai que xerar miniaturas, e iso leva tempo.",
+      "generationRequired": "Para os ficheiros JPEG/PNG sen unha miniatura o bastante grande nos seus datos EXIF e para os <heifLink>ficheiros HEIF</heifLink> que este ordenador non pode descodificar co seu hardware gráfico, hai que xerar miniaturas, e iso leva tempo.",
       "thereforeCached": "Por iso, as miniaturas xeradas gárdanse na caché.",
       "usedNextTime": "A partir da seguinte vez úsase a caché e non se volven xerar as miniaturas.",
       "size": "Tamaño da caché:",
@@ -287,6 +288,7 @@
       "confirmDelete": "Esta aplicación reiniciarase despois de eliminar a caché de miniaturas.\nQueres continuar?"
     },
     "cacheTab": {
+      "size": "Tamaño da caché: {{size}}",
       "thumbnails": {
         "title": "Caché de miniaturas",
         "description": "A configuración da caché de miniaturas está na lapela «Miniaturas».",
@@ -295,7 +297,6 @@
       "photoData": {
         "title": "Caché de datos das fotos",
         "description": "Para que un cartafol se abra máis rápido a próxima vez, as datas, as localizacións e outros datos lidos das súas fotos gárdanse na caché e úsanse para as fotos que non cambiaron desde entón.",
-        "size": "Tamaño da caché: {{size}}",
         "delete": "Eliminar a caché de datos das fotos",
         "confirmDelete": "Queres eliminar a caché de datos das fotos? As fotos volveranse ler a próxima vez que se abran os seus cartafoles."
       },
@@ -335,7 +336,6 @@
       "zoomOut": "Reducir",
       "toggleFullScreen": "Activar ou desactivar a pantalla completa",
       "mapFullScreen": "Mapa en pantalla completa",
-      "groupPhotoMarkers": "Agrupar os marcadores de fotos",
       "showPrevious": "Mostrar a foto tirada antes",
       "showNext": "Mostrar a foto tirada despois"
     },

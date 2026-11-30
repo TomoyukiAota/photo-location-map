@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Välimus",
       "showStatusBar": "Kuva olekuriba",
+      "groupPhotoMarkers": "Rühmita fotomarkerid",
       "autoOpenSinglePhotoAfterZoomIn": "Pärast kaardi suurendamist kuva foto automaatselt, kui kaardil on ainult üks fotomarker",
       "stickyFolders": {
         "title": "Kinnitatud kaustad",
@@ -251,7 +252,7 @@
     "thumbnails": {
       "title": "Pisipiltide kvaliteet ja rakenduse jõudlus",
       "highQuality": "Eelista pisipiltide kvaliteeti",
-      "highQualityDescription": "Pisipildid luuakse alati fotofailidest. RAW-failide puhul luuakse need pildist, mille kaamera faili salvestas.",
+      "highQualityDescription": "Pisipildid luuakse alati fotofailidest.",
       "size": "Pisipiltide suurus",
       "sidebarSize": "Külgriba",
       "mapSize": "Kaart",
@@ -275,7 +276,7 @@
     },
     "cache": {
       "title": "Pisipiltide vahemälu",
-      "generationRequired": "JPEG/PNG-failide jaoks, mille EXIF-andmetes pole piisavalt suurt pisipilti, RAW-failide jaoks, kui eelistatakse pisipiltide kvaliteeti, ja <heifLink>HEIF-failide</heifLink> jaoks, mida see arvuti ei suuda graafikariistvaraga dekodeerida, tuleb luua pisipildid ja see võtab aega.",
+      "generationRequired": "JPEG/PNG-failide jaoks, mille EXIF-andmetes pole piisavalt suurt pisipilti, ja <heifLink>HEIF-failide</heifLink> jaoks, mida see arvuti ei suuda graafikariistvaraga dekodeerida, tuleb luua pisipildid ja see võtab aega.",
       "thereforeCached": "Seepärast salvestatakse loodud pisipildid vahemällu.",
       "usedNextTime": "Järgmisest korrast alates kasutatakse vahemälu ja pisipilte uuesti ei looda.",
       "size": "Vahemälu suurus:",
@@ -287,6 +288,7 @@
       "confirmDelete": "Pärast pisipiltide vahemälu kustutamist taaskäivitatakse see rakendus.\nKas soovite jätkata?"
     },
     "cacheTab": {
+      "size": "Vahemälu suurus: {{size}}",
       "thumbnails": {
         "title": "Pisipiltide vahemälu",
         "description": "Pisipiltide vahemälu seaded on vahekaardil „Pisipildid“.",
@@ -295,7 +297,6 @@
       "photoData": {
         "title": "Fotode andmete vahemälu",
         "description": "Et kaust järgmisel korral kiiremini avaneks, salvestatakse selle fotodest loetud kuupäevad, asukohad ja muud andmed vahemällu ning neid kasutatakse fotode puhul, mis pole vahepeal muutunud.",
-        "size": "Vahemälu suurus: {{size}}",
         "delete": "Kustuta fotode andmete vahemälu",
         "confirmDelete": "Kas soovite fotode andmete vahemälu kustutada? Fotod loetakse uuesti, kui nende kaustad järgmisel korral avatakse."
       },
@@ -335,7 +336,6 @@
       "zoomOut": "Vähenda",
       "toggleFullScreen": "Lülita täisekraan sisse/välja",
       "mapFullScreen": "Kaart täisekraanil",
-      "groupPhotoMarkers": "Rühmita fotomarkerid",
       "showPrevious": "Kuva varem pildistatud foto",
       "showNext": "Kuva hiljem pildistatud foto"
     },

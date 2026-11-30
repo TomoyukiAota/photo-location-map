@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Utseende",
       "showStatusBar": "Visa statusfältet",
+      "groupPhotoMarkers": "Gruppera fotomarkörer",
       "autoOpenSinglePhotoAfterZoomIn": "Visa fotot automatiskt efter inzoomning om det bara finns en fotomarkör",
       "stickyFolders": {
         "title": "Fästa mappar",
@@ -251,7 +252,7 @@
     "thumbnails": {
       "title": "Miniatyrernas kvalitet och appens prestanda",
       "highQuality": "Prioritera miniatyrernas kvalitet",
-      "highQualityDescription": "Miniatyrerna skapas alltid från fotofilerna. För RAW-filer skapas de från den bild som kameran har sparat i filen.",
+      "highQualityDescription": "Miniatyrerna skapas alltid från fotofilerna.",
       "size": "Storlek på miniatyrer",
       "sidebarSize": "Sidofält",
       "mapSize": "Karta",
@@ -275,7 +276,7 @@
     },
     "cache": {
       "title": "Cache för miniatyrer",
-      "generationRequired": "För JPEG/PNG-filer utan en tillräckligt stor miniatyr i EXIF-informationen, för RAW-filer när miniatyrernas kvalitet prioriteras och för <heifLink>HEIF-filer</heifLink> som den här datorns grafikmaskinvara inte kan avkoda måste miniatyrer skapas, vilket tar tid.",
+      "generationRequired": "För JPEG/PNG-filer utan en tillräckligt stor miniatyr i EXIF-informationen och för <heifLink>HEIF-filer</heifLink> som den här datorns grafikmaskinvara inte kan avkoda måste miniatyrer skapas, vilket tar tid.",
       "thereforeCached": "Därför sparas de skapade miniatyrerna i en cache.",
       "usedNextTime": "Från och med nästa gång används cachen, så att miniatyrerna inte behöver skapas igen.",
       "size": "Cachens storlek:",
@@ -287,6 +288,7 @@
       "confirmDelete": "Appen startas om när miniatyrcachen har raderats.\nVill du fortsätta?"
     },
     "cacheTab": {
+      "size": "Cachens storlek: {{size}}",
       "thumbnails": {
         "title": "Cache för miniatyrer",
         "description": "Inställningarna för cachen för miniatyrer finns på fliken ”Miniatyrer”.",
@@ -295,7 +297,6 @@
       "photoData": {
         "title": "Cache för fotodata",
         "description": "För att en mapp ska öppnas snabbare nästa gång sparas datum, platser och andra data som lästs från dess bilder i cachen, och används för de bilder som inte har ändrats sedan dess.",
-        "size": "Cachens storlek: {{size}}",
         "delete": "Radera cachen för fotodata",
         "confirmDelete": "Vill du radera cachen för fotodata? Bilderna läses in igen nästa gång deras mappar öppnas."
       },
@@ -335,7 +336,6 @@
       "zoomOut": "Zooma ut",
       "toggleFullScreen": "Helskärmsläge av/på",
       "mapFullScreen": "Karta i helskärm",
-      "groupPhotoMarkers": "Gruppera fotomarkörer",
       "showPrevious": "Visa bilden tagen före",
       "showNext": "Visa bilden tagen efter"
     },

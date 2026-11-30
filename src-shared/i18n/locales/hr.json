@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Izgled",
       "showStatusBar": "Prikaži statusnu traku",
+      "groupPhotoMarkers": "Grupiraj oznake fotografija",
       "autoOpenSinglePhotoAfterZoomIn": "Automatski prikaži fotografiju nakon povećavanja prikaza karte ako je na njoj samo jedna oznaka fotografije",
       "stickyFolders": {
         "title": "Prikvačene mape",
@@ -251,7 +252,7 @@
     "thumbnails": {
       "title": "Kvaliteta minijatura i performanse aplikacije",
       "highQuality": "Prednost kvaliteti minijatura",
-      "highQualityDescription": "Minijature se uvijek izrađuju iz datoteka fotografija. Za datoteke RAW izrađuju se iz slike koju je fotoaparat zapisao u datoteku.",
+      "highQualityDescription": "Minijature se uvijek izrađuju iz datoteka fotografija.",
       "size": "Veličina minijatura",
       "sidebarSize": "Bočna traka",
       "mapSize": "Karta",
@@ -275,7 +276,7 @@
     },
     "cache": {
       "title": "Predmemorija minijatura",
-      "generationRequired": "Za datoteke JPEG/PNG bez dovoljno velike minijature u podacima EXIF, za datoteke RAW kad se daje prednost kvaliteti minijatura i za <heifLink>datoteke HEIF</heifLink> koje grafički hardver ovog računala ne može dekodirati potrebno je izraditi minijature, što traje neko vrijeme.",
+      "generationRequired": "Za datoteke JPEG/PNG bez dovoljno velike minijature u podacima EXIF i za <heifLink>datoteke HEIF</heifLink> koje grafički hardver ovog računala ne može dekodirati potrebno je izraditi minijature, što traje neko vrijeme.",
       "thereforeCached": "Zato se izrađene minijature spremaju u predmemoriju.",
       "usedNextTime": "Od sljedećeg puta koristit će se predmemorija, pa se minijature neće ponovno izrađivati.",
       "size": "Veličina predmemorije:",
@@ -287,6 +288,7 @@
       "confirmDelete": "Aplikacija će se ponovno pokrenuti nakon brisanja predmemorije minijatura.\nŽelite li nastaviti?"
     },
     "cacheTab": {
+      "size": "Veličina predmemorije: {{size}}",
       "thumbnails": {
         "title": "Predmemorija minijatura",
         "description": "Postavke predmemorije minijatura nalaze se na kartici „Minijature”.",
@@ -295,7 +297,6 @@
       "photoData": {
         "title": "Predmemorija podataka o fotografijama",
         "description": "Kako bi se mapa sljedeći put brže otvorila, datumi, lokacije i drugi podaci pročitani iz njezinih fotografija spremaju se u predmemoriju i koriste se za fotografije koje se od tada nisu promijenile.",
-        "size": "Veličina predmemorije: {{size}}",
         "delete": "Izbriši predmemoriju podataka o fotografijama",
         "confirmDelete": "Želite li izbrisati predmemoriju podataka o fotografijama? Fotografije će se ponovno pročitati sljedeći put kada se otvore njihove mape."
       },
@@ -335,7 +336,6 @@
       "zoomOut": "Smanji",
       "toggleFullScreen": "Uključi/isključi prikaz preko cijelog zaslona",
       "mapFullScreen": "Karta preko cijelog zaslona",
-      "groupPhotoMarkers": "Grupiraj oznake fotografija",
       "showPrevious": "Prikaži fotografiju snimljenu prije",
       "showNext": "Prikaži fotografiju snimljenu poslije"
     },

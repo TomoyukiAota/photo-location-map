@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Tampilan",
       "showStatusBar": "Tampilkan bilah status",
+      "groupPhotoMarkers": "Kelompokkan penanda foto",
       "autoOpenSinglePhotoAfterZoomIn": "Tampilkan foto secara otomatis setelah memperbesar peta jika hanya ada satu penanda foto",
       "stickyFolders": {
         "title": "Folder yang disematkan",
@@ -251,7 +252,7 @@
     "thumbnails": {
       "title": "Kualitas gambar mini dan kinerja aplikasi",
       "highQuality": "Utamakan kualitas gambar mini",
-      "highQualityDescription": "Gambar mini selalu dibuat dari file foto. Untuk file RAW, gambar mini dibuat dari gambar yang direkam kamera di dalam file.",
+      "highQualityDescription": "Gambar mini selalu dibuat dari file foto.",
       "size": "Ukuran gambar mini",
       "sidebarSize": "Bilah samping",
       "mapSize": "Peta",
@@ -275,7 +276,7 @@
     },
     "cache": {
       "title": "Cache gambar mini",
-      "generationRequired": "File JPEG/PNG tanpa gambar mini yang cukup besar di EXIF-nya, file RAW saat kualitas gambar mini diutamakan, serta <heifLink>file HEIF</heifLink> yang tidak dapat didekode oleh perangkat keras grafis komputer ini, memerlukan pembuatan gambar mini, dan itu memakan waktu.",
+      "generationRequired": "File JPEG/PNG tanpa gambar mini yang cukup besar di EXIF-nya, serta <heifLink>file HEIF</heifLink> yang tidak dapat didekode oleh perangkat keras grafis komputer ini, memerlukan pembuatan gambar mini, dan itu memakan waktu.",
       "thereforeCached": "Karena itu, gambar mini yang dibuat disimpan dalam cache.",
       "usedNextTime": "Selanjutnya, cache digunakan sehingga gambar mini tidak perlu dibuat lagi.",
       "size": "Ukuran cache:",
@@ -287,6 +288,7 @@
       "confirmDelete": "Aplikasi ini akan dimulai ulang setelah cache gambar mini dihapus.\nIngin melanjutkan?"
     },
     "cacheTab": {
+      "size": "Ukuran cache: {{size}}",
       "thumbnails": {
         "title": "Cache gambar mini",
         "description": "Pengaturan cache gambar mini ada di tab “Gambar Mini”.",
@@ -295,7 +297,6 @@
       "photoData": {
         "title": "Cache data foto",
         "description": "Agar folder terbuka lebih cepat lain kali, tanggal, lokasi, dan data lain yang dibaca dari fotonya disimpan dalam cache, dan digunakan untuk foto yang belum berubah sejak itu.",
-        "size": "Ukuran cache: {{size}}",
         "delete": "Hapus cache data foto",
         "confirmDelete": "Ingin menghapus cache data foto? Foto akan dibaca ulang saat foldernya dibuka lagi."
       },
@@ -335,7 +336,6 @@
       "zoomOut": "Perkecil",
       "toggleFullScreen": "Aktifkan/nonaktifkan layar penuh",
       "mapFullScreen": "Peta dalam layar penuh",
-      "groupPhotoMarkers": "Kelompokkan penanda foto",
       "showPrevious": "Tampilkan foto yang diambil sebelumnya",
       "showNext": "Tampilkan foto yang diambil sesudahnya"
     },

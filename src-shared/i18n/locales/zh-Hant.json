@@ -227,6 +227,7 @@
     "appearance": {
       "title": "外觀",
       "showStatusBar": "顯示狀態列",
+      "groupPhotoMarkers": "將相片標記分組",
       "autoOpenSinglePhotoAfterZoomIn": "放大地圖後，若只有一個相片標記，就自動顯示該相片",
       "stickyFolders": {
         "title": "置頂資料夾",
@@ -251,7 +252,7 @@
     "thumbnails": {
       "title": "縮圖畫質與應用程式效能",
       "highQuality": "縮圖畫質優先",
-      "highQualityDescription": "一律從照片檔案產生縮圖。對於 RAW 檔案，則從相機記錄在檔案中的影像產生。",
+      "highQualityDescription": "一律從照片檔案產生縮圖。",
       "size": "縮圖尺寸",
       "sidebarSize": "側邊欄",
       "mapSize": "地圖",
@@ -275,7 +276,7 @@
     },
     "cache": {
       "title": "縮圖快取",
-      "generationRequired": "EXIF 中沒有足夠大的縮圖的 JPEG/PNG 檔案、選擇縮圖畫質優先時的 RAW 檔案，以及這台電腦的圖形硬體無法解碼的<heifLink>HEIF 檔案</heifLink>，需要產生縮圖，而產生需要一些時間。",
+      "generationRequired": "EXIF 中沒有足夠大的縮圖的 JPEG/PNG 檔案，以及這台電腦的圖形硬體無法解碼的<heifLink>HEIF 檔案</heifLink>，需要產生縮圖，而產生需要一些時間。",
       "thereforeCached": "因此，產生的縮圖會存入快取。",
       "usedNextTime": "下次起會使用快取，不再重新產生縮圖。",
       "size": "快取大小：",
@@ -287,6 +288,7 @@
       "confirmDelete": "刪除縮圖快取後，此應用程式將重新啟動。\n要繼續嗎？"
     },
     "cacheTab": {
+      "size": "快取大小：{{size}}",
       "thumbnails": {
         "title": "縮圖快取",
         "description": "縮圖快取的設定位於「縮圖」分頁中。",
@@ -295,7 +297,6 @@
       "photoData": {
         "title": "相片資料快取",
         "description": "為了下次更快開啟資料夾，從其相片讀取的日期、位置等資料會被快取，並用於此後未變更的相片。",
-        "size": "快取大小：{{size}}",
         "delete": "刪除相片資料快取",
         "confirmDelete": "要刪除相片資料快取嗎？下次開啟資料夾時會重新讀取相片。"
       },
@@ -335,7 +336,6 @@
       "zoomOut": "縮小",
       "toggleFullScreen": "切換全螢幕",
       "mapFullScreen": "地圖全螢幕",
-      "groupPhotoMarkers": "將相片標記分組",
       "showPrevious": "顯示前一張拍攝的照片",
       "showNext": "顯示後一張拍攝的照片"
     },

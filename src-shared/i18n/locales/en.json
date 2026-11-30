@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Appearance",
       "showStatusBar": "Show status bar",
+      "groupPhotoMarkers": "Group photo markers",
       "autoOpenSinglePhotoAfterZoomIn": "Automatically show the photo after zooming in if there is only one photo pin",
       "stickyFolders": {
         "title": "Sticky Folders",
@@ -251,7 +252,7 @@
     "thumbnails": {
       "title": "Thumbnail Quality and App Performance",
       "highQuality": "Prefer thumbnail quality",
-      "highQualityDescription": "Thumbnails are always generated from the photo files. For RAW files, they are generated from the image that the camera recorded in the file.",
+      "highQualityDescription": "Thumbnails are always generated from the photo files.",
       "size": "Thumbnail size",
       "sidebarSize": "Sidebar",
       "mapSize": "Map",
@@ -275,7 +276,7 @@
     },
     "cache": {
       "title": "Thumbnail Cache",
-      "generationRequired": "Thumbnail generation is required for JPEG/PNG files without a large enough thumbnail in their EXIF data, for RAW files when thumbnail quality is preferred, and for <heifLink>HEIF files</heifLink> that this computer cannot decode with its graphics hardware, but it takes time.",
+      "generationRequired": "Thumbnail generation is required for JPEG/PNG files without a large enough thumbnail in their EXIF data, and for <heifLink>HEIF files</heifLink> that this computer cannot decode with its graphics hardware, but it takes time.",
       "thereforeCached": "Therefore, the generated thumbnails are cached.",
       "usedNextTime": "The cache will be used from the next time to skip thumbnail generation.",
       "size": "Cache size:",
@@ -287,6 +288,7 @@
       "confirmDelete": "This application will restart after deleting the thumbnail cache.\nDo you want to continue?"
     },
     "cacheTab": {
+      "size": "Cache size: {{size}}",
       "thumbnails": {
         "title": "Thumbnail Cache",
         "description": "The settings of the thumbnail cache are on the Thumbnails tab.",
@@ -295,7 +297,6 @@
       "photoData": {
         "title": "Photo Data Cache",
         "description": "To open a folder faster the next time, the dates, locations and other data read from its photos are cached, and used for the photos that have not changed since.",
-        "size": "Cache size: {{size}}",
         "delete": "Delete Photo Data Cache",
         "confirmDelete": "Do you want to delete the photo data cache? The photos will be read again the next time their folders are opened."
       },
@@ -335,7 +336,6 @@
       "zoomOut": "Zoom Out",
       "toggleFullScreen": "Toggle Full Screen",
       "mapFullScreen": "Map in Full Screen",
-      "groupPhotoMarkers": "Group Photo Markers",
       "showPrevious": "Show Photo Taken Before",
       "showNext": "Show Photo Taken After"
     },

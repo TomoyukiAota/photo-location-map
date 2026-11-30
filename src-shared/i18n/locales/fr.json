@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Apparence",
       "showStatusBar": "Afficher la barre d’état",
+      "groupPhotoMarkers": "Regrouper les repères de photos",
       "autoOpenSinglePhotoAfterZoomIn": "Afficher automatiquement la photo après un zoom avant s’il n’y a qu’un seul repère de photo",
       "stickyFolders": {
         "title": "Dossiers fixés",
@@ -251,7 +252,7 @@
     "thumbnails": {
       "title": "Qualité des vignettes et performances de l’application",
       "highQuality": "Privilégier la qualité des vignettes",
-      "highQualityDescription": "Les vignettes sont toujours créées à partir des fichiers photo. Pour les fichiers RAW, elles sont créées à partir de l’image que l’appareil photo a enregistrée dans le fichier.",
+      "highQualityDescription": "Les vignettes sont toujours créées à partir des fichiers photo.",
       "size": "Taille des vignettes",
       "sidebarSize": "Barre latérale",
       "mapSize": "Carte",
@@ -275,7 +276,7 @@
     },
     "cache": {
       "title": "Cache des vignettes",
-      "generationRequired": "Les fichiers JPEG/PNG sans vignette assez grande dans leurs données EXIF, les fichiers RAW lorsque la qualité des vignettes est privilégiée et les <heifLink>fichiers HEIF</heifLink> que le matériel graphique de cet ordinateur ne peut pas décoder nécessitent la création de vignettes, ce qui prend du temps.",
+      "generationRequired": "Les fichiers JPEG/PNG sans vignette assez grande dans leurs données EXIF et les <heifLink>fichiers HEIF</heifLink> que le matériel graphique de cet ordinateur ne peut pas décoder nécessitent la création de vignettes, ce qui prend du temps.",
       "thereforeCached": "Les vignettes créées sont donc mises en cache.",
       "usedNextTime": "Le cache sera utilisé dès la prochaine fois pour éviter de recréer les vignettes.",
       "size": "Taille du cache\u00a0:",
@@ -287,6 +288,7 @@
       "confirmDelete": "Cette application redémarrera après la suppression du cache des vignettes.\nVoulez-vous continuer\u00a0?"
     },
     "cacheTab": {
+      "size": "Taille du cache\u00a0: {{size}}",
       "thumbnails": {
         "title": "Cache des vignettes",
         "description": "Les réglages du cache des vignettes se trouvent dans l’onglet «\u00a0Vignettes\u00a0».",
@@ -295,7 +297,6 @@
       "photoData": {
         "title": "Cache des données des photos",
         "description": "Pour qu’un dossier s’ouvre plus vite la prochaine fois, les dates, les lieux et les autres données lus dans ses photos sont mis en cache, et utilisés pour les photos qui n’ont pas changé depuis.",
-        "size": "Taille du cache\u00a0: {{size}}",
         "delete": "Supprimer le cache des données des photos",
         "confirmDelete": "Voulez-vous supprimer le cache des données des photos\u00a0? Les photos seront lues de nouveau à la prochaine ouverture de leurs dossiers."
       },
@@ -335,7 +336,6 @@
       "zoomOut": "Zoom arrière",
       "toggleFullScreen": "Activer/désactiver le plein écran",
       "mapFullScreen": "Carte en plein écran",
-      "groupPhotoMarkers": "Regrouper les repères de photos",
       "showPrevious": "Afficher la photo prise avant",
       "showNext": "Afficher la photo prise après"
     },

@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Aparença",
       "showStatusBar": "Mostra la barra d’estat",
+      "groupPhotoMarkers": "Agrupa els marcadors de fotos",
       "autoOpenSinglePhotoAfterZoomIn": "Mostra automàticament la foto després d’ampliar el mapa si només hi ha un marcador de foto",
       "stickyFolders": {
         "title": "Carpetes fixades",
@@ -251,7 +252,7 @@
     "thumbnails": {
       "title": "Qualitat de les miniatures i rendiment de l’aplicació",
       "highQuality": "Prioritza la qualitat de les miniatures",
-      "highQualityDescription": "Les miniatures sempre es generen a partir dels fitxers de les fotos. Per als fitxers RAW, es generen a partir de la imatge que la càmera va enregistrar al fitxer.",
+      "highQualityDescription": "Les miniatures sempre es generen a partir dels fitxers de les fotos.",
       "size": "Mida de les miniatures",
       "sidebarSize": "Barra lateral",
       "mapSize": "Mapa",
@@ -275,7 +276,7 @@
     },
     "cache": {
       "title": "Memòria cau de miniatures",
-      "generationRequired": "Per als fitxers JPEG/PNG sense una miniatura prou gran a les dades EXIF, per als fitxers RAW quan es prioritza la qualitat de les miniatures i per als <heifLink>fitxers HEIF</heifLink> que aquest ordinador no pot descodificar amb el maquinari gràfic, cal generar miniatures, i això porta temps.",
+      "generationRequired": "Per als fitxers JPEG/PNG sense una miniatura prou gran a les dades EXIF i per als <heifLink>fitxers HEIF</heifLink> que aquest ordinador no pot descodificar amb el maquinari gràfic, cal generar miniatures, i això porta temps.",
       "thereforeCached": "Per això, les miniatures generades es desen a la memòria cau.",
       "usedNextTime": "A partir de la vegada següent s’utilitza la memòria cau i no es tornen a generar les miniatures.",
       "size": "Mida de la memòria cau:",
@@ -287,6 +288,7 @@
       "confirmDelete": "Aquesta aplicació es reiniciarà després de suprimir la memòria cau de miniatures.\nVoleu continuar?"
     },
     "cacheTab": {
+      "size": "Mida de la memòria cau: {{size}}",
       "thumbnails": {
         "title": "Memòria cau de miniatures",
         "description": "La configuració de la memòria cau de miniatures és a la pestanya «Miniatures».",
@@ -295,7 +297,6 @@
       "photoData": {
         "title": "Memòria cau de dades de les fotos",
         "description": "Per obrir més ràpidament una carpeta la propera vegada, les dates, les ubicacions i altres dades llegides de les seves fotos es desen a la memòria cau i s’utilitzen per a les fotos que no han canviat des d’aleshores.",
-        "size": "Mida de la memòria cau: {{size}}",
         "delete": "Suprimeix la memòria cau de dades de les fotos",
         "confirmDelete": "Voleu suprimir la memòria cau de dades de les fotos? Les fotos es tornaran a llegir la propera vegada que s’obrin les seves carpetes."
       },
@@ -335,7 +336,6 @@
       "zoomOut": "Redueix",
       "toggleFullScreen": "Activa o desactiva la pantalla completa",
       "mapFullScreen": "Mapa a pantalla completa",
-      "groupPhotoMarkers": "Agrupa els marcadors de fotos",
       "showPrevious": "Mostra la foto feta abans",
       "showNext": "Mostra la foto feta després"
     },

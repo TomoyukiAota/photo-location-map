@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Vzhľad",
       "showStatusBar": "Zobraziť stavový riadok",
+      "groupPhotoMarkers": "Zoskupovať značky fotografií",
       "autoOpenSinglePhotoAfterZoomIn": "Po priblížení automaticky zobraziť fotografiu, ak je na mape iba jedna značka fotografie",
       "stickyFolders": {
         "title": "Pripnuté priečinky",
@@ -251,7 +252,7 @@
     "thumbnails": {
       "title": "Kvalita miniatúr a výkon aplikácie",
       "highQuality": "Uprednostniť kvalitu miniatúr",
-      "highQualityDescription": "Miniatúry sa vždy vytvárajú zo súborov fotiek. Pri súboroch RAW sa vytvárajú z obrázka, ktorý fotoaparát zaznamenal do súboru.",
+      "highQualityDescription": "Miniatúry sa vždy vytvárajú zo súborov fotiek.",
       "size": "Veľkosť miniatúr",
       "sidebarSize": "Bočný panel",
       "mapSize": "Mapa",
@@ -275,7 +276,7 @@
     },
     "cache": {
       "title": "Vyrovnávacia pamäť miniatúr",
-      "generationRequired": "Pre súbory JPEG/PNG bez dostatočne veľkej miniatúry v údajoch EXIF, pre súbory RAW, keď sa uprednostňuje kvalita miniatúr, a pre <heifLink>súbory HEIF</heifLink>, ktoré grafický hardvér tohto počítača nedokáže dekódovať, treba vytvárať miniatúry, čo nejaký čas trvá.",
+      "generationRequired": "Pre súbory JPEG/PNG bez dostatočne veľkej miniatúry v údajoch EXIF a pre <heifLink>súbory HEIF</heifLink>, ktoré grafický hardvér tohto počítača nedokáže dekódovať, treba vytvárať miniatúry, čo nejaký čas trvá.",
       "thereforeCached": "Vytvorené miniatúry sa preto ukladajú do vyrovnávacej pamäte.",
       "usedNextTime": "Nabudúce sa použije vyrovnávacia pamäť, takže sa miniatúry nebudú vytvárať znova.",
       "size": "Veľkosť vyrovnávacej pamäte:",
@@ -287,6 +288,7 @@
       "confirmDelete": "Aplikácia sa po vymazaní vyrovnávacej pamäte miniatúr reštartuje.\nChcete pokračovať?"
     },
     "cacheTab": {
+      "size": "Veľkosť vyrovnávacej pamäte: {{size}}",
       "thumbnails": {
         "title": "Vyrovnávacia pamäť miniatúr",
         "description": "Nastavenia vyrovnávacej pamäte miniatúr sú na karte „Miniatúry“.",
@@ -295,7 +297,6 @@
       "photoData": {
         "title": "Vyrovnávacia pamäť údajov fotiek",
         "description": "Aby sa priečinok nabudúce otvoril rýchlejšie, dátumy, polohy a ďalšie údaje prečítané z jeho fotiek sa ukladajú do vyrovnávacej pamäte a používajú sa pre fotky, ktoré sa odvtedy nezmenili.",
-        "size": "Veľkosť vyrovnávacej pamäte: {{size}}",
         "delete": "Vymazať vyrovnávaciu pamäť údajov fotiek",
         "confirmDelete": "Chcete vymazať vyrovnávaciu pamäť údajov fotiek? Fotky sa znova načítajú pri ďalšom otvorení ich priečinkov."
       },
@@ -335,7 +336,6 @@
       "zoomOut": "Vzdialiť",
       "toggleFullScreen": "Zapnúť/vypnúť celú obrazovku",
       "mapFullScreen": "Mapa na celú obrazovku",
-      "groupPhotoMarkers": "Zoskupovať značky fotografií",
       "showPrevious": "Zobraziť fotku nasnímanú predtým",
       "showNext": "Zobraziť fotku nasnímanú potom"
     },

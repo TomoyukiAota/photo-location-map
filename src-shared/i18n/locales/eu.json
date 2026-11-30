@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Itxura",
       "showStatusBar": "Erakutsi egoera-barra",
+      "groupPhotoMarkers": "Taldekatu argazkien markatzaileak",
       "autoOpenSinglePhotoAfterZoomIn": "Erakutsi argazkia automatikoki mapa handitu ondoren, argazki-markatzaile bakarra badago",
       "stickyFolders": {
         "title": "Karpeta finkoak",
@@ -251,7 +252,7 @@
     "thumbnails": {
       "title": "Miniaturen kalitatea eta aplikazioaren errendimendua",
       "highQuality": "Lehenetsi miniaturen kalitatea",
-      "highQualityDescription": "Miniaturak beti argazki-fitxategietatik sortzen dira. RAW fitxategietan, kamerak fitxategian grabatutako iruditik sortzen dira.",
+      "highQualityDescription": "Miniaturak beti argazki-fitxategietatik sortzen dira.",
       "size": "Miniaturen tamaina",
       "sidebarSize": "Alboko barra",
       "mapSize": "Mapa",
@@ -275,7 +276,7 @@
     },
     "cache": {
       "title": "Miniaturen cachea",
-      "generationRequired": "EXIF datuetan behar bezain miniatura handirik ez duten JPEG/PNG fitxategietarako, RAW fitxategietarako miniaturen kalitatea lehenesten denean eta ordenagailu honek grafikoen hardwarearekin deskodetu ezin dituen <heifLink>HEIF fitxategietarako</heifLink> miniaturak sortu behar dira, eta horrek denbora behar du.",
+      "generationRequired": "EXIF datuetan behar bezain miniatura handirik ez duten JPEG/PNG fitxategietarako eta ordenagailu honek grafikoen hardwarearekin deskodetu ezin dituen <heifLink>HEIF fitxategietarako</heifLink> miniaturak sortu behar dira, eta horrek denbora behar du.",
       "thereforeCached": "Horregatik, sortutako miniaturak cachean gordetzen dira.",
       "usedNextTime": "Hurrengo alditik aurrera cachea erabiltzen da, eta miniaturak ez dira berriro sortzen.",
       "size": "Cachearen tamaina:",
@@ -287,6 +288,7 @@
       "confirmDelete": "Aplikazioa berrabiarazi egingo da miniaturen cachea ezabatu ondoren.\nJarraitu nahi duzu?"
     },
     "cacheTab": {
+      "size": "Cachearen tamaina: {{size}}",
       "thumbnails": {
         "title": "Miniaturen cachea",
         "description": "Miniaturen cachearen ezarpenak «Miniaturak» fitxan daude.",
@@ -295,7 +297,6 @@
       "photoData": {
         "title": "Argazkien datuen cachea",
         "description": "Karpeta bat hurrengoan azkarrago irekitzeko, bere argazkietatik irakurritako datak, kokapenak eta bestelako datuak cachean gordetzen dira, eta ordutik aldatu ez diren argazkietarako erabiltzen dira.",
-        "size": "Cachearen tamaina: {{size}}",
         "delete": "Ezabatu argazkien datuen cachea",
         "confirmDelete": "Argazkien datuen cachea ezabatu nahi duzu? Argazkiak berriro irakurriko dira haien karpetak hurrengoan irekitzean."
       },
@@ -335,7 +336,6 @@
       "zoomOut": "Txikitu",
       "toggleFullScreen": "Aktibatu/desaktibatu pantaila osoa",
       "mapFullScreen": "Mapa pantaila osoan",
-      "groupPhotoMarkers": "Taldekatu argazkien markatzaileak",
       "showPrevious": "Erakutsi aurretik ateratako argazkia",
       "showNext": "Erakutsi ondoren ateratako argazkia"
     },

@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Aspect",
       "showStatusBar": "Afișează bara de stare",
+      "groupPhotoMarkers": "Grupează marcatoarele fotografiilor",
       "autoOpenSinglePhotoAfterZoomIn": "Afișează automat fotografia după mărirea hărții dacă există un singur marcator de fotografie",
       "stickyFolders": {
         "title": "Dosare fixate",
@@ -251,7 +252,7 @@
     "thumbnails": {
       "title": "Calitatea miniaturilor și performanța aplicației",
       "highQuality": "Prioritate calității miniaturilor",
-      "highQualityDescription": "Miniaturile sunt create întotdeauna din fișierele fotografiilor. Pentru fișierele RAW, sunt create din imaginea pe care camera foto a înregistrat-o în fișier.",
+      "highQualityDescription": "Miniaturile sunt create întotdeauna din fișierele fotografiilor.",
       "size": "Dimensiunea miniaturilor",
       "sidebarSize": "Bara laterală",
       "mapSize": "Hartă",
@@ -275,7 +276,7 @@
     },
     "cache": {
       "title": "Cache pentru miniaturi",
-      "generationRequired": "Pentru fișierele JPEG/PNG fără o miniatură suficient de mare în datele EXIF, pentru fișierele RAW când calitatea miniaturilor are prioritate și pentru <heifLink>fișierele HEIF</heifLink> pe care hardware-ul grafic al acestui computer nu le poate decoda trebuie create miniaturi, ceea ce durează.",
+      "generationRequired": "Pentru fișierele JPEG/PNG fără o miniatură suficient de mare în datele EXIF și pentru <heifLink>fișierele HEIF</heifLink> pe care hardware-ul grafic al acestui computer nu le poate decoda trebuie create miniaturi, ceea ce durează.",
       "thereforeCached": "De aceea, miniaturile create sunt păstrate în cache.",
       "usedNextTime": "Începând de data viitoare se va folosi cache-ul, astfel încât miniaturile să nu mai fie create din nou.",
       "size": "Dimensiunea cache-ului:",
@@ -287,6 +288,7 @@
       "confirmDelete": "Aplicația va reporni după ștergerea cache-ului de miniaturi.\nDoriți să continuați?"
     },
     "cacheTab": {
+      "size": "Dimensiunea cache-ului: {{size}}",
       "thumbnails": {
         "title": "Cache pentru miniaturi",
         "description": "Setările cache-ului pentru miniaturi se află în fila „Miniaturi”.",
@@ -295,7 +297,6 @@
       "photoData": {
         "title": "Cache pentru datele fotografiilor",
         "description": "Pentru ca un dosar să se deschidă mai repede data viitoare, datele, locațiile și alte informații citite din fotografiile sale sunt păstrate în cache și folosite pentru fotografiile care nu s-au schimbat de atunci.",
-        "size": "Dimensiunea cache-ului: {{size}}",
         "delete": "Șterge cache-ul datelor fotografiilor",
         "confirmDelete": "Doriți să ștergeți cache-ul datelor fotografiilor? Fotografiile vor fi citite din nou data viitoare când li se deschid dosarele."
       },
@@ -335,7 +336,6 @@
       "zoomOut": "Micșorează",
       "toggleFullScreen": "Activează/dezactivează ecranul complet",
       "mapFullScreen": "Harta pe ecran complet",
-      "groupPhotoMarkers": "Grupează marcatoarele fotografiilor",
       "showPrevious": "Afișează poza făcută înaintea ei",
       "showNext": "Afișează poza făcută după ea"
     },

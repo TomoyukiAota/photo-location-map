@@ -473,6 +473,13 @@ async function settings(tab) {
   await expect(page.locator('app-settings-dialog').getByRole('option').first()).toBeVisible();
   if (tab) await page.locator('app-settings-dialog mat-list-item').filter({ hasText: tab }).click();
 }
+/** Turns Group photo markers, in the Appearance settings, on or off, and saves it. */
+async function saveGroupPhotoMarkers(grouped) {
+  await settings('Appearance');
+  await page.getByRole('checkbox', { name: 'Group photo markers' }).setChecked(grouped);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.locator('app-settings-dialog')).toHaveCount(0);
+}
 /**
  * The application's question before a restart, which it asks in a dialog of its own: checks its lines, then clicks
  * `answer`, OK or Cancel.
@@ -982,9 +989,10 @@ test('welcome, about and every available settings tab keep their appearance', as
   await expect(page.getByRole('button', { name: 'Delete Thumbnail Cache', exact: true })).toBeInViewport();
   await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toBeInViewport();
   await shot('settings-thumbnails-cache', [page.locator('.location-value')]);
-  // The Cache tab, from its top, with no place of the map kept in a new profile. Its link opens the Thumbnails tab.
+  // The Cache tab, from its top, with nothing of the map kept in a new profile. Its link opens the Thumbnails tab.
   await page.locator('app-settings-dialog mat-list-item').filter({ hasText: 'Cache' }).click();
   await expect(page.locator('app-cache-tab')).toBeVisible();
+  await expect(page.locator('app-cache-tab .cache-tab-map-size')).toHaveText('Cache size: 0 kB');
   await expect(page.locator('app-cache-tab .cache-tab-map-count')).toHaveText('Places cached: 0');
   await settingsContent.evaluate(content => content.scrollTop = 0);
   await shot('settings-cache');
@@ -1021,7 +1029,7 @@ const menuInEnglish = [
     items: ['About Photo Location Map', 'Services', 'Hide Photo Location Map', 'Hide Others', 'Show All', 'Quit Photo Location Map'],
   }] : []),
   { label: 'View', items: ['Reload', 'Actual Size', 'Zoom In', 'Zoom Out', 'Toggle Full Screen', 'Map in Full Screen',
-    'Group Photo Markers', 'Show Photo Taken Before', 'Show Photo Taken After'] },
+    'Show Photo Taken Before', 'Show Photo Taken After'] },
   { label: 'Selection', items: ['Undo', 'Redo', 'Photo Taken Before', 'Photo Taken After', 'Narrow Down to Photos with Faces'] },
   { label: 'Settings', items: ['Open Settings'] },
   { label: 'Help', items: [...(isMac ? [] : ['About Photo Location Map']),
@@ -1033,7 +1041,7 @@ const menuInJapanese = [
     items: ['Photo Location Map について', 'サービス', 'Photo Location Map を非表示', 'ほかを非表示', 'すべてを表示', 'Photo Location Map を終了'],
   }] : []),
   { label: '表示', items: ['再読み込み', '実際のサイズ', '拡大', '縮小', 'フルスクリーンの切り替え', 'マップをフルスクリーンで表示',
-    '写真のマーカーをグループ化', '前に撮影された写真を表示', '次に撮影された写真を表示'] },
+    '前に撮影された写真を表示', '次に撮影された写真を表示'] },
   { label: '選択', items: ['元に戻す', 'やり直す', '前に撮影された写真', '次に撮影された写真', '顔が写っている写真に絞り込む'] },
   { label: '設定', items: ['設定を開く'] },
   { label: 'ヘルプ', items: [...(isMac ? [] : ['Photo Location Map について']),
@@ -1571,7 +1579,7 @@ test('on a computer whose language is Arabic, the application is laid out from r
       items: ['حول Photo Location Map', 'الخدمات', 'إخفاء Photo Location Map', 'إخفاء الأخرى', 'إظهار الكل', 'إنهاء Photo Location Map'],
     }] : []),
     { label: 'عرض', items: ['إعادة التحميل', 'الحجم الفعلي', 'تكبير', 'تصغير', 'تبديل وضع ملء الشاشة', 'الخريطة بملء الشاشة',
-      'تجميع علامات الصور', 'عرض الصورة الملتقطة قبلها', 'عرض الصورة الملتقطة بعدها'] },
+      'عرض الصورة الملتقطة قبلها', 'عرض الصورة الملتقطة بعدها'] },
     { label: 'التحديد', items: ['تراجع', 'إعادة', 'الصورة الملتقطة قبلها', 'الصورة الملتقطة بعدها', 'تضييق التحديد إلى الصور التي تظهر فيها وجوه'] },
     { label: 'الإعدادات', items: ['فتح الإعدادات'] },
     { label: 'مساعدة', items: [...(isMac ? [] : ['حول Photo Location Map']),
@@ -2083,10 +2091,13 @@ test('the dates of Wayback\'s imagery at a place looked at before are shown afte
   await lookAtTheRing();
   expect(asked).toEqual([]);
 
-  // The Cache tab counts the places kept, the one that the photo is fitted at and the one at zoom 16, and deletes them
-  // once the user confirms, without a restart. The places are then asked about again.
+  // The Cache tab measures what is kept, a few kilobytes as JSON, and counts the places, the one that the photo is
+  // fitted at and the one at zoom 16, and deletes them once the user confirms, without a restart. The places are then
+  // asked about again.
   await settings('Cache');
+  const size = page.locator('app-cache-tab .cache-tab-map-size');
   const count = page.locator('app-cache-tab .cache-tab-map-count');
+  await expect(size).toHaveText(/^Cache size: [1-9]\d* kB$/);
   await expect(count).toHaveText(/^Places cached: [1-9]\d*$/);
   const deleteMapCache = page.getByRole('button', { name: 'Delete Map Cache', exact: true });
   await deleteMapCache.click();
@@ -2094,6 +2105,7 @@ test('the dates of Wayback\'s imagery at a place looked at before are shown afte
   await expect(count).toHaveText(/^Places cached: [1-9]\d*$/);
   await deleteMapCache.click();
   await answerConfirmation(['Do you want to delete the map cache?'], 'OK');
+  await expect(size).toHaveText('Cache size: 0 kB');
   await expect(count).toHaveText('Places cached: 0');
   await expect(deleteMapCache).toBeDisabled();
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
@@ -3541,7 +3553,7 @@ test('Show in Map opens the popup of a cluster of photos taken at one place with
   await expect(rowOf('Kobe 2.JPG')).toHaveAttribute('data-reveal-highlight', /^(lit|fading)$/);
   await expect(page.locator('.leaflet-popup')).toHaveCount(1);
 });
-test('Group Photo Markers can be turned off, keeps coincident photos accessible, and persists across a restart', async () => {
+test('Group photo markers can be turned off in the settings, keeps coincident photos accessible, and persists across a restart', async () => {
   const folder = path.join(profile, 'ungrouped photos taken at one place');
   await mkdir(folder);
   for (const name of ['Kobe 1.JPG', 'Kobe 2.JPG']) await copyFile(path.join(photoFolder, 'Kobe/IMG_4676.JPG'), path.join(folder, name));
@@ -3550,10 +3562,9 @@ test('Group Photo Markers can be turned off, keeps coincident photos accessible,
   await openFolderWithPicker(folder);
   await expect(page.locator('app-loaded-files-status-bar')).toContainText('2 files have location data.');
 
-  const groupingChecked = () => app.evaluate(({ Menu }) =>
-    Menu.getApplicationMenu().getMenuItemById('view-group-photo-markers').checked);
-  const toggleGrouping = () => app.evaluate(({ Menu }) =>
-    Menu.getApplicationMenu().getMenuItemById('view-group-photo-markers').click());
+  // Functions, as the case launches the application again, with a page of its own.
+  const groupPhotoMarkers = () => page.getByRole('checkbox', { name: 'Group photo markers' });
+  const settingsDialog = () => page.locator('app-settings-dialog');
   const markers = () => page.locator('.plm-leaflet-map-ungrouped-icon');
   const clusters = () => page.locator('.marker-cluster');
   const rowOf = name => page.locator('mat-tree-node').filter({ hasText: name });
@@ -3567,16 +3578,31 @@ test('Group Photo Markers can be turned off, keeps coincident photos accessible,
     return { lat, lng, zoom: map.getZoom() };
   });
 
-  expect(await groupingChecked()).toBe(true);
   await expect(clusters()).toHaveCount(1);
   await revealInMap('Kobe 1.JPG');
   await expect(displayedPhoto).toHaveText(['Kobe 1.JPG']);
   const viewBefore = await mapView();
-  await toggleGrouping();
-  expect(await groupingChecked()).toBe(false);
+  // The map takes the setting while the checkbox is changed, as the status bar takes Show status bar, and Cancel puts
+  // it back.
+  await settings('Appearance');
+  await expect(groupPhotoMarkers()).toBeChecked();
+  await groupPhotoMarkers().uncheck();
   await expect(clusters()).toHaveCount(0);
   await expect(markers()).toHaveCount(2);
   await expect(popup).toHaveCount(0);
+  expect(await mapView()).toEqual(viewBefore);
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(settingsDialog()).toHaveCount(0);
+  await expect(clusters()).toHaveCount(1);
+  await expect(markers()).toHaveCount(0);
+  // Save keeps it.
+  await settings('Appearance');
+  await expect(groupPhotoMarkers()).toBeChecked();
+  await groupPhotoMarkers().uncheck();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(settingsDialog()).toHaveCount(0);
+  await expect(clusters()).toHaveCount(0);
+  await expect(markers()).toHaveCount(2);
   expect(await mapView()).toEqual(viewBefore);
 
   const firstMarker = markers().and(page.getByRole('button', { name: 'Kobe 1.JPG', exact: true }));
@@ -3611,14 +3637,17 @@ test('Group Photo Markers can be turned off, keeps coincident photos accessible,
 
   await app.close();
   await launch();
-  expect(await groupingChecked()).toBe(false);
   await openFolderWithPicker(folder);
   await expect(markers()).toHaveCount(2);
   await expect(clusters()).toHaveCount(0);
-  await toggleGrouping();
-  expect(await groupingChecked()).toBe(true);
+  await settings('Appearance');
+  await expect(groupPhotoMarkers()).not.toBeChecked();
+  await groupPhotoMarkers().check();
   await expect(clusters()).toHaveCount(1);
   await expect(markers()).toHaveCount(0);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(settingsDialog()).toHaveCount(0);
+  await expect(clusters()).toHaveCount(1);
 });
 test('hovering overlapping photo tiles highlights the corresponding ungrouped pins', async () => {
   const folder = path.join(profile, 'photos taken at nearby places');
@@ -3632,7 +3661,7 @@ test('hovering overlapping photo tiles highlights the corresponding ungrouped pi
   await dismissWelcome();
   await openFolderWithPicker(folder);
   await expect(page.locator('.marker-cluster')).toHaveCount(1);
-  await app.evaluate(({ Menu }) => Menu.getApplicationMenu().getMenuItemById('view-group-photo-markers').click());
+  await saveGroupPhotoMarkers(false);
 
   const pinNamed = name => page.locator('.plm-leaflet-map-ungrouped-icon').and(page.getByRole('button', { name, exact: true }));
   const west = pinNamed('West.JPG');
@@ -6391,6 +6420,8 @@ test('deleting all caches empties the thumbnails\' cache and the map\'s before t
   await launch();
   await dismissWelcome();
   await settings('Cache');
+  // Nothing in the page's IndexedDB, where the place was put.
+  await expect(page.locator('app-cache-tab .cache-tab-map-size')).toHaveText('Cache size: 0 kB');
   await expect(page.locator('app-cache-tab .cache-tab-map-count')).toHaveText('Places cached: 0');
 });
 test('a folder opened again takes the photos that did not change from the photo data cache, which the Cache tab measures and deletes', async () => {

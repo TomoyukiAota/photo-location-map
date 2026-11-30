@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Görünüm",
       "showStatusBar": "Durum çubuğunu göster",
+      "groupPhotoMarkers": "Fotoğraf işaretçilerini grupla",
       "autoOpenSinglePhotoAfterZoomIn": "Yakınlaştırdıktan sonra yalnızca bir fotoğraf işaretçisi varsa fotoğrafı otomatik olarak göster",
       "stickyFolders": {
         "title": "Sabitlenen klasörler",
@@ -251,7 +252,7 @@
     "thumbnails": {
       "title": "Küçük resim kalitesi ve uygulama performansı",
       "highQuality": "Küçük resim kalitesine öncelik ver",
-      "highQualityDescription": "Küçük resimler her zaman fotoğraf dosyalarından oluşturulur. RAW dosyalarında, kameranın dosyaya kaydettiği görüntüden oluşturulur.",
+      "highQualityDescription": "Küçük resimler her zaman fotoğraf dosyalarından oluşturulur.",
       "size": "Küçük resim boyutu",
       "sidebarSize": "Kenar çubuğu",
       "mapSize": "Harita",
@@ -275,7 +276,7 @@
     },
     "cache": {
       "title": "Küçük resim önbelleği",
-      "generationRequired": "EXIF verisinde yeterince büyük küçük resmi olmayan JPEG/PNG dosyaları, küçük resim kalitesine öncelik verildiğinde RAW dosyaları ve bu bilgisayarın grafik donanımının kodunu çözemediği <heifLink>HEIF dosyaları</heifLink> için küçük resim oluşturulması gerekir ve bu zaman alır.",
+      "generationRequired": "EXIF verisinde yeterince büyük küçük resmi olmayan JPEG/PNG dosyaları ve bu bilgisayarın grafik donanımının kodunu çözemediği <heifLink>HEIF dosyaları</heifLink> için küçük resim oluşturulması gerekir ve bu zaman alır.",
       "thereforeCached": "Bu nedenle oluşturulan küçük resimler önbelleğe alınır.",
       "usedNextTime": "Bir sonraki seferden itibaren önbellek kullanılır ve küçük resimler yeniden oluşturulmaz.",
       "size": "Önbellek boyutu:",
@@ -287,6 +288,7 @@
       "confirmDelete": "Küçük resim önbelleği silindikten sonra bu uygulama yeniden başlatılacak.\nDevam etmek istiyor musunuz?"
     },
     "cacheTab": {
+      "size": "Önbellek boyutu: {{size}}",
       "thumbnails": {
         "title": "Küçük resim önbelleği",
         "description": "Küçük resim önbelleğinin ayarları “Küçük Resimler” sekmesindedir.",
@@ -295,7 +297,6 @@
       "photoData": {
         "title": "Fotoğraf verileri önbelleği",
         "description": "Bir klasörün bir dahaki sefere daha hızlı açılması için fotoğraflarından okunan tarihler, konumlar ve diğer veriler önbelleğe alınır ve o zamandan beri değişmeyen fotoğraflar için kullanılır.",
-        "size": "Önbellek boyutu: {{size}}",
         "delete": "Fotoğraf verileri önbelleğini sil",
         "confirmDelete": "Fotoğraf verileri önbelleğini silmek istiyor musunuz? Fotoğraflar, klasörleri bir dahaki sefere açıldığında yeniden okunur."
       },
@@ -335,7 +336,6 @@
       "zoomOut": "Uzaklaştır",
       "toggleFullScreen": "Tam ekranı aç/kapat",
       "mapFullScreen": "Harita tam ekranda",
-      "groupPhotoMarkers": "Fotoğraf işaretçilerini grupla",
       "showPrevious": "Ondan önce çekilen fotoğrafı göster",
       "showNext": "Ondan sonra çekilen fotoğrafı göster"
     },
