@@ -23,6 +23,7 @@ import { writeDegreesMinutesSeconds } from './jpeg-with-location-and-date.mjs';
  * @property {number} [sampleFormat] 2 for signed integers.
  * @property {number[]} [colorMap] For photometric 3, 3 × 2^bitsPerSample values of 16 bits.
  * @property {Uint8Array} [jpegInterchange] A JPEG that the image's directory points to with JPEGInterchangeFormat.
+ * @property {TiffImageSpec[]} [subIfds] Of a page after the first, images that its SubIFDs point to.
  */
 
 const types = { BYTE: 1, ASCII: 2, SHORT: 3, LONG: 4, RATIONAL: 5, UNDEFINED: 7, LONG8: 16 };
@@ -229,6 +230,8 @@ export function tiffFile(file) {
     return { offsets: blocks.map(block => append(block)), counts: blocks.map(block => block.length), blockWidth, blockHeight };
   };
   const pagePixels = pages.map(pixelsOf), subPixels = subIfds.map(pixelsOf);
+  const pageSubs = pages.map((image, index) => index > 0 ? (image.subIfds ?? []).map(withDefaults) : []);
+  const pageSubPixels = pageSubs.map(subs => subs.map(pixelsOf));
   const pageJpegsAt = pages.map(image => image.jpegInterchange && append(image.jpegInterchange));
   const photoshop = file.photoshopThumbnail && photoshopResources(file.photoshopThumbnail);
   const exifThumbnailAt = file.exifThumbnail && append(file.exifThumbnail);
@@ -304,6 +307,7 @@ export function tiffFile(file) {
   };
 
   const subStarts = subIfds.map((image, index) => writeDirectory(imageEntries(image, subPixels[index])).start);
+  const pageSubStarts = pageSubs.map((subs, page) => subs.map((image, index) => writeDirectory(imageEntries(image, pageSubPixels[page][index])).start));
   const firstExtras = [];
   if (file.orientation) firstExtras.push({ tag: 274, type: types.SHORT, values: [file.orientation] });
   if (photoshop) firstExtras.push({ tag: 34377, type: types.UNDEFINED, values: [...photoshop] });
@@ -330,8 +334,9 @@ export function tiffFile(file) {
   const pageJpegEntries = index => pages[index].jpegInterchange ? [
     { tag: 513, type: types.LONG, values: [pageJpegsAt[index]] }, { tag: 514, type: types.LONG, values: [pages[index].jpegInterchange.length] },
   ] : [];
+  const pageSubEntries = index => pageSubStarts[index].length ? [{ tag: 330, type: offsetType, values: pageSubStarts[index] }] : [];
   const directories = pages.map((image, index) => writeDirectory([...imageEntries(image, pagePixels[index]), ...pageJpegEntries(index),
-    ...(index === 0 ? firstExtras : [])]));
+    ...pageSubEntries(index), ...(index === 0 ? firstExtras : [])]));
   if (file.exifThumbnail) {
     directories.push(writeDirectory([
       { tag: 259, type: types.SHORT, values: [6] },

@@ -56,8 +56,8 @@ const typeSizes: Readonly<Record<number, number>> = { 1: 1, 2: 1, 3: 2, 4: 4, 5:
  * `blockWidth` × `blockHeight` is the size of a tile, or of a strip, which is as wide as the image.
  */
 export interface TiffImage {
-  /** The first page, another page, or an image of a page's SubIFDs. */
-  readonly kind: 'first' | 'page' | 'sub';
+  /** The first page, another page, an image of the first page's SubIFDs, or one of another page's SubIFDs. */
+  readonly kind: 'first' | 'page' | 'sub' | 'subOfPage';
   readonly width: number;
   readonly height: number;
   readonly bitsPerSample: number;
@@ -358,10 +358,11 @@ export async function readTiffStructure(handle: FileHandle): Promise<TiffStructu
       return { next, subIfds: await reader.numbers(entries.get(tiffTag.subIfds), maxDirectories) ?? [] };
     };
     for (let offset = await reader.firstDirectory(); offset && !seen.has(offset) && seen.size < maxDirectories;) {
-      const { next, subIfds } = await visit(offset, seen.size === 0 ? 'first' : 'page');
+      const isFirst = seen.size === 0;
+      const { next, subIfds } = await visit(offset, isFirst ? 'first' : 'page');
       for (const sub of subIfds)
         if (sub && !seen.has(sub) && seen.size < maxDirectories)
-          await visit(sub, 'sub');
+          await visit(sub, isFirst ? 'sub' : 'subOfPage');
       offset = next;
     }
     return { littleEndian: reader.littleEndian, images, jpegs, orientation: orientation >= 1 && orientation <= 8 ? orientation : 1 };
@@ -413,9 +414,10 @@ const longerSideOf = (source: { width: number, height: number }) => Math.max(sou
  * TIFF file holds as its thumbnail as it is, as a JPEG photo's EXIF thumbnail (exifThumbnailOf), which the cache does
  * not keep.
  * Details:
- * - The images are the first page and its reduced copies: those of its shape and no larger that its SubIFDs point to,
- *   and the pages that NewSubfileType says are reduced copies, a GeoTIFF's overviews; not a mask, nor another page.
- *   Not one larger than maxDecodedPixels, so that a reduced copy, of any size, is taken rather than none.
+ * - The images are the first page and its reduced copies of its shape and no larger: those that the first page's
+ *   SubIFDs point to, and the pages that NewSubfileType says are reduced copies, a GeoTIFF's overviews; not a mask,
+ *   nor another page, nor an image of another page's SubIFDs. Not one larger than maxDecodedPixels, so that a reduced
+ *   copy, of any size, is taken rather than none.
  * - The JPEGs are those of the first page and of its reduced copies, and one of a directory that describes no image,
  *   as EXIF's IFD1: not one of another page's image. A JPEG is preferred to an image of its size, as the page decodes
  *   it with Chromium's decoder.
@@ -426,7 +428,8 @@ const longerSideOf = (source: { width: number, height: number }) => Math.max(sou
 export function sourceForThumbnail(structure: TiffStructure, longerSide: number): TiffThumbnailSource | null {
   const [first] = structure.images;
   const isCopyOfFirst = (image: TiffImage) => image !== first && first && !(image.subfileType & 4)
-    && (image.kind === 'sub' || (image.subfileType & 1)) && image.width <= first.width && image.height <= first.height
+    && (image.kind === 'sub' || (image.kind === 'page' && (image.subfileType & 1)))
+    && image.width <= first.width && image.height <= first.height
     && Math.abs(image.width / image.height - first.width / first.height) <= 0.02 * (first.width / first.height);
   const ofPhoto = new Set(first ? [first, ...structure.images.filter(isCopyOfFirst)] : []);
   const images = [...ofPhoto].filter(image => isDecodable(image) && image.width * image.height <= maxDecodedPixels);

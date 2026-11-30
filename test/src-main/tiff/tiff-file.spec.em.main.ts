@@ -119,6 +119,13 @@ describe('The structure of a TIFF file for its thumbnail (in main process)', () 
     // An image of the SubIFDs of the first page's shape is a reduced copy, whether or not NewSubfileType says so.
     const subIfd = await structureOf(tiffFile({ pages: [grey(2000, 1500)], subIfds: [grey(600, 450)] }));
     assert.deepStrictEqual(sourceForThumbnail(subIfd, 400), { kind: 'image', image: subIfd.images[1] });
+    // Not one of another page's SubIFDs, which shows that page, flagged as a reduced copy or not.
+    const ofAnotherPage = await structureOf(tiffFile({
+      pages: [grey(2000, 1500), grey(1200, 900, { subIfds: [grey(600, 450), grey(400, 300, { subfileType: 1 })] })],
+    }));
+    assert.deepStrictEqual(ofAnotherPage.images.map(image => [image.kind, image.width]),
+      [['first', 2000], ['page', 1200], ['subOfPage', 600], ['subOfPage', 400]]);
+    assert.deepStrictEqual(sourceForThumbnail(ofAnotherPage, 400), { kind: 'image', image: ofAnotherPage.images[0] });
   });
 
   it('leaves out the JPEG of another page, which shows another picture', async () => {
