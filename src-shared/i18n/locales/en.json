@@ -224,7 +224,7 @@
     },
     "appearance": {
       "title": "Appearance",
-      "showStatusBar": "Show Status Bar",
+      "showStatusBar": "Show status bar",
       "autoOpenSinglePhotoAfterZoomIn": "Automatically show the photo after zooming in if there is only one photo pin",
       "stickyFolders": {
         "title": "Sticky Folders",

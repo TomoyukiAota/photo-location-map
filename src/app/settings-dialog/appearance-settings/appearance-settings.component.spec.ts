@@ -18,10 +18,10 @@ describe('AppearanceSettingsComponent', () => {
     await fixture.whenStable();
   });
 
-  it('shows the automatic photo popup checkbox below Show Status Bar, unchecked by default', async () => {
+  it('shows the automatic photo popup checkbox below Show status bar, unchecked by default', async () => {
     const checkboxes = [...element.querySelectorAll('mat-checkbox')];
     expect(checkboxes.map(checkbox => checkbox.textContent.trim())).toEqual([
-      'Show Status Bar',
+      'Show status bar',
       'Automatically show the photo after zooming in if there is only one photo pin',
     ]);
     const zoomCheckbox = checkboxes[1].querySelector('input');

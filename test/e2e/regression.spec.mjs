@@ -2255,7 +2255,7 @@ test('the OS tab has the main process add and remove the Explorer context menu w
 test('appearance settings save and survive a real app restart', async () => {
   await dismissWelcome();
   await settings('Appearance');
-  const checkbox = page.getByRole('checkbox', { name: 'Show Status Bar' });
+  const checkbox = page.getByRole('checkbox', { name: 'Show status bar' });
   const zoomPopup = page.getByRole('checkbox', { name: 'Automatically show the photo after zooming in if there is only one photo pin' });
   const before = await checkbox.isChecked();
   await checkbox.setChecked(!before);
@@ -2267,22 +2267,22 @@ test('appearance settings save and survive a real app restart', async () => {
   await launch();
   await expect(page.locator('app-welcome-dialog')).toHaveCount(0);
   await settings('Appearance');
-  await expect(page.getByRole('checkbox', { name: 'Show Status Bar' })).toBeChecked({ checked: !before });
+  await expect(page.getByRole('checkbox', { name: 'Show status bar' })).toBeChecked({ checked: !before });
   await expect(page.getByRole('checkbox', { name: 'Automatically show the photo after zooming in if there is only one photo pin' }))
     .toBeChecked();
-  await page.getByRole('checkbox', { name: 'Show Status Bar' }).setChecked(before);
+  await page.getByRole('checkbox', { name: 'Show status bar' }).setChecked(before);
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(page.locator('app-settings-dialog')).toHaveCount(0);
   await settings('Appearance');
-  await expect(page.getByRole('checkbox', { name: 'Show Status Bar' })).toBeChecked({ checked: !before });
+  await expect(page.getByRole('checkbox', { name: 'Show status bar' })).toBeChecked({ checked: !before });
 });
-test('Show Status Bar shows and hides the loaded-files status bar while it is changed, and Cancel restores it', async () => {
+test('Show status bar shows and hides the loaded-files status bar while it is changed, and Cancel restores it', async () => {
   await dismissWelcome();
   await openFolderWithPicker(photoFolder);
   const statusBar = page.locator('app-loaded-files-status-bar');
   await expect(statusBar).toContainText('4 files have location data.');
   await expect(statusBar).toBeVisible();
-  const showStatusBar = page.getByRole('checkbox', { name: 'Show Status Bar' });
+  const showStatusBar = page.getByRole('checkbox', { name: 'Show status bar' });
   await settings('Appearance');
   await showStatusBar.uncheck();
   await expect(statusBar).toBeHidden();
@@ -2300,7 +2300,7 @@ test('Save is enabled only while a setting differs, and a new date format asks b
   await settings('Appearance');
   const save = page.getByRole('button', { name: 'Save', exact: true });
   const restartNotice = page.locator('app-settings-dialog').getByText('This application will restart after saving settings.');
-  const showStatusBar = page.getByRole('checkbox', { name: 'Show Status Bar' });
+  const showStatusBar = page.getByRole('checkbox', { name: 'Show status bar' });
   await expect(save).toBeDisabled();
   await expect(restartNotice).toBeHidden();
   await showStatusBar.uncheck();

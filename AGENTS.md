@@ -112,6 +112,8 @@ English.
   layer's, can be its own identifier.
 - A sentence with a link is one text, with a tag around the linked words, which
   the `tagParts` pipe splits.
+- For English checkbox labels, follow the
+  [translation guide's casing rule](docs/TRANSLATING.md#writing-the-texts).
 - The tests run in English on a machine in any language. A test of another
   language asks for it with `PLM_TEST_SYSTEM_LANGUAGES`.
 - Every translation file is checked by a unit test, which takes no time to

@@ -27,7 +27,7 @@ const leftOutLabels: Record<StickyFolderRowsLeftOut, TranslationKey> = {
 
 /**
  * The Appearance tab: the status bar, the automatic opening of a photo popup after zooming in, and the rows the
- * folder tree keeps at its top when scrolled. Show Status Bar applies while it is changed, and Cancel restores it
+ * folder tree keeps at its top when scrolled. Show status bar applies while it is changed, and Cancel restores it
  * (RestoreSettingsService). The other settings apply once saved (SettingsDialogComponent).
  */
 @Component({
