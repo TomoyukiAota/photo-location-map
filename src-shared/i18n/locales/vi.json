@@ -251,7 +251,7 @@
     "thumbnails": {
       "title": "Chất lượng hình thu nhỏ và hiệu năng ứng dụng",
       "highQuality": "Ưu tiên chất lượng hình thu nhỏ",
-      "highQualityDescription": "Hình thu nhỏ luôn được tạo từ các tệp ảnh. Với tệp RAW, hình thu nhỏ được tạo từ ảnh mà máy ảnh đã ghi vào tệp.",
+      "highQualityDescription": "Hình thu nhỏ luôn được tạo từ các tệp ảnh.",
       "size": "Kích thước hình thu nhỏ",
       "sidebarSize": "Thanh bên",
       "mapSize": "Bản đồ",
@@ -275,7 +275,7 @@
     },
     "cache": {
       "title": "Bộ nhớ đệm hình thu nhỏ",
-      "generationRequired": "Tệp JPEG/PNG không có hình thu nhỏ đủ lớn trong EXIF, tệp RAW khi ưu tiên chất lượng hình thu nhỏ và <heifLink>tệp HEIF</heifLink> mà phần cứng đồ họa của máy tính này không giải mã được cần được tạo hình thu nhỏ, và việc này mất thời gian.",
+      "generationRequired": "Tệp JPEG/PNG không có hình thu nhỏ đủ lớn trong EXIF và <heifLink>tệp HEIF</heifLink> mà phần cứng đồ họa của máy tính này không giải mã được cần được tạo hình thu nhỏ, và việc này mất thời gian.",
       "thereforeCached": "Vì vậy, các hình thu nhỏ đã tạo được lưu vào bộ nhớ đệm.",
       "usedNextTime": "Từ lần sau, bộ nhớ đệm sẽ được dùng và hình thu nhỏ không được tạo lại.",
       "size": "Dung lượng bộ nhớ đệm:",
