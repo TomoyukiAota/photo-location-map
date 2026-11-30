@@ -125,7 +125,7 @@ Three pull requests:
    or that it is cut short (`ExifThumbnailRead` in `src-shared/exif/exif-read-result.ts`), and the page shows the
    thumbnail from `plm-file:`, at an address with the photo's orientation and modification time (`exifThumbnailUrl`),
    which the main process answers by reading the thumbnail again.
-3. **The photo data cache** (`src-main/exif/photo-data-cache.ts`), as proposed: a gzipped JSON file for each folder of
+3. **#893**: the photo data cache (`src-main/exif/photo-data-cache.ts`), as proposed: a gzipped JSON file for each folder of
    photos, named by a hash of the folder's path, in `Photo Data Cache` of the app's user data; a photo found by its
    name, size, modification time and ctime, from a stat taken before it is read; not kept, a photo changed in the last
    3 s, one that could not be read, and one whose EXIF thumbnail comes with its bytes. The page asks for the photos of a

@@ -5308,7 +5308,7 @@ test('the main window\'s page runs isolated, without Node.js, and reaches the ma
       return await other.webContents.executeJavaScript(`(async () => {
         const { ipcRenderer } = require('electron');
         let exif, photo;
-        try { await ipcRenderer.invoke('ipc-constants-read-exif', '/photo.jpg'); exif = 'answered'; } catch (error) { exif = error.message; }
+        try { await ipcRenderer.invoke('ipc-constants-read-exif-of-photos', ['/photo.jpg']); exif = 'answered'; } catch (error) { exif = error.message; }
         try { await ipcRenderer.invoke('ipc-constants-photo-data-viewer-photo'); photo = 'answered'; } catch (error) { photo = error.message; }
         return { startup: ipcRenderer.sendSync('ipc-constants-get-startup-metadata'),
           settings: ipcRenderer.sendSync('ipc-constants-user-data-storage-snapshot'), exif, photo };
