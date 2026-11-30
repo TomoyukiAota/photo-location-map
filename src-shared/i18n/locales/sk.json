@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Kvalita miniatúr a výkon aplikácie",
       "highQuality": "Uprednostniť kvalitu miniatúr",
-      "highQualityDescription": "Miniatúry sa vždy vytvárajú zo súborov fotiek. Pri súboroch RAW sa vytvárajú z JPEG, ktorý fotoaparát zaznamenal do súboru.",
+      "highQualityDescription": "Miniatúry sa vždy vytvárajú zo súborov fotiek. Pri súboroch RAW sa vytvárajú z obrázka, ktorý fotoaparát zaznamenal do súboru.",
       "size": "Veľkosť miniatúr",
       "sidebarSize": "Bočný panel",
       "mapSize": "Mapa",

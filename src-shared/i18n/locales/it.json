@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Qualità delle miniature e prestazioni dell’applicazione",
       "highQuality": "Privilegia la qualità delle miniature",
-      "highQualityDescription": "Le miniature vengono sempre create dai file delle foto. Per i file RAW, vengono create dal JPEG che la fotocamera ha registrato nel file.",
+      "highQualityDescription": "Le miniature vengono sempre create dai file delle foto. Per i file RAW, vengono create dall’immagine che la fotocamera ha registrato nel file.",
       "size": "Dimensione delle miniature",
       "sidebarSize": "Barra laterale",
       "mapSize": "Mappa",

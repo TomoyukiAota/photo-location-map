@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Kvalitet sličica i performanse aplikacije",
       "highQuality": "Prednost kvalitetu sličica",
-      "highQualityDescription": "Sličice se uvek prave od datoteka fotografija. Za datoteke RAW prave se od JPEG-a koji je fotoaparat zapisao u datoteku.",
+      "highQualityDescription": "Sličice se uvek prave od datoteka fotografija. Za datoteke RAW prave se od slike koju je fotoaparat zapisao u datoteku.",
       "size": "Veličina sličica",
       "sidebarSize": "Bočna traka",
       "mapSize": "Mapa",

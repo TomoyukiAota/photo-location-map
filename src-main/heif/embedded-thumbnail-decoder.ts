@@ -3,7 +3,7 @@ import * as pathModule from 'path';
 import type { HeifEmbeddedThumbnail } from '../../src-shared/heif/heif-images.js';
 import { logged, shown } from '../../src-shared/log/logged-line.js';
 import { Logger } from '../../src-shared/log/logger.js';
-import type { EmbeddedThumbnailAnswer } from './embedded-thumbnail-worker.js';
+import type { EmbeddedThumbnailAnswer, PqPicture } from './embedded-thumbnail-worker.js';
 
 // TL;DR: The utility process that decodes thumbnail items with libheif (embedded-thumbnail-worker.ts): started at the
 // first request, kept while requests come, and ended once idle, or once it has decoded many, as WebAssembly's memory
@@ -76,8 +76,11 @@ function end(): void {
   worker = undefined;
 }
 
-/** Decodes a thumbnail item to a JPEG of the image, cropped, turned and mirrored as the file has it. */
-export function decodeEmbeddedThumbnailToJpeg(thumbnail: HevcThumbnail): Promise<Uint8Array> {
+/**
+ * Decodes a thumbnail item to a JPEG of the image, cropped, turned and mirrored as the file has it; with `pq`, a
+ * picture of HDR PQ of a Canon CR3 photo, in the colors of SDR (embedded-thumbnail-worker.ts).
+ */
+export function decodeEmbeddedThumbnailToJpeg(thumbnail: HevcThumbnail, pq?: PqPicture): Promise<Uint8Array> {
   clearTimeout(idleTimer);
   worker ??= start();
   decodes++;
@@ -85,6 +88,6 @@ export function decodeEmbeddedThumbnailToJpeg(thumbnail: HevcThumbnail): Promise
   const { process, spawned } = worker;
   // Answered by the process, or rejected when it exits first, as one that could not start does.
   const answer = new Promise<Uint8Array>((resolve, reject) => pending.set(id, { resolve, reject }));
-  void spawned.then(() => process.postMessage({ id, thumbnail }));
+  void spawned.then(() => process.postMessage({ id, thumbnail, pq }));
   return answer;
 }

@@ -23,7 +23,10 @@ export interface HevcConfiguration {
   readonly codec: string;
   /** The HEVCDecoderConfigurationRecord (the property hvcC), with the parameter sets. */
   readonly description: Uint8Array;
-  /** The size of the coded picture, from the sequence parameter set, which may be larger than the image. */
+  /**
+   * The size of the decoded picture, from the sequence parameter set: the coded picture less its conformance window,
+   * which may be larger than the image (src-main/heif/hevc-configuration.ts).
+   */
   readonly codedWidth: number;
   readonly codedHeight: number;
 }

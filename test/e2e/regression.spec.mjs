@@ -5731,6 +5731,29 @@ test('a CR3 photo shows at High quality a thumbnail of the size chosen that the 
   await expect.poll(async () => (await shown())?.size).toBe('160x120');
   expect((await shown()).src).toMatch(/^blob:/);
 });
+test('a CR3 photo taken with HDR PQ, whose camera wrote HEVC rather than JPEGs, shows thumbnails made from it at High quality and at Fast', async () => {
+  // Its THMB and PRVW are HEVC of PQ, which the main process decodes with libheif and makes JPEGs of SDR of
+  // (src-main/cr3/cr3-hevc-preview.ts): from PRVW at High quality, as the thumbnail of a CR3 photo with JPEGs is, and
+  // from THMB, of 320x214, at Fast.
+  const folder = path.join(profile, 'HDR PQ');
+  await mkdir(folder);
+  await copyFile(path.join(root, 'test/e2e/fixtures/EOS-R5-Mark-II-HDR-PQ-without-sensor-data.CR3'), path.join(folder, 'IMG_0001.CR3'));
+  await dismissWelcome();
+  await openFolderWithPicker(folder);
+  const inTree = page.locator('mat-tree-node').filter({ hasText: 'IMG_0001.CR3' }).locator('.photo-info-viewer-thumbnail');
+  /** The image that the thumbnail shows, once it has loaded one: not the image that stands in for one being made. */
+  const shown = () => inTree.evaluate(image => image.complete && image.naturalWidth && !image.src.startsWith('data:')
+    ? { src: image.src, size: `${image.naturalWidth}x${image.naturalHeight}` } : null);
+
+  await expect.poll(async () => (await shown())?.size, { timeout: 30000 }).toBe('400x267');
+  expect((await shown()).src).toMatch(/IMG_0001\.CR3\.plm\.jpg\?size=400$/);
+
+  await settings('Thumbnails');
+  await page.locator('app-thumbnail-settings').getByRole('radio', { name: /^Prefer app performance/ }).check();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect.poll(async () => (await shown())?.size, { timeout: 30000 }).toBe('320x214');
+  expect((await shown()).src).toMatch(/^blob:/);
+});
 test('Fast shows a thumbnail of 400 pixels that the app makes of a JPEG whose EXIF thumbnail the page cannot decode or is cut short, never the photo itself', async () => {
   // Fast shows a photo's EXIF thumbnail as it is, and makes no thumbnail of a photo that has one. The page finds that it
   // cannot decode one only once a place shows it, by the img element's error: the photo then gets the thumbnail that

@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Kwaliteit van miniaturen en prestaties van de app",
       "highQuality": "Voorrang aan de kwaliteit van miniaturen",
-      "highQualityDescription": "Miniaturen worden altijd aangemaakt uit de fotobestanden. Voor RAW-bestanden worden ze aangemaakt uit de JPEG die de camera in het bestand heeft opgeslagen.",
+      "highQualityDescription": "Miniaturen worden altijd aangemaakt uit de fotobestanden. Voor RAW-bestanden worden ze aangemaakt uit de afbeelding die de camera in het bestand heeft opgeslagen.",
       "size": "Formaat van miniaturen",
       "sidebarSize": "Zijbalk",
       "mapSize": "Kaart",

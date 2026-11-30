@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Miniaturen kalitatea eta aplikazioaren errendimendua",
       "highQuality": "Lehenetsi miniaturen kalitatea",
-      "highQualityDescription": "Miniaturak beti argazki-fitxategietatik sortzen dira. RAW fitxategietan, kamerak fitxategian grabatutako JPEGetik sortzen dira.",
+      "highQualityDescription": "Miniaturak beti argazki-fitxategietatik sortzen dira. RAW fitxategietan, kamerak fitxategian grabatutako iruditik sortzen dira.",
       "size": "Miniaturen tamaina",
       "sidebarSize": "Alboko barra",
       "mapSize": "Mapa",

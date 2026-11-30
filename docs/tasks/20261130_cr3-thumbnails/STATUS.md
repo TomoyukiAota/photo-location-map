@@ -63,7 +63,7 @@ only the first 256 KB and the first bytes of track 1's sample were read, with HT
   photo came out darker, with darker corners, than the camera's JPEG, and the EOS Rebel T8i's about the same. A
   thumbnail of at most 2,000 pixels gains no detail from the sensor data either, as track 1 is as large as the photo.
 - It would show a thumbnail only of the photos whose camera wrote no JPEG, those taken with HDR PQ, which their HEVC
-  previews can give more cheaply ("Left for later").
+  previews give more cheaply ("The photos taken with HDR PQ").
 
 ## Making the thumbnails from the camera's JPEGs (chosen)
 
@@ -100,7 +100,7 @@ from.
   file." The text of the cache lists RAW files among those whose thumbnails are made, when thumbnail quality is
   preferred, as a review of the pull request pointed out that Fast makes none of them.
 - The file for the tests is the original without its sensor data, of 1.4 MB, not the original.
-- The photos taken with HDR PQ are for later.
+- The photos taken with HDR PQ are for later. The owner asked for them the same day ("The photos taken with HDR PQ").
 
 ## What was built
 
@@ -120,13 +120,33 @@ from.
   thumbnails made from the real file in a page (`jpeg-png-image-decoding.spec.em.renderer.ts`), the services and the
   component, and an end-to-end case at both qualities and at 400 and 2,000 pixels.
 
+## The photos taken with HDR PQ (2026-11-30, the same day)
+
+At first left for later, as their camera wrote no JPEG: the owner then asked that they show thumbnails too.
+
+- **What they hold.** THMB and PRVW of version 1, in place of the JPEGs, hold the boxes of an HEVC image, as a HEIF file
+  has them: CISZ, the size of the coded picture (320x320 for 320x214, 1664x1080 for 1620x1080); hvcC, Main 4:2:2 10 of
+  the range extensions; colr, nclx of BT.2020 and PQ, full range; pixi, 10 bits; and IMGD, the size of what follows,
+  then the picture as length-prefixed NAL units. Track 1 is HEVC as large as the photo, of 6 to 11 MB.
+- **Decoding.** libheif, of heic-decode, in the process that decodes HEIF photos' thumbnail items
+  (`src-main/heif/embedded-thumbnail-decoder.ts`), decodes them from a HEIF file of one image made of these boxes, with
+  their colr, on every operating system the same: the page's VideoDecoder would depend on each system and its graphics
+  hardware for this profile, and convert the colors of PQ in its own way. On an Apple M5 busy with other work, PRVW
+  took 0.55 s to a JPEG of 400 pixels and 0.72 s to one of 1,620 (`decodeToJpeg`), most of it decoding.
+- **Colors.** libheif gives the values that PQ codes, in BT.2020, which an ordinary screen shows grey and pale. They are
+  converted (`src-main/heif/pq-to-sdr.ts`): PQ's brightness, in nits, relative to a white of 203 nits (ITU-R BT.2408),
+  the primaries of BT.2020 to those of BT.709, what is above 75% of the white rolled off to the picture's brightest
+  pixel, and sRGB's curve. The EOS R8's preview so converted looked as macOS's development of its sensor data (`sips`)
+  did, in brightness and in colors; its brightest pixel was 128 nits, and the EOS R5 Mark II's 672.
+- **Sizes.** A thumbnail is made from PRVW at most 1,620 pixels on its longer side: track 1 is not decoded. Fast shows
+  THMB, 320x214.
+- **The setting's text** says that the thumbnails of RAW files are generated from the image, rather than the JPEG, that
+  the camera recorded in the file.
+- **The file for the tests**, `EOS-R5-Mark-II-HDR-PQ-without-sensor-data.CR3`, of 0.6 MB, is a photo of raw.pixls.us,
+  in the public domain, without its sensor data, its track 1 and its timed metadata, which repeat the lens's serial
+  number (`test/e2e/fixtures/README.md`).
+
 ## Left for later
 
-- **The photos taken with HDR PQ** show no thumbnail at either quality, as before: their three images are HEVC. The
-  app's code for HEIF photos decodes HEVC (WebCodecs in the page, and heic-decode where the page cannot;
-  `src-main/heif/`), and handles Canon's thumbnails that are coded larger than they are (320x320 for 320x214,
-  `src-main/heif/hevc-configuration.ts`). PRVW could be made a HEIF file of one image (`single-image-heif.ts`) and
-  decoded so; its colors, of HDR (PQ), would need to be mapped to the screen's. The EOS R8 and EOS R5 Mark II files of
-  raw.pixls.us are samples, in the public domain.
 - At Fast, a CR3 photo of 3:2 shows THMB with black bars above and below, as the EXIF thumbnails of Canon's JPEG photos
   do.

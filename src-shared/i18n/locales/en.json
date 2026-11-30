@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Thumbnail Quality and App Performance",
       "highQuality": "Prefer thumbnail quality",
-      "highQualityDescription": "Thumbnails are always generated from the photo files. For RAW files, they are generated from the JPEG that the camera recorded in the file.",
+      "highQualityDescription": "Thumbnails are always generated from the photo files. For RAW files, they are generated from the image that the camera recorded in the file.",
       "size": "Thumbnail size",
       "sidebarSize": "Sidebar",
       "mapSize": "Map",

@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "縮圖畫質與應用程式效能",
       "highQuality": "縮圖畫質優先",
-      "highQualityDescription": "一律從照片檔案產生縮圖。對於 RAW 檔案，則從相機記錄在檔案中的 JPEG 產生。",
+      "highQualityDescription": "一律從照片檔案產生縮圖。對於 RAW 檔案，則從相機記錄在檔案中的影像產生。",
       "size": "縮圖尺寸",
       "sidebarSize": "側邊欄",
       "mapSize": "地圖",

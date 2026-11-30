@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Chất lượng hình thu nhỏ và hiệu năng ứng dụng",
       "highQuality": "Ưu tiên chất lượng hình thu nhỏ",
-      "highQualityDescription": "Hình thu nhỏ luôn được tạo từ các tệp ảnh. Với tệp RAW, hình thu nhỏ được tạo từ ảnh JPEG mà máy ảnh đã ghi vào tệp.",
+      "highQualityDescription": "Hình thu nhỏ luôn được tạo từ các tệp ảnh. Với tệp RAW, hình thu nhỏ được tạo từ ảnh mà máy ảnh đã ghi vào tệp.",
       "size": "Kích thước hình thu nhỏ",
       "sidebarSize": "Thanh bên",
       "mapSize": "Bản đồ",

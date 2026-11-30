@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Pisipiltide kvaliteet ja rakenduse jõudlus",
       "highQuality": "Eelista pisipiltide kvaliteeti",
-      "highQualityDescription": "Pisipildid luuakse alati fotofailidest. RAW-failide puhul luuakse need JPEG-pildist, mille kaamera faili salvestas.",
+      "highQualityDescription": "Pisipildid luuakse alati fotofailidest. RAW-failide puhul luuakse need pildist, mille kaamera faili salvestas.",
       "size": "Pisipiltide suurus",
       "sidebarSize": "Külgriba",
       "mapSize": "Kaart",

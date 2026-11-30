@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Küçük resim kalitesi ve uygulama performansı",
       "highQuality": "Küçük resim kalitesine öncelik ver",
-      "highQualityDescription": "Küçük resimler her zaman fotoğraf dosyalarından oluşturulur. RAW dosyalarında, kameranın dosyaya kaydettiği JPEG’den oluşturulur.",
+      "highQualityDescription": "Küçük resimler her zaman fotoğraf dosyalarından oluşturulur. RAW dosyalarında, kameranın dosyaya kaydettiği görüntüden oluşturulur.",
       "size": "Küçük resim boyutu",
       "sidebarSize": "Kenar çubuğu",
       "mapSize": "Harita",

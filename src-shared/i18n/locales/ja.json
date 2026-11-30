@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "サムネイルの画質とアプリのパフォーマンス",
       "highQuality": "サムネイルの画質を優先",
-      "highQualityDescription": "常に写真ファイルからサムネイルを生成します。RAW ファイルでは、カメラがファイルに記録した JPEG から生成します。",
+      "highQualityDescription": "常に写真ファイルからサムネイルを生成します。RAW ファイルでは、カメラがファイルに記録した画像から生成します。",
       "size": "サムネイルの大きさ",
       "sidebarSize": "サイドバー",
       "mapSize": "マップ",

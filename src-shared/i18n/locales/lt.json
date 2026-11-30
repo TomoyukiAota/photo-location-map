@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Miniatiūrų kokybė ir programos našumas",
       "highQuality": "Pirmenybė miniatiūrų kokybei",
-      "highQualityDescription": "Miniatiūros visada kuriamos iš nuotraukų failų. RAW failų miniatiūros kuriamos iš JPEG, kurį fotoaparatas įrašė į failą.",
+      "highQualityDescription": "Miniatiūros visada kuriamos iš nuotraukų failų. RAW failų miniatiūros kuriamos iš vaizdo, kurį fotoaparatas įrašė į failą.",
       "size": "Miniatiūrų dydis",
       "sidebarSize": "Šoninė juosta",
       "mapSize": "Žemėlapis",

@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Qualité des vignettes et performances de l’application",
       "highQuality": "Privilégier la qualité des vignettes",
-      "highQualityDescription": "Les vignettes sont toujours créées à partir des fichiers photo. Pour les fichiers RAW, elles sont créées à partir du JPEG que l’appareil photo a enregistré dans le fichier.",
+      "highQualityDescription": "Les vignettes sont toujours créées à partir des fichiers photo. Pour les fichiers RAW, elles sont créées à partir de l’image que l’appareil photo a enregistrée dans le fichier.",
       "size": "Taille des vignettes",
       "sidebarSize": "Barre latérale",
       "mapSize": "Carte",

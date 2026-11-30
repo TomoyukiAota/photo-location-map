@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Calitatea miniaturilor și performanța aplicației",
       "highQuality": "Prioritate calității miniaturilor",
-      "highQualityDescription": "Miniaturile sunt create întotdeauna din fișierele fotografiilor. Pentru fișierele RAW, sunt create din JPEG-ul pe care camera foto l-a înregistrat în fișier.",
+      "highQualityDescription": "Miniaturile sunt create întotdeauna din fișierele fotografiilor. Pentru fișierele RAW, sunt create din imaginea pe care camera foto a înregistrat-o în fișier.",
       "size": "Dimensiunea miniaturilor",
       "sidebarSize": "Bara laterală",
       "mapSize": "Hartă",

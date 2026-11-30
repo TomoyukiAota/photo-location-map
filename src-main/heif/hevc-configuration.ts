@@ -14,8 +14,16 @@ import { HeifFormatError } from './heif-meta.js';
 export function hevcConfigurationOf(hvcC: Buffer): HevcConfiguration {
   if (hvcC.length < 23)
     throw new HeifFormatError('An HEVC configuration is too short.');
-  const { width, height } = decodedSizeOf(hvcC);
+  const { width, height } = sizesOf(hvcC).decoded;
   return { codec: codecStringOf(hvcC), description: new Uint8Array(hvcC), codedWidth: width, codedHeight: height };
+}
+
+/**
+ * The size of an HEVC configuration's coded picture, before the conformance window of its sequence parameter set crops
+ * it to the picture that hevcConfigurationOf gives: that of the picture that a decoder allocates.
+ */
+export function codedSizeOf(hvcC: Buffer): PictureSize {
+  return sizesOf(hvcC).coded;
 }
 
 /**
@@ -107,11 +115,16 @@ class BitReader {
   }
 }
 
+interface PictureSize {
+  readonly width: number;
+  readonly height: number;
+}
+
 /**
- * The size of the decoded picture: the coded size less the conformance window, from the first sequence parameter set
- * (ITU-T H.265, 7.3.2.2), which is what a decoder outputs.
+ * The size of the coded picture, and that of the decoded picture, the coded size less the conformance window, which is
+ * what a decoder outputs, from the first sequence parameter set (ITU-T H.265, 7.3.2.2).
  */
-function decodedSizeOf(hvcC: Buffer): { width: number, height: number } {
+function sizesOf(hvcC: Buffer): { coded: PictureSize, decoded: PictureSize } {
   const sps = nalUnitsOf(hvcC).find(unit => unit.type === spsNalUnitType);
   if (!sps)
     throw new HeifFormatError('An HEVC configuration has no sequence parameter set.');
@@ -157,5 +170,5 @@ function decodedSizeOf(hvcC: Buffer): { width: number, height: number } {
   }
   if (width <= 0 || height <= 0 || width > 65536 || height > 65536)
     throw new HeifFormatError(`A sequence parameter set has a picture of ${width}x${height}.`);
-  return { width, height };
+  return { coded: { width: codedWidth, height: codedHeight }, decoded: { width, height } };
 }
