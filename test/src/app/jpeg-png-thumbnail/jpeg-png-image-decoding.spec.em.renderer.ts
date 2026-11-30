@@ -1,6 +1,7 @@
 import assert from 'assert';
 import * as fs from 'fs';
-import { imageTypeOf, makeThumbnailJpeg } from '../../../../src/app/jpeg-png-thumbnail/jpeg-png-image-decoding.js';
+import { readCr3JpegForThumbnail } from '../../../../src-main/cr3/cr3-preview.js';
+import { cr3JpegToDecode, imageTypeOf, makeThumbnailJpeg } from '../../../../src/app/jpeg-png-thumbnail/jpeg-png-image-decoding.js';
 import { repositoryPath } from '../../../test-util/repository.js';
 
 // The thumbnails that the page makes of JPEG and PNG photos, with Chromium's decoder, which only a page has: decoded as
@@ -9,6 +10,8 @@ import { repositoryPath } from '../../../test-util/repository.js';
 /** Photos of 4032x3024 as an iPhone writes them: one turned by its EXIF orientation (6), one not (1). */
 const turnedPhoto = repositoryPath('test', 'test-resources', 'actual-photos', 'Apple Park', 'IMG_5769.JPG');
 const uprightPhoto = repositoryPath('test', 'test-resources', 'actual-photos', 'Kobe', 'IMG_4676.JPG');
+/** A Canon CR3 photo of 6000x4000 without its sensor data, with the three JPEGs of its camera (test/e2e/fixtures/README.md). */
+const cr3Photo = repositoryPath('test', 'e2e', 'fixtures', 'IMG_0028-without-sensor-data.CR3');
 
 const bytesOf = (filePath: string) => new Uint8Array(fs.readFileSync(filePath));
 
@@ -108,5 +111,36 @@ describe('makeThumbnailJpeg', function () {
   it('rejects a photo whose file is cut short, which the decoder refuses', async () => {
     const cutShort = bytesOf(uprightPhoto).slice(0, 2_000_000);
     await assert.rejects(makeThumbnailJpeg(cutShort, uprightPhoto, 400), (error: unknown) => error instanceof DOMException && error.name === 'EncodingError');
+  });
+});
+
+describe('the thumbnail of a CR3 photo, made from a JPEG that its camera wrote in it', function () {
+  it('is of the size that the settings choose: from PRVW, of 1620x1080, up to 1,600 pixels, and from the JPEG as large as the photo above that', async () => {
+    for (const [longerSide, size] of [[400, [400, 267]], [1600, [1600, 1067]], [2000, [2000, 1333]]] as const) {
+      const jpeg = await readCr3JpegForThumbnail(cr3Photo, longerSide);
+      assert(jpeg, `${longerSide}`);
+      const pixels = await pixelsOf(await makeThumbnailJpeg(cr3JpegToDecode(jpeg), cr3Photo, longerSide));
+      assert.deepStrictEqual([pixels.width, pixels.height], size, `${longerSide}`);
+    }
+  });
+
+  it('is turned as the photo\'s orientation says, which the camera\'s JPEG does not hold', async () => {
+    // The camera's JPEG lies as the sensor does: of a photo taken with the camera turned clockwise, orientation 6, its
+    // left half is the top of the photo.
+    const jpeg = await imageFile(300, 200, 'image/jpeg', context => {
+      context.fillStyle = '#ff0000';
+      context.fillRect(0, 0, 150, 200);
+      context.fillStyle = '#0000ff';
+      context.fillRect(150, 0, 150, 200);
+    });
+    const pixels = await pixelsOf(await makeThumbnailJpeg(cr3JpegToDecode({ bytes: jpeg, orientation: 6 }), '/photos/a.CR3', 400));
+    assert.deepStrictEqual([pixels.width, pixels.height], [200, 300]);
+    const [top, bottom] = [colourAt(pixels, 100, 50), colourAt(pixels, 100, 250)];
+    assert(top[0] >= 240 && top[2] <= 15, `The top is ${top}, not red.`);
+    assert(bottom[2] >= 240 && bottom[0] <= 15, `The bottom is ${bottom}, not blue.`);
+  });
+
+  it('is not made of what is not a JPEG that the page decodes', () => {
+    assert.strictEqual(cr3JpegToDecode({ bytes: new Uint8Array([0, 0, 0, 0x18, 0x43, 0x49, 0x53, 0x5a]), orientation: 1 }), null);
   });
 });

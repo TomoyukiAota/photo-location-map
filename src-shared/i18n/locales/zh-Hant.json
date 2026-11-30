@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "縮圖畫質與應用程式效能",
       "highQuality": "縮圖畫質優先",
-      "highQualityDescription": "一律從照片檔案產生縮圖。",
+      "highQualityDescription": "一律從照片檔案產生縮圖。對於 RAW 檔案，則從相機記錄在檔案中的 JPEG 產生。",
       "size": "縮圖尺寸",
       "sidebarSize": "側邊欄",
       "mapSize": "地圖",
@@ -277,7 +277,7 @@
     },
     "cache": {
       "title": "縮圖快取",
-      "generationRequired": "EXIF 中沒有足夠大的縮圖的 JPEG/PNG 檔案，以及這台電腦的圖形硬體無法解碼的<heifLink>HEIF 檔案</heifLink>，需要產生縮圖，而產生需要一些時間。",
+      "generationRequired": "EXIF 中沒有足夠大的縮圖的 JPEG/PNG 檔案、選擇縮圖畫質優先時的 RAW 檔案，以及這台電腦的圖形硬體無法解碼的<heifLink>HEIF 檔案</heifLink>，需要產生縮圖，而產生需要一些時間。",
       "thereforeCached": "因此，產生的縮圖會存入快取。",
       "usedNextTime": "下次起會使用快取，不再重新產生縮圖。",
       "size": "快取大小：",

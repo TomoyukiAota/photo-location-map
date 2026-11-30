@@ -13,7 +13,10 @@ import { JpegPngImageSource } from './jpeg-png-image-source';
 
 const logger = createPrependedLogger('[JPEG/PNG Thumbnail]');
 
-/** What a JPEG or PNG photo whose thumbnail the app makes shows as its thumbnail (needsMadeThumbnail). */
+/**
+ * What a photo whose thumbnail the app makes in the page shows as its thumbnail (needsMadeThumbnail): a JPEG or PNG
+ * photo, or a CR3 photo at High quality.
+ */
 export type JpegPngThumbnailState =
   /** Not made yet: it waits to be made, or is being made. */
   | { readonly kind: 'pending' }
@@ -24,7 +27,8 @@ export type JpegPngThumbnailState =
   /**
    * The photo itself, as every such photo without an EXIF thumbnail showed before, or the EXIF thumbnail of one that
    * has one that a place may show (hasUsableExifThumbnail): the page cannot make a thumbnail, the file could not be
-   * decoded, or the thumbnail's path would be too long for Windows.
+   * decoded, or the thumbnail's path would be too long for Windows. For a CR3 photo, which the page cannot show, the
+   * JPEG that the camera wrote in it, as it is (Cr3PreviewService).
    */
   | { readonly kind: 'photoItself' };
 
@@ -54,10 +58,13 @@ export function hasUsableExifThumbnail(photo: Photo, undecodable: UndecodableThu
  * Whether the app makes the photo's thumbnail, of `longerSide` pixels at `quality`: a JPEG or PNG file without an
  * EXIF thumbnail that a place may show (hasUsableExifThumbnail), and at High quality one whose EXIF thumbnail is
  * smaller than that, which a place would show stretched (src-shared/user-settings/thumbnail-quality.ts). A camera's is
- * 160 x 120 in most photos.
+ * 160 x 120 in most photos. A CR3 photo at High quality too, from the JPEG that the camera wrote in it: at Fast, it
+ * shows the camera's small JPEG as it is (Cr3PreviewService).
  */
 export function needsMadeThumbnail(photo: Photo, quality: ThumbnailQuality, longerSide: number,
                                    undecodable: UndecodableThumbnailService): boolean {
+  if (FilenameExtension.isCr3(photo.filenameExtension))
+    return quality === 'high';
   if (!FilenameExtension.isDisplayableInBrowser(photo.filenameExtension))
     return false;
   if (!hasUsableExifThumbnail(photo, undecodable))
@@ -85,7 +92,9 @@ function isRefusedData(error: unknown): boolean {
 /**
  * The thumbnails that the app makes of the opened folder's JPEG and PNG photos (needsMadeThumbnail): of those that have
  * none in their EXIF data that a place may show (hasUsableExifThumbnail), and at High quality of those whose EXIF
- * thumbnail is smaller than the chosen size; made in the page, kept in the cache, and shown from it.
+ * thumbnail is smaller than the chosen size; made in the page, kept in the cache, and shown from it. At High quality,
+ * those of its CR3 photos too, from the JPEG that the camera wrote in each, as large as the size or larger where it
+ * has one (src-main/cr3/cr3-preview.ts).
  * TL;DR: Those that a place shows are made first, the last asked for first; then the folder's others, one at a time,
  * so that the next time it is opened every thumbnail is in the cache. They are made at the size that the settings
  * chose when the folder was opened, or when the settings were saved since (applySettings).
@@ -179,7 +188,7 @@ export class JpegPngThumbnailService {
     if (photoPaths.length === 0)
       return;
     if (!this.source.canMake()) {
-      logger.warn('The page has no ImageDecoder, so the JPEG and PNG photos whose thumbnails the app makes show themselves, or their EXIF thumbnails.');
+      logger.warn('The page has no ImageDecoder, so the JPEG, PNG and CR3 photos whose thumbnails the app makes show themselves, their EXIF thumbnails or the JPEGs of their cameras.');
       photoPaths.forEach(photoPath => this.set(photoPath, photoItself));
       return;
     }
@@ -189,7 +198,7 @@ export class JpegPngThumbnailService {
       for (let start = 0; start < photoPaths.length; start += photosPerStateRequest)
         states.push(...await this.source.states(photoPaths.slice(start, start + photosPerStateRequest), longerSide));
     } catch (error) {
-      logger.error(logged`Failed to check the thumbnail cache for ${photoPaths.length} JPEG and PNG photos, which show themselves.`, error);
+      logger.error(logged`Failed to check the thumbnail cache for ${photoPaths.length} JPEG, PNG and CR3 photos, which show themselves.`, error);
       if (generation === this.generation)
         photoPaths.forEach(photoPath => this.set(photoPath, photoItself));
       return;
@@ -214,7 +223,7 @@ export class JpegPngThumbnailService {
     this.nextOfFolder = 0;
     this.left = toMake.length;
     this.startedAt = performance.now();
-    logger.info(`Of ${photoPaths.length} JPEG and PNG photos whose thumbnails are made at ${longerSide} pixels (${quality}), `
+    logger.info(`Of ${photoPaths.length} JPEG, PNG and CR3 photos whose thumbnails are made at ${longerSide} pixels (${quality}), `
       + `${cached} have theirs in the cache, and ${toMake.length} are to be made.`);
     this.epoch.update(epoch => epoch + 1);
   }
@@ -390,13 +399,17 @@ export class JpegPngThumbnailService {
         if (isOfFolder)
           this.busyFolderLanes--;
         if (generation === this.generation && isCounted && --this.left === 0)
-          logger.info(`Made the thumbnails of the folder's JPEG and PNG photos in ${Math.round(performance.now() - this.startedAt)} ms.`);
+          logger.info(`Made the thumbnails of the folder's JPEG, PNG and CR3 photos in ${Math.round(performance.now() - this.startedAt)} ms.`);
         this.makeNext();
       });
     }
   }
 
-  /** Makes the photo's thumbnail, keeps it in the cache and shows it, unless another folder is opened meanwhile. */
+  /**
+   * Makes the photo's thumbnail, keeps it in the cache and shows it, unless another folder is opened meanwhile: from the
+   * whole file of a JPEG or PNG photo, and from the JPEG that the camera wrote in a CR3 photo, which the main process
+   * chose for the size (src-main/cr3/cr3-preview.ts).
+   */
   private async make(photoPath: string, generation: number): Promise<void> {
     const { longerSide } = this.madeAt;
     const show = (state: JpegPngThumbnailState) => {
@@ -404,7 +417,9 @@ export class JpegPngThumbnailService {
         this.set(photoPath, state);
     };
     try {
-      const photo = await this.source.readPhoto(photoPath);
+      const photo = FilenameExtension.isCr3(this.photosByPath.get(photoPath)?.filenameExtension ?? '')
+        ? await this.source.readCr3Jpeg(photoPath, longerSide)
+        : await this.source.readPhoto(photoPath);
       if (generation !== this.generation)
         return;
       if (!photo) {

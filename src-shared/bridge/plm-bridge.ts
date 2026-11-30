@@ -33,6 +33,15 @@ export interface PhotoFileForThumbnail {
 }
 
 /**
+ * A JPEG that the camera wrote in a Canon CR3 photo, read for the thumbnail that the page makes of the photo
+ * (readCr3JpegForThumbnail in src-main/cr3/cr3-preview.ts): `lastModified` is the CR3 file's.
+ */
+export interface Cr3JpegForThumbnail extends PhotoFileForThumbnail {
+  /** EXIF's Orientation, from 1 to 8, at which the JPEG is shown. */
+  orientation: number;
+}
+
+/**
  * What a path given to the app opens, as the main process found it: the path of `--open`, which the app opens after it
  * launches, or that of a folder or a file that the user dropped on the main window.
  */
@@ -79,6 +88,11 @@ export interface PlmBridge {
   readonly cr3: {
     /** An embedded JPEG and the orientation at which to show it, or null when there is no usable JPEG. */
     preview(filePath: string, preferLarge: boolean): Promise<{ bytes: Uint8Array; orientation: number } | null>;
+    /**
+     * The embedded JPEG from which the page makes the photo's thumbnail of `longerSide` pixels on its longer side, at
+     * High quality; null when there is no usable JPEG.
+     */
+    jpegForThumbnail(filePath: string, longerSide: number): Promise<Cr3JpegForThumbnail | null>;
   };
   /**
    * Whether the metadata of each photo marks a face, for the search for faces (src-main/face-search/): up to 100

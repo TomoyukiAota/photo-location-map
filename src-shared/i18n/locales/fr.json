@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Qualité des vignettes et performances de l’application",
       "highQuality": "Privilégier la qualité des vignettes",
-      "highQualityDescription": "Les vignettes sont toujours créées à partir des fichiers photo.",
+      "highQualityDescription": "Les vignettes sont toujours créées à partir des fichiers photo. Pour les fichiers RAW, elles sont créées à partir du JPEG que l’appareil photo a enregistré dans le fichier.",
       "size": "Taille des vignettes",
       "sidebarSize": "Barre latérale",
       "mapSize": "Carte",
@@ -277,7 +277,7 @@
     },
     "cache": {
       "title": "Cache des vignettes",
-      "generationRequired": "Les fichiers JPEG/PNG sans vignette assez grande dans leurs données EXIF et les <heifLink>fichiers HEIF</heifLink> que le matériel graphique de cet ordinateur ne peut pas décoder nécessitent la création de vignettes, ce qui prend du temps.",
+      "generationRequired": "Les fichiers JPEG/PNG sans vignette assez grande dans leurs données EXIF, les fichiers RAW lorsque la qualité des vignettes est privilégiée et les <heifLink>fichiers HEIF</heifLink> que le matériel graphique de cet ordinateur ne peut pas décoder nécessitent la création de vignettes, ce qui prend du temps.",
       "thereforeCached": "Les vignettes créées sont donc mises en cache.",
       "usedNextTime": "Le cache sera utilisé dès la prochaine fois pour éviter de recréer les vignettes.",
       "size": "Taille du cache\u00a0:",
