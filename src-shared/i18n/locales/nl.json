@@ -95,6 +95,7 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Roteer miniatuur",
     "generatingThumbnail": "Miniatuur wordt aangemaakt...",
+    "noThumbnail": "Geen miniatuur beschikbaar",
     "menu": {
       "show": "Toon",
       "revealInMap": "Op de kaart",

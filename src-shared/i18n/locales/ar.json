@@ -95,6 +95,7 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "تدوير الصورة المصغّرة",
     "generatingThumbnail": "جارٍ إنشاء الصورة المصغّرة...",
+    "noThumbnail": "لا تتوفر صورة مصغّرة",
     "menu": {
       "show": "عرض",
       "revealInMap": "على الخريطة",

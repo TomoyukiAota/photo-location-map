@@ -238,12 +238,38 @@ describe('PhotoInfoViewerComponent', () => {
         expect(thumbnail().getAttribute('src')).toBe(`plm-file://local/${encodeURIComponent(drawing)}`);
         expect(thumbnail().className).toBe('photo-info-viewer-thumbnail');
       });
+
+      it('is the image that says that there is none, for a photo itself that the page cannot decode, rather than a broken image', async () => {
+        canMake = false;
+        const warn = vi.spyOn(Logger, 'warn').mockImplementation(() => undefined);
+        const photo = photoAt(drawing);
+        await TestBed.inject(JpegPngThumbnailService).prepare([photo]);
+        await show(photo, 'dir-tree-view');
+        expect(thumbnail().getAttribute('src')).toBe(`plm-file://local/${encodeURIComponent(drawing)}`);
+
+        // The error of an empty file, or of one that is not the image that its name says.
+        thumbnail().dispatchEvent(new Event('error'));
+        await fixture.whenStable();
+        expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.noThumbnail);
+        expect(thumbnail().getAttribute('alt')).toBe('No thumbnail available');
+        const said = `[Photo Info Viewer] ${drawing} could not be decoded. The image that says that it has no thumbnail is shown in its place.`;
+        expect(warn.mock.calls.filter(([line]) => String(line) === said)).toHaveLength(1);
+        // Another viewer of the photo, as its popup, shows it at once; the folder opened again, which makes new photos,
+        // tries the file again.
+        await show(photo, 'leaflet-map-popup');
+        expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.noThumbnail);
+        await show(photoAt(drawing), 'leaflet-map-popup');
+        expect(thumbnail().getAttribute('src')).toBe(`plm-file://local/${encodeURIComponent(drawing)}`);
+        warn.mockRestore();
+      });
     });
 
     it('is an image that says so, for a photo that the page cannot show and that no thumbnail is made of', async () => {
       await show(photoAt('/photos/scan.tif'), 'leaflet-map-popup');
 
-      expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.noThumbnailAvailable);
+      expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.noThumbnail);
+      // What screen readers say of it; the styles show the same text under it, from the application's root.
+      expect(thumbnail().getAttribute('alt')).toBe('No thumbnail available');
       expect(thumbnail().classList.contains('photo-info-viewer-thumbnail-placeholder')).toBe(true);
       expect(thumbnail().classList.contains('photo-info-viewer-generating-thumbnail')).toBe(false);
     });
@@ -339,7 +365,7 @@ describe('PhotoInfoViewerComponent', () => {
         expect(thumbnail().getAttribute('src')).toBe('blob:thumbnail-of-scan');
 
         await failToDecode();
-        expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.noThumbnailAvailable);
+        expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.noThumbnail);
         warn.mockRestore();
       });
 
@@ -520,6 +546,18 @@ describe('PhotoInfoViewerComponent', () => {
         expect(thumbnail().className).toBe('photo-info-viewer-thumbnail');
       });
 
+      it('is the image that says that there is none, when the main process could not make the thumbnail of a photo without a small one', async () => {
+        vi.mocked(window.plm.thumbnails.state).mockImplementation(async photoPaths => photoPaths.map((photoPath): ThumbnailState =>
+          ({ attemptFinished: true, cacheAvailable: false, thumbnailFilePath: `/cache${photoPath}.plm.jpg` })));
+        await showHeifPhoto();
+        await pass(thumbnailCheckIntervalMs);
+
+        // Not the address of the cache's file, which is not there, and showed the browser's sign of a broken image.
+        expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.noThumbnail);
+        expect(thumbnail().getAttribute('alt')).toBe('No thumbnail available');
+        expect(thumbnail().className).toBe('photo-info-viewer-thumbnail photo-info-viewer-thumbnail-placeholder');
+      });
+
       it('is the thumbnail without fading in, when it comes before the image that says that it is being made shows', async () => {
         // The main process answers 499 ms after it is asked, with the thumbnail made: as the image that says that it is
         // being made shows only after 500 ms, which its style waits (generatingThumbnailDelayMs), it was never seen.
@@ -645,7 +683,7 @@ describe('PhotoInfoViewerComponent', () => {
       await vi.waitFor(() => expect(thumbnail().getAttribute('src')).toBe('blob:cr3/second'));
       thumbnail().dispatchEvent(new Event('error'));
       await fixture.whenStable();
-      expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.noThumbnailAvailable);
+      expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.noThumbnail);
       expect(revokeUrl).toHaveBeenCalledWith('blob:cr3/second');
     });
 

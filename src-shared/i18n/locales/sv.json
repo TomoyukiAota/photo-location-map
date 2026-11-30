@@ -95,6 +95,7 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Rotera miniatyr",
     "generatingThumbnail": "Skapar miniatyr...",
+    "noThumbnail": "Ingen miniatyr tillgänglig",
     "menu": {
       "show": "Visa",
       "revealInMap": "På kartan",

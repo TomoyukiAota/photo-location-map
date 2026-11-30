@@ -95,6 +95,7 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Повернуть миниатюру",
     "generatingThumbnail": "Создание миниатюры...",
+    "noThumbnail": "Миниатюра недоступна",
     "menu": {
       "show": "Показать",
       "revealInMap": "На карте",

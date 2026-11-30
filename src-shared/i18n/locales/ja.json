@@ -95,6 +95,7 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "サムネイルを回転",
     "generatingThumbnail": "サムネイルを生成中...",
+    "noThumbnail": "サムネイルはありません",
     "menu": {
       "show": "表示",
       "revealInMap": "マップで",

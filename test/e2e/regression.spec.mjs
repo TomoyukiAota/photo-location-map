@@ -15,6 +15,7 @@ import { jpegWithoutExifThumbnail } from '../test-util/jpeg-without-exif-thumbna
 import { jpegWithUndecodableExifThumbnail } from '../test-util/jpeg-with-undecodable-exif-thumbnail.mjs';
 import { jpegWithCutShortExifThumbnail } from '../test-util/jpeg-with-cut-short-exif-thumbnail.mjs';
 import { jpegWithSwappedExifSize } from '../test-util/jpeg-with-swapped-exif-size.mjs';
+import { tiffWithDirectoriesAfterPixels } from '../test-util/tiff-with-directories-after-pixels.mjs';
 import { answerDatedLayers } from '../test-util/dated-layer-answers.mjs';
 const require = createRequire(import.meta.url);
 const root = path.resolve(import.meta.dirname, '../..');
@@ -5870,6 +5871,52 @@ test('Fast shows a thumbnail of 400 pixels that the app makes of a JPEG whose EX
   expect(log.filter(line => line.includes('is cut short'))).toEqual([
     expect.stringContaining(`The thumbnail of "${unga}" is cut short, so the photo is shown as one without it.`),
   ]);
+});
+test('a photo of which the app can show no thumbnail says so in a glyph and a translated text, in its row, its cluster\'s tiles and its popup, rather than in English words or a broken image', async () => {
+  // Two TIFF files whose EXIF thumbnail exifr cannot extract (test/test-util/tiff-with-directories-after-pixels.mjs),
+  // taken at one place, an empty JPEG file, and a HEIF file cut short, which holds no small thumbnail and whose image
+  // neither the page nor the main process can decode. Each shows the crossed-out picture (IconDataUrl.noThumbnail), with
+  // the text under it that the box's ::after shows from the application's root (AppComponent), and the same text as
+  // the image's alt for screen readers. The TIFF files showed an image of English words, and the other two the
+  // browser's sign of a broken image (docs/tasks/20261201_no-thumbnail-indicator/STATUS.md).
+  const folder = path.join(profile, 'No thumbnail');
+  await mkdir(folder);
+  for (const [name, minute] of [['Scan 1.tif', '30'], ['Scan 2.tif', '31']])
+    await writeFile(path.join(folder, name), tiffWithDirectoriesAfterPixels(34.688075, 135.195861, `2024:04:01 09:${minute}:00`));
+  await writeFile(path.join(folder, 'Empty.JPG'), Buffer.alloc(0));
+  await writeFile(path.join(folder, 'Cut short.HEIC'), (await readFile(path.join(root, 'test/e2e/fixtures/demo.heic'))).subarray(0, 4096));
+  await dismissWelcome();
+  await openFolderWithPicker(folder);
+  await expect(page.locator('app-loaded-files-status-bar')).toContainText('2 files have location data.');
+  const rowOf = name => page.locator('mat-tree-node').filter({ hasText: name });
+  /** What the box of a thumbnail shows: the glyph, loaded, its alt, the text under it, how it is turned, and whether all of it is in the box. */
+  const shown = thumbnail => thumbnail.evaluate(image => {
+    const box = image.parentElement;
+    return {
+      glyph: image.src.startsWith('data:image/svg+xml;base64,') && image.complete && image.naturalWidth > 0,
+      alt: image.alt,
+      text: getComputedStyle(box, '::after').content,
+      turned: getComputedStyle(image).transform,
+      inBox: box.scrollHeight <= box.clientHeight && box.scrollWidth <= box.clientWidth,
+    };
+  });
+  const noThumbnail = { glyph: true, alt: 'No thumbnail available', text: '"No thumbnail available" / ""', turned: 'none', inBox: true };
+  for (const name of ['Scan 1.tif', 'Empty.JPG', 'Cut short.HEIC'])
+    await expect.poll(() => shown(rowOf(name).locator('.photo-info-viewer-thumbnail')), { timeout: 30000 }).toEqual(noThumbnail);
+
+  // Not turned by the Rotate button, as there is no photo to turn.
+  const scan = rowOf('Scan 1.tif');
+  await scan.hover();
+  await scan.getByRole('button', { name: 'Rotate Thumbnail' }).click();
+  await expect.poll(() => shown(scan.locator('.photo-info-viewer-thumbnail'))).toEqual(noThumbnail);
+
+  // The tiles of the cluster's popup, smaller, and the photo chosen in it.
+  await chooseFromMoreOptions(scan.getByRole('button', { name: 'More Options' }), 'Show', 'In Map');
+  const popup = page.locator('.leaflet-popup');
+  await expect(popup.locator('.photo-cluster-viewer-tile')).toHaveCount(2);
+  for (const thumbnail of [popup.locator('.photo-cluster-viewer-tile .photo-info-viewer-thumbnail').last(),
+    popup.locator('.photo-cluster-viewer-right-pane .photo-info-viewer-thumbnail')])
+    await expect.poll(() => shown(thumbnail)).toEqual(noThumbnail);
 });
 test('a JPEG whose EXIF thumbnail lies on its side against the photo shows the thumbnail that the app makes of the photo, upright, at High quality and at Fast', async () => {
   // Windows Photo Viewer of Windows 7 turned the pixels of Unga's photo to portrait, 2448 x 3264, at the orientation 1,
