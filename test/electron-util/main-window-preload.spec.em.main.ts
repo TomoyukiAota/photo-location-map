@@ -106,6 +106,8 @@ describe('The main window\'s preload', () => {
       [plm => plm.exif.read('/photos/a.jpg'), { method: 'invoke', channel: IpcConstants.Exif.Read, args: ['/photos/a.jpg'] }],
       [plm => plm.cr3.preview('/photos/a.CR3', true),
         { method: 'invoke', channel: IpcConstants.Cr3.Preview, args: ['/photos/a.CR3', true] }],
+      [plm => plm.cr3.jpegForThumbnail('/photos/a.CR3', 600),
+        { method: 'invoke', channel: IpcConstants.Cr3.JpegForThumbnail, args: ['/photos/a.CR3', 600] }],
       [plm => plm.faceRegions.have(['/photos/a.jpg', '/photos/b.jpg']),
         { method: 'invoke', channel: IpcConstants.FaceRegions.Have, args: [['/photos/a.jpg', '/photos/b.jpg']] }],
       [plm => plm.directoryTree.create('/photos'), { method: 'invoke', channel: IpcConstants.DirectoryTree.Create, args: ['/photos'] }],

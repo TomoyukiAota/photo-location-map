@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Pikkukuvien laatu ja sovelluksen suorituskyky",
       "highQuality": "Pikkukuvien laatu ensin",
-      "highQualityDescription": "Pikkukuvat luodaan aina kuvatiedostoista.",
+      "highQualityDescription": "Pikkukuvat luodaan aina kuvatiedostoista. RAW-tiedostoissa ne luodaan JPEG-kuvasta, jonka kamera tallensi tiedostoon.",
       "size": "Pikkukuvien koko",
       "sidebarSize": "Sivupalkki",
       "mapSize": "Kartta",
@@ -277,7 +277,7 @@
     },
     "cache": {
       "title": "Pikkukuvien välimuisti",
-      "generationRequired": "JPEG-/PNG-tiedostoille, joiden EXIF-tiedoissa ei ole riittävän suurta pikkukuvaa, ja <heifLink>HEIF-tiedostoille</heifLink>, joita tämän tietokoneen grafiikkalaitteisto ei pysty purkamaan, on luotava pikkukuvat, mikä vie aikaa.",
+      "generationRequired": "JPEG-/PNG-tiedostoille, joiden EXIF-tiedoissa ei ole riittävän suurta pikkukuvaa, RAW-tiedostoille, kun pikkukuvien laatu on etusijalla, ja <heifLink>HEIF-tiedostoille</heifLink>, joita tämän tietokoneen grafiikkalaitteisto ei pysty purkamaan, on luotava pikkukuvat, mikä vie aikaa.",
       "thereforeCached": "Siksi luodut pikkukuvat tallennetaan välimuistiin.",
       "usedNextTime": "Seuraavasta kerrasta alkaen käytetään välimuistia, jolloin pikkukuvia ei tarvitse luoda uudelleen.",
       "size": "Välimuistin koko:",

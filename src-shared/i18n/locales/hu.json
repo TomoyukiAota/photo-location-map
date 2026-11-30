@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "A bélyegképek minősége és az alkalmazás teljesítménye",
       "highQuality": "A bélyegképek minősége az első",
-      "highQualityDescription": "A bélyegképek mindig a fotófájlokból készülnek.",
+      "highQualityDescription": "A bélyegképek mindig a fotófájlokból készülnek. A RAW-fájloknál abból a JPEG-ből készülnek, amelyet a fényképezőgép a fájlba rögzített.",
       "size": "Bélyegképek mérete",
       "sidebarSize": "Oldalsáv",
       "mapSize": "Térkép",
@@ -277,7 +277,7 @@
     },
     "cache": {
       "title": "Bélyegképek gyorsítótára",
-      "generationRequired": "Az EXIF-adataikban elég nagy bélyegképet nem tartalmazó JPEG/PNG fájlokhoz és azokhoz a <heifLink>HEIF-fájlokhoz</heifLink>, amelyeket ennek a számítógépnek a grafikus hardvere nem tud dekódolni, bélyegképeket kell készíteni, ami időbe telik.",
+      "generationRequired": "Az EXIF-adataikban elég nagy bélyegképet nem tartalmazó JPEG/PNG fájlokhoz, a RAW-fájlokhoz, ha a bélyegképek minősége az első, és azokhoz a <heifLink>HEIF-fájlokhoz</heifLink>, amelyeket ennek a számítógépnek a grafikus hardvere nem tud dekódolni, bélyegképeket kell készíteni, ami időbe telik.",
       "thereforeCached": "Ezért az elkészített bélyegképek a gyorsítótárba kerülnek.",
       "usedNextTime": "A következő alkalomtól a gyorsítótárat használjuk, így a bélyegképeket nem kell újra elkészíteni.",
       "size": "A gyorsítótár mérete:",

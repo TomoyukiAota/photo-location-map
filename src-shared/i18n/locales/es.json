@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Calidad de las miniaturas y rendimiento de la aplicación",
       "highQuality": "Priorizar la calidad de las miniaturas",
-      "highQualityDescription": "Las miniaturas siempre se generan a partir de los archivos de fotos.",
+      "highQualityDescription": "Las miniaturas siempre se generan a partir de los archivos de fotos. En los archivos RAW, se generan a partir del JPEG que la cámara grabó en el archivo.",
       "size": "Tamaño de las miniaturas",
       "sidebarSize": "Barra lateral",
       "mapSize": "Mapa",
@@ -277,7 +277,7 @@
     },
     "cache": {
       "title": "Caché de miniaturas",
-      "generationRequired": "Los archivos JPEG/PNG sin una miniatura lo bastante grande en sus datos EXIF y los <heifLink>archivos HEIF</heifLink> que este equipo no puede descodificar con su hardware gráfico necesitan que se generen miniaturas, lo que lleva tiempo.",
+      "generationRequired": "Los archivos JPEG/PNG sin una miniatura lo bastante grande en sus datos EXIF, los archivos RAW cuando se prioriza la calidad de las miniaturas y los <heifLink>archivos HEIF</heifLink> que este equipo no puede descodificar con su hardware gráfico necesitan que se generen miniaturas, lo que lleva tiempo.",
       "thereforeCached": "Por eso, las miniaturas generadas se guardan en la caché.",
       "usedNextTime": "A partir de la próxima vez se usará la caché para no volver a generar las miniaturas.",
       "size": "Tamaño de la caché:",

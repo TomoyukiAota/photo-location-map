@@ -5694,6 +5694,43 @@ test('a JPEG or PNG photo without a thumbnail in its EXIF data shows one of 400 
   expect(await expectThumbnailsOfCache()).toEqual(files);
   expect(await Promise.all(files.map(async file => (await stat(file)).mtimeMs))).toEqual(madeAt);
 });
+test('a CR3 photo shows at High quality a thumbnail of the size chosen that the app makes from a JPEG of its camera and keeps in its cache, and at Fast the camera\'s small JPEG', async () => {
+  // The app does not develop the sensor data. At High quality, it makes the thumbnail from the smallest of the JPEGs
+  // that the camera wrote in the file that is as large as the size: PRVW, of 1620x1080, up to 1,600 pixels, and the JPEG
+  // as large as the photo, 6000x4000, above that (src-main/cr3/cr3-preview.ts). Fast shows the camera's JPEG of
+  // 160x120 as it is, which no file of the cache holds.
+  const folder = path.join(profile, 'CR3');
+  await mkdir(folder);
+  await copyFile(path.join(root, 'test/e2e/fixtures/IMG_0028-without-sensor-data.CR3'), path.join(folder, 'IMG_0028.CR3'));
+  await dismissWelcome();
+  await openFolderWithPicker(folder);
+  const inTree = page.locator('mat-tree-node').filter({ hasText: 'IMG_0028.CR3' }).locator('.photo-info-viewer-thumbnail');
+  /** The image that the thumbnail shows, once it has loaded one: not the image that stands in for one being made. */
+  const shown = () => inTree.evaluate(image => image.complete && image.naturalWidth && !image.src.startsWith('data:')
+    ? { src: image.src, size: `${image.naturalWidth}x${image.naturalHeight}` } : null);
+  const fileOf = src => decodeURIComponent(src.slice('plm-file://local/'.length).replace(/\?size=\d+$/, ''));
+
+  await expect.poll(async () => (await shown())?.size, { timeout: 30000 }).toBe('400x267');
+  expect((await shown()).src).toMatch(/IMG_0028\.CR3\.plm\.jpg\?size=400$/);
+  const file = fileOf((await shown()).src);
+  expect(file.startsWith(path.join(profile, 'thumbnail-cache') + path.sep), file).toBe(true);
+
+  // At 2,000 pixels in both places, from the JPEG as large as the photo, in the same file of the cache.
+  await settings('Thumbnails');
+  const tab = page.locator('app-thumbnail-settings');
+  for (const name of ['Thumbnail size Sidebar', 'Thumbnail size Map'])
+    await tab.getByRole('slider', { name, exact: true }).press('End');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect.poll(async () => (await shown())?.size, { timeout: 30000 }).toBe('2000x1333');
+  expect(fileOf((await shown()).src)).toBe(file);
+  expect(JSON.parse(await readFile(path.join(path.dirname(file), 'IMG_0028.CR3.log.json'), 'utf8')).LongerSide).toBe(2000);
+
+  await settings('Thumbnails');
+  await tab.getByRole('radio', { name: /^Prefer app performance/ }).check();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect.poll(async () => (await shown())?.size).toBe('160x120');
+  expect((await shown()).src).toMatch(/^blob:/);
+});
 test('Fast shows a thumbnail of 400 pixels that the app makes of a JPEG whose EXIF thumbnail the page cannot decode or is cut short, never the photo itself', async () => {
   // Fast shows a photo's EXIF thumbnail as it is, and makes no thumbnail of a photo that has one. The page finds that it
   // cannot decode one only once a place shows it, by the img element's error: the photo then gets the thumbnail that

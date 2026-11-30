@@ -11,10 +11,20 @@ import { isLastModified, isThumbnailJpeg, readPhotoForThumbnail, saveJpegPngThum
 import { cancelThumbnailGeneration, handleThumbnailGenerationIpcRequest } from './thumbnail-generation.js';
 import { thumbnailStates } from './thumbnail-state.js';
 
-/** A JPEG or PNG photo of a folder that the user opened, whose thumbnail the page makes. */
+/** A JPEG or PNG photo of a folder that the user opened, whose thumbnail the page makes from the whole file. */
 function assertJpegOrPngInUserChosenFolder(filePath: unknown, operation: string): asserts filePath is string {
   if (!isInUserChosenFolder(filePath) || !FilenameExtension.isDisplayableInBrowser(path.extname(filePath).toLowerCase()))
     throw new Error(`${operation} needs the path of a JPEG or PNG file in a folder that the user opened.`);
+}
+
+/**
+ * A photo of a folder that the user opened whose thumbnail the page makes: a JPEG or PNG file, or a CR3 file, from the
+ * JPEG that the camera wrote in it (src/app/jpeg-png-thumbnail/).
+ */
+function assertPhotoWithPageMadeThumbnail(filePath: unknown, operation: string): asserts filePath is string {
+  const extension = typeof filePath === 'string' ? path.extname(filePath).toLowerCase() : '';
+  if (!isInUserChosenFolder(filePath) || !(FilenameExtension.isDisplayableInBrowser(extension) || FilenameExtension.isCr3(extension)))
+    throw new Error(`${operation} needs the path of a JPEG, PNG or CR3 file in a folder that the user opened.`);
 }
 
 /** The longer side of a thumbnail, one of the sizes that the settings can choose. */
@@ -59,7 +69,7 @@ ipcMain.handle(IpcConstants.JpegPngThumbnail.ReadPhoto, (event, filePath: unknow
 
 ipcMain.handle(IpcConstants.JpegPngThumbnail.Save, (event, filePath: unknown, lastModified: unknown, jpeg: unknown, longerSide: unknown) => {
   assertFromMainWindow(event, 'Keeping the thumbnail of a photo');
-  assertJpegOrPngInUserChosenFolder(filePath, 'Keeping the thumbnail of a photo');
+  assertPhotoWithPageMadeThumbnail(filePath, 'Keeping the thumbnail of a photo');
   assertThumbnailSize(longerSide, 'Keeping the thumbnail of a photo');
   if (!isLastModified(lastModified))
     throw new Error('Keeping the thumbnail of a photo needs the time that the photo had when it was read.');

@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Miniatyrernas kvalitet och appens prestanda",
       "highQuality": "Prioritera miniatyrernas kvalitet",
-      "highQualityDescription": "Miniatyrerna skapas alltid från fotofilerna.",
+      "highQualityDescription": "Miniatyrerna skapas alltid från fotofilerna. För RAW-filer skapas de från den JPEG som kameran har sparat i filen.",
       "size": "Storlek på miniatyrer",
       "sidebarSize": "Sidofält",
       "mapSize": "Karta",
@@ -277,7 +277,7 @@
     },
     "cache": {
       "title": "Cache för miniatyrer",
-      "generationRequired": "För JPEG/PNG-filer utan en tillräckligt stor miniatyr i EXIF-informationen och för <heifLink>HEIF-filer</heifLink> som den här datorns grafikmaskinvara inte kan avkoda måste miniatyrer skapas, vilket tar tid.",
+      "generationRequired": "För JPEG/PNG-filer utan en tillräckligt stor miniatyr i EXIF-informationen, för RAW-filer när miniatyrernas kvalitet prioriteras och för <heifLink>HEIF-filer</heifLink> som den här datorns grafikmaskinvara inte kan avkoda måste miniatyrer skapas, vilket tar tid.",
       "thereforeCached": "Därför sparas de skapade miniatyrerna i en cache.",
       "usedNextTime": "Från och med nästa gång används cachen, så att miniatyrerna inte behöver skapas igen.",
       "size": "Cachens storlek:",

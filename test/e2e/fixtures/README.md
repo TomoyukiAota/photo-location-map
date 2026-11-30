@@ -27,6 +27,36 @@ the image, shows as pixels of another grey
 same Swift program wrote it from a PNG of that grey:
 `swift make-heic.swift uniform.png uniform-tiles.heic 1 0.6 0`.
 
+# Canon CR3 fixture
+
+`IMG_0028-without-sensor-data.CR3` is a photo of a Canon EOS Rebel T8i (EOS
+850D), as the camera wrote it, without its sensor data. It holds what the app
+reads of a CR3 photo (`src-main/cr3/`): the metadata, with a location and a
+shooting time, and the three JPEGs that the camera wrote in the file, of
+160x120, 1620x1080 and 6000x4000.
+
+| | |
+| --- | --- |
+| Author | Len Philpot |
+| Source | `IMG_0028.CR3` of the first post of [Sunrise over a cypress lake](https://discuss.pixls.us/t/sunrise-over-a-cypress-lake/40151), a Play Raw of discuss.pixls.us, posted on 2023-10-28 |
+| License | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), as the author licensed the file in that post. The copy is under the same license, not the MIT License of this repository. |
+| Changes | The sensor data, tracks 2 and 3 of the file, 21.2 MB of its 22.6 MB, were taken out, and the serial numbers of the camera's body replaced with zeros. The JPEGs, the metadata with the location, the XMP data and the timed metadata are as the camera wrote them. |
+
+The copy keeps the author's notice in the EXIF data, "Copyright Len Philpot,
+All Rights Reserved", as the license asks that it be kept.
+
+`script/test-fixtures/make-cr3-fixture.js` makes the copy again from the
+original, whose SHA-256 is
+`95d64f6f0fdf3425710b2676fcf4e501d6cc15684c5874e546e357fb380d4877`, and tells
+how it does:
+
+```sh
+node script/test-fixtures/make-cr3-fixture.js <path of IMG_0028.CR3>
+```
+
+The copy's SHA-256 is
+`ff0b3c0d9d4ccbb882e227a9034f660f44f6f264efb63343f235ad3f13967c71`.
+
 # Face fixtures
 
 `faces/` holds two photos with faces, for the search for faces of the
