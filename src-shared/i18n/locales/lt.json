@@ -78,9 +78,7 @@
     "openedFolder": "Atidarytas aplankas - {{path}}",
     "contextMenu": {
       "scrollToHere": "Slinkti iki čia",
-      "selectOnlyThisFile": "Pasirinkti tik šį failą",
       "selectOnlyThisFolder": "Pasirinkti tik šį aplanką",
-      "revealInMap": "Rodyti žemėlapyje",
       "open": "Atidaryti",
       "openFolder": "Atidaryti aplanką"
     }

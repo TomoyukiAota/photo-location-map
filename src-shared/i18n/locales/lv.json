@@ -78,9 +78,7 @@
     "openedFolder": "Atvērtā mape - {{path}}",
     "contextMenu": {
       "scrollToHere": "Ritināt līdz šejienei",
-      "selectOnlyThisFile": "Atlasīt tikai šo failu",
       "selectOnlyThisFolder": "Atlasīt tikai šo mapi",
-      "revealInMap": "Rādīt kartē",
       "open": "Atvērt",
       "openFolder": "Atvērt mapi"
     }

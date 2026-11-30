@@ -78,9 +78,7 @@
     "openedFolder": "Thư mục đã mở - {{path}}",
     "contextMenu": {
       "scrollToHere": "Cuộn đến đây",
-      "selectOnlyThisFile": "Chỉ chọn tệp này",
       "selectOnlyThisFolder": "Chỉ chọn thư mục này",
-      "revealInMap": "Hiển thị trên bản đồ",
       "open": "Mở",
       "openFolder": "Mở thư mục"
     }

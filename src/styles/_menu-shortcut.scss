@@ -1,0 +1,16 @@
+// An item of a menu with a shortcut, in a photo's More Options menu and in the menu of the list of folders: its text,
+// then the shortcut at the end of the line, apart from the text, as the menus of the operating systems show one. A
+// text that needs another line takes it beside the shortcut, which keeps its line.
+@mixin menu-item-with-shortcut {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 24px;
+}
+
+@mixin menu-shortcut {
+  flex: none;
+  white-space: nowrap;
+  // The secondary text of Material's menus.
+  color: rgba(0, 0, 0, 0.54);
+}

@@ -78,9 +78,7 @@
     "openedFolder": "Pasta aberta - {{path}}",
     "contextMenu": {
       "scrollToHere": "Rolar até aqui",
-      "selectOnlyThisFile": "Selecionar apenas este arquivo",
       "selectOnlyThisFolder": "Selecionar apenas esta pasta",
-      "revealInMap": "Mostrar no mapa",
       "open": "Abrir",
       "openFolder": "Abrir pasta"
     }

@@ -78,9 +78,7 @@
     "openedFolder": "Irekitako karpeta - {{path}}",
     "contextMenu": {
       "scrollToHere": "Korritu hona arte",
-      "selectOnlyThisFile": "Hautatu fitxategi hau bakarrik",
       "selectOnlyThisFolder": "Hautatu karpeta hau bakarrik",
-      "revealInMap": "Erakutsi mapan",
       "open": "Ireki",
       "openFolder": "Ireki karpeta"
     }

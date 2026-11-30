@@ -38,18 +38,26 @@ export interface MoreOptionsMenuData {
 }
 
 /** How an item was chosen, as the log and the analytics say it. */
-type ChosenWith = 'click' | 'shortcut';
+export type ChosenWith = 'click' | 'shortcut';
 
 const chosenWithInLog: Readonly<Record<ChosenWith, string>> = { click: 'Clicked', shortcut: 'Pressed the shortcut of' };
 const chosenWithInAnalytics: Readonly<Record<ChosenWith, string>> = { click: 'Clicked', shortcut: 'Pressed Shortcut of' };
 
 /** An item's shortcut, as the item shows it and tells a screen reader of it. */
-interface MoreOptionsMenuShortcut {
+export interface MoreOptionsMenuShortcut {
   readonly shortcut: Shortcut;
   /** Beside the item's text: `⌘←` on macOS (shortcutText()). */
   readonly text: string;
   /** For the item's aria-keyshortcuts. */
   readonly ariaKeyShortcuts: string;
+}
+
+/**
+ * The shortcut as an item shows it on `platform` (process.platform), beside its text, and tells a screen reader of it:
+ * for a photo's menu and for the menu of the list of folders (dirTreeViewContextMenuItemsOf()).
+ */
+export function menuShortcutOf(shortcut: Shortcut, platform: string): MoreOptionsMenuShortcut {
+  return { shortcut, text: shortcutText(shortcut, platform), ariaKeyShortcuts: ariaKeyShortcutsOf(shortcut, platform) };
 }
 
 /** An item of the menu, which does what it says, or opens one of the menu's submenus. */
@@ -380,7 +388,7 @@ export class MoreOptionsMenuComponent {
 
   /** An item's shortcut, as it is shown on this platform. */
   private shortcut(shortcut: Shortcut): MoreOptionsMenuShortcut {
-    return { shortcut, text: shortcutText(shortcut, this.platform), ariaKeyShortcuts: ariaKeyShortcutsOf(shortcut, this.platform) };
+    return menuShortcutOf(shortcut, this.platform);
   }
 
   private revealInMap(photo: Photo): void {

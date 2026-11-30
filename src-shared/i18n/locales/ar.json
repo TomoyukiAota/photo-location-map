@@ -78,9 +78,7 @@
     "openedFolder": "المجلد المفتوح - {{path}}",
     "contextMenu": {
       "scrollToHere": "التمرير إلى هنا",
-      "selectOnlyThisFile": "تحديد هذا الملف فقط",
       "selectOnlyThisFolder": "تحديد هذا المجلد فقط",
-      "revealInMap": "عرض على الخريطة",
       "open": "فتح",
       "openFolder": "فتح المجلد"
     }

@@ -78,9 +78,7 @@
     "openedFolder": "Megnyitott mappa - {{path}}",
     "contextMenu": {
       "scrollToHere": "Görgetés idáig",
-      "selectOnlyThisFile": "Csak ennek a fájlnak a kijelölése",
       "selectOnlyThisFolder": "Csak ennek a mappának a kijelölése",
-      "revealInMap": "Megjelenítés a térképen",
       "open": "Megnyitás",
       "openFolder": "Mappa megnyitása"
     }

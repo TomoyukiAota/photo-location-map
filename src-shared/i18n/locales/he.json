@@ -78,9 +78,7 @@
     "openedFolder": "התיקייה שנפתחה – {{path}}",
     "contextMenu": {
       "scrollToHere": "גלילה עד לכאן",
-      "selectOnlyThisFile": "בחירת קובץ זה בלבד",
       "selectOnlyThisFolder": "בחירת תיקייה זו בלבד",
-      "revealInMap": "הצגה על המפה",
       "open": "פתיחה",
       "openFolder": "פתיחת התיקייה"
     }

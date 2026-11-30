@@ -78,9 +78,7 @@
     "openedFolder": "खोला गया फ़ोल्डर - {{path}}",
     "contextMenu": {
       "scrollToHere": "यहाँ तक स्क्रॉल करें",
-      "selectOnlyThisFile": "सिर्फ़ यह फ़ाइल चुनें",
       "selectOnlyThisFolder": "सिर्फ़ यह फ़ोल्डर चुनें",
-      "revealInMap": "मैप पर दिखाएँ",
       "open": "खोलें",
       "openFolder": "फ़ोल्डर खोलें"
     }

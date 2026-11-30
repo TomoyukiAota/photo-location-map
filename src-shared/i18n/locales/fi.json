@@ -78,9 +78,7 @@
     "openedFolder": "Avattu kansio - {{path}}",
     "contextMenu": {
       "scrollToHere": "Vieritä tähän",
-      "selectOnlyThisFile": "Valitse vain tämä tiedosto",
       "selectOnlyThisFolder": "Valitse vain tämä kansio",
-      "revealInMap": "Näytä kartalla",
       "open": "Avaa",
       "openFolder": "Avaa kansio"
     }

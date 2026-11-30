@@ -5,7 +5,9 @@ import { MatTree, MatTreeNodeDef, MatTreeNodeToggle, MatTreeNodePadding } from '
 import { Analytics } from '../../../src-shared/analytics/analytics';
 import { createPrependedLogger } from '../../../src-shared/log/create-prepended-logger';
 import { logged } from '../../../src-shared/log/logged-line';
+import { currentPlatform } from '../../../src-shared/startup/startup-metadata';
 import { MapFullScreenService } from '../map/leaflet-map/full-screen/map-full-screen.service';
+import { TakesShortcutsDirective } from '../photo-info-viewer/more-options-menu/more-options-menu.component';
 import { PhotoInfoViewerComponent } from '../photo-info-viewer/photo-info-viewer.component';
 import { EasedScroll } from '../shared/eased-scroll/eased-scroll';
 import { NearViewDirective } from '../shared/near-view/near-view.directive';
@@ -16,7 +18,7 @@ import { PhotoRevealService, SidebarRevealRequest } from '../shared/service/phot
 import { SelectedPhotoService } from '../shared/service/selected-photo.service';
 import { DirTreeViewCheckboxAndNameComponent } from './dir-tree-view-checkbox-and-name/dir-tree-view-checkbox-and-name.component';
 import { DirTreeViewContextMenuHelper } from './dir-tree-view-context-menu/dir-tree-view-context-menu-helper';
-import { dirTreeViewContextMenuItems } from './dir-tree-view-context-menu/dir-tree-view-context-menu-item';
+import { dirTreeViewContextMenuItemsOf } from './dir-tree-view-context-menu/dir-tree-view-context-menu-item';
 import { DirTreeViewFolderCheckboxAndNameComponent } from './dir-tree-view-folder-checkbox-and-name/dir-tree-view-folder-checkbox-and-name.component';
 import { dirTreeViewKeyManagerFactory } from './dir-tree-view-key-manager';
 import { DirTreeViewNodeSelection } from './dir-tree-view-node-selection';
@@ -43,7 +45,7 @@ const dirTreeViewLogger = createPrependedLogger('[Directory Tree View]');
     MatTree, MatTreeNodeDef, DirTreeViewTreeNodeDirective, MatTreeNodeToggle, MatTreeNodePadding, MatIconButton,
     PhotoInfoViewerComponent, MatIcon, MatMenuTrigger, MatMenu, MatMenuContent, MatMenuItem,
     TranslatePipe, NearViewDirective, DirTreeViewCheckboxAndNameComponent, DirTreeViewFolderCheckboxAndNameComponent,
-    DirTreeViewStickyRowsComponent,
+    DirTreeViewStickyRowsComponent, TakesShortcutsDirective,
   ],
   providers: [
     // The tree's keys leave Select Previous and Select Next to the Selection menu.
@@ -239,12 +241,12 @@ export class DirectoryTreeViewComponent {
   }
 
   //#region --- Context Menu ---
-  public readonly contextMenu = viewChild.required(MatMenuTrigger);
+  public readonly contextMenu = viewChild.required('contextMenuTrigger', { read: MatMenuTrigger });
   public contextMenuPosition = { x: '0px', y: '0px' };
   public contextMenuHelper = DirTreeViewContextMenuHelper;
-  public contextMenuItems = dirTreeViewContextMenuItems;
   /** The services that the items of the context menu use. */
   protected readonly injector = inject(Injector);
+  private readonly platform = currentPlatform();
 
   /** Opens the menu of a row; that of a row kept at the top of the tree has Scroll to Here, which `scrollToHere` does. */
   public onContextMenu(event: MouseEvent, node: NestedNode, scrollToHere?: () => void) {
@@ -253,7 +255,8 @@ export class DirectoryTreeViewComponent {
     this.contextMenuHelper.configureStyleForContextMenuTarget(event, contextMenu);
     this.contextMenuPosition.x = event.clientX + 'px';
     this.contextMenuPosition.y = event.clientY + 'px';
-    contextMenu.menuData = { 'contextMenuData': this.contextMenuHelper.createData(node, scrollToHere) };
+    const data = this.contextMenuHelper.createData(node, scrollToHere);
+    contextMenu.menuData = { 'contextMenuItems': dirTreeViewContextMenuItemsOf(data, this.injector, this.platform) };
     contextMenu.openMenu();
     this.contextMenuHelper.disableFocus(this.focusMonitor);
     this.contextMenuHelper.configureClosingWithRightClick(contextMenu);

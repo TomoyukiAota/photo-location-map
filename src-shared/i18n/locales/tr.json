@@ -78,9 +78,7 @@
     "openedFolder": "Açılan klasör - {{path}}",
     "contextMenu": {
       "scrollToHere": "Buraya kaydır",
-      "selectOnlyThisFile": "Yalnızca bu dosyayı seç",
       "selectOnlyThisFolder": "Yalnızca bu klasörü seç",
-      "revealInMap": "Haritada göster",
       "open": "Aç",
       "openFolder": "Klasörü aç"
     }

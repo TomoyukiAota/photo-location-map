@@ -156,10 +156,12 @@ npm run test:unit:ng
   language. `{{language}}` is therefore always the name of your own language,
   as the list has it, such as `日本語` in Japanese. Write each text as your
   language needs it around that name.
-- `directoryTree.contextMenu.selectOnlyThisFile` and `selectOnlyThisFolder` are
-  one item of the menu of the list of folders, as it is shown on a file and on
-  a folder. English says the same of both; name the file and the folder where
-  your language does, as Japanese does.
+- `directoryTree.contextMenu.selectOnlyThisFolder` is an item of the menu of
+  the list of folders, as it is shown on a folder, which selects the photos of
+  the folder only. A photo's row of that list has the Show and Select submenus
+  of a photo's menu instead (`photoInfo.menu`), whose Select has
+  `selectOnlyThis`. English says Select Only This of a folder; name the folder
+  where your language does, as Japanese does with このフォルダーのみを選択.
 - `photoInfo.menu.selectPrevious` and `selectNext` are items of a photo's menu,
   and `menu.selection.selectPrevious` and `selectNext` the same items of the
   application menu, for the one selected photo. They select the photo taken
@@ -176,17 +178,16 @@ npm run test:unit:ng
   application's View menu, for the photo of the popup open on the map. That
   menu does not say what they do, so they say it with the word for showing:
   Show Photo Taken Before, as Japanese has 前に撮影された写真を表示.
-- `directoryTree.contextMenu.revealInMap` is an item of the menu of the list
-  of folders that shows a photo on the map. `photoInfo.menu.revealInMap` and
-  `revealInSidebar` are items of the Show submenu of a photo's menu that show
-  the photo in the other part of the window: on the map, from the list of
-  folders, and in the list of folders, from the map. They say where, without a
-  word for showing, which the submenu says: Show, then In Map, reads as the
-  item of the list of folders, Show in Map. The sidebar is the part of the
+- `photoInfo.menu.revealInMap` and `revealInSidebar` are items of the Show
+  submenu of a photo's menu that show the photo in the other part of the window:
+  on the map, from the list of folders, and in the list of folders, from the
+  map. They say where, without a word for showing, which the submenu says:
+  Show, then In Map, reads as Show in Map. The sidebar is the part of the
   window that has the list of folders: use the word that your language's
   operating system has for a sidebar, as Finder has one on macOS.
 - `photoInfo.menu.show`, `selection` and `google` name the three submenus of a
-  photo's menu. The first has `revealInMap` or `revealInSidebar`,
+  photo's menu: of its More Options button, and, Show and Select, of its row of
+  the list of folders. The first has `revealInMap` or `revealInSidebar`,
   `showPrevious` and `showNext`, which say what it shows and where, without a
   word for showing. English names it with the verb, Show, so that each of its
   items reads as what it shows; Japanese has 表示, as in マップで表示. The

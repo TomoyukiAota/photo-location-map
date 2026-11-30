@@ -78,9 +78,7 @@
     "openedFolder": "Åbnet mappe - {{path}}",
     "contextMenu": {
       "scrollToHere": "Rul hertil",
-      "selectOnlyThisFile": "Vælg kun denne fil",
       "selectOnlyThisFolder": "Vælg kun denne mappe",
-      "revealInMap": "Vis på kortet",
       "open": "Åbn",
       "openFolder": "Åbn mappe"
     }

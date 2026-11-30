@@ -78,9 +78,7 @@
     "openedFolder": "Открытая папка — {{path}}",
     "contextMenu": {
       "scrollToHere": "Прокрутить сюда",
-      "selectOnlyThisFile": "Выбрать только этот файл",
       "selectOnlyThisFolder": "Выбрать только эту папку",
-      "revealInMap": "Показать на карте",
       "open": "Открыть",
       "openFolder": "Открыть папку"
     }
