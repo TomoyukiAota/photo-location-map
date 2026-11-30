@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Kualitas gambar mini dan kinerja aplikasi",
       "highQuality": "Utamakan kualitas gambar mini",
-      "highQualityDescription": "Gambar mini selalu dibuat dari file foto. Untuk file RAW, gambar mini dibuat dari JPEG yang direkam kamera di dalam file.",
+      "highQualityDescription": "Gambar mini selalu dibuat dari file foto. Untuk file RAW, gambar mini dibuat dari gambar yang direkam kamera di dalam file.",
       "size": "Ukuran gambar mini",
       "sidebarSize": "Bilah samping",
       "mapSize": "Peta",

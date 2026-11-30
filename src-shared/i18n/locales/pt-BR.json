@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Qualidade das miniaturas e desempenho do aplicativo",
       "highQuality": "Priorizar a qualidade das miniaturas",
-      "highQualityDescription": "As miniaturas são sempre geradas a partir dos arquivos de foto. Nos arquivos RAW, elas são geradas a partir do JPEG que a câmera gravou no arquivo.",
+      "highQualityDescription": "As miniaturas são sempre geradas a partir dos arquivos de foto. Nos arquivos RAW, elas são geradas a partir da imagem que a câmera gravou no arquivo.",
       "size": "Tamanho das miniaturas",
       "sidebarSize": "Barra lateral",
       "mapSize": "Mapa",

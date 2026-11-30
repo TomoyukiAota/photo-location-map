@@ -30,16 +30,23 @@ function uint32(value: number): Buffer {
   return buffer;
 }
 
-/** A HEIF file whose primary image is the HEVC picture `data`, of `width` x `height`, configured by `hvcC`. */
-export function singleImageHeif(hvcC: Uint8Array, data: Uint8Array, width: number, height: number): Buffer {
+/**
+ * A HEIF file whose primary image is the HEVC picture `data`, of `width` x `height`, configured by `hvcC`; with `colr`,
+ * the content of a colr box that says how its colors are coded, as that of a Canon CR3 photo taken with HDR PQ
+ * (src-main/cr3/cr3-hevc-preview.ts), with which libheif converts its YCbCr to RGB.
+ */
+export function singleImageHeif(hvcC: Uint8Array, data: Uint8Array, width: number, height: number, colr?: Uint8Array): Buffer {
   const ftyp = box('ftyp', Buffer.from('heic'), uint32(0), Buffer.from('mif1heic'));
   const hdlr = fullBox('hdlr', 0, 0, uint32(0), Buffer.from('pict'), Buffer.alloc(12), Buffer.from([0]));
   const pitm = fullBox('pitm', 0, 0, uint16(1));
   const infe = fullBox('infe', 2, 0, uint16(1), uint16(0), Buffer.from('hvc1'), Buffer.from([0]));
   const iinf = fullBox('iinf', 0, 0, uint16(1), infe);
-  const ipco = box('ipco', box('hvcC', Buffer.from(hvcC)), fullBox('ispe', 0, 0, uint32(width), uint32(height)));
-  // The item's two properties, hvcC essential.
-  const ipma = fullBox('ipma', 0, 0, uint32(1), uint16(1), Buffer.from([2, 0x80 | 1, 2]));
+  const properties = [box('hvcC', Buffer.from(hvcC)), fullBox('ispe', 0, 0, uint32(width), uint32(height)),
+    ...colr ? [box('colr', Buffer.from(colr))] : []];
+  const ipco = box('ipco', ...properties);
+  // The item's properties, by their indices from 1, hvcC essential.
+  const ipma = fullBox('ipma', 0, 0, uint32(1), uint16(1),
+    Buffer.from([properties.length, 0x80 | 1, ...properties.slice(1).map((_, index) => index + 2)]));
   const iprp = box('iprp', ipco, ipma);
   // iloc version 0: 4-byte offsets and lengths, no base offset; one item with one extent.
   const iloc = (offset: number) => fullBox('iloc', 0, 0, Buffer.from([0x44, 0x00]), uint16(1), uint16(1), uint16(0),

@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "A bélyegképek minősége és az alkalmazás teljesítménye",
       "highQuality": "A bélyegképek minősége az első",
-      "highQualityDescription": "A bélyegképek mindig a fotófájlokból készülnek. A RAW-fájloknál abból a JPEG-ből készülnek, amelyet a fényképezőgép a fájlba rögzített.",
+      "highQualityDescription": "A bélyegképek mindig a fotófájlokból készülnek. A RAW-fájloknál abból a képből készülnek, amelyet a fényképezőgép a fájlba rögzített.",
       "size": "Bélyegképek mérete",
       "sidebarSize": "Oldalsáv",
       "mapSize": "Térkép",

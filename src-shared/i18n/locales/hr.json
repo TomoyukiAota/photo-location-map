@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Kvaliteta minijatura i performanse aplikacije",
       "highQuality": "Prednost kvaliteti minijatura",
-      "highQualityDescription": "Minijature se uvijek izrađuju iz datoteka fotografija. Za datoteke RAW izrađuju se iz JPEG-a koji je fotoaparat zapisao u datoteku.",
+      "highQualityDescription": "Minijature se uvijek izrađuju iz datoteka fotografija. Za datoteke RAW izrađuju se iz slike koju je fotoaparat zapisao u datoteku.",
       "size": "Veličina minijatura",
       "sidebarSize": "Bočna traka",
       "mapSize": "Karta",

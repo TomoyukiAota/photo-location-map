@@ -1,4 +1,5 @@
 import assert from 'assert';
+import { nativeImage } from 'electron';
 import * as fs from 'fs';
 import { open } from 'fs/promises';
 import * as os from 'os';
@@ -63,6 +64,61 @@ describe('A Canon CR3 photo as its camera wrote it, in the main process', () => 
       assert.deepStrictEqual([...jpeg.bytes.subarray(0, 3)], [0xff, 0xd8, 0xff]);
       assert.strictEqual(jpeg.orientation, 1);
       assert.strictEqual(jpeg.lastModified, lastModified);
+    }
+  });
+});
+
+/**
+ * A photo of an EOS R5 Mark II taken with HDR PQ, as its camera wrote it, without its sensor data
+ * (test/e2e/fixtures/README.md): its THMB and PRVW are HEVC, of PQ and BT.2020, rather than JPEG.
+ */
+const hdrPhoto = repositoryPath('test', 'e2e', 'fixtures', 'EOS-R5-Mark-II-HDR-PQ-without-sensor-data.CR3');
+
+/** The size of a JPEG, and the luminance of its pixels, from 0 to 255, from the darkest. */
+function sizeAndLuminanceOf(jpeg: Uint8Array): { width: number, height: number, luminance: number[] } {
+  const image = nativeImage.createFromBuffer(Buffer.from(jpeg));
+  const bitmap = image.toBitmap();
+  const luminance: number[] = [];
+  // BGRA.
+  for (let offset = 0; offset < bitmap.length; offset += 4)
+    luminance.push(0.0722 * bitmap[offset] + 0.7152 * bitmap[offset + 1] + 0.2126 * bitmap[offset + 2]);
+  return { ...image.getSize(), luminance: luminance.sort((first, second) => first - second) };
+}
+
+describe('A Canon CR3 photo taken with HDR PQ, in the main process', () => {
+  it('has its metadata, and HEVC in place of the JPEGs of THMB and PRVW, without a JPEG of track 1', async () => {
+    const result = await readExif(hdrPhoto);
+    assert.strictEqual(result.parse, 'ok');
+    if (result.parse !== 'ok') return;
+    assert.strictEqual(result.output.Make, 'Canon');
+    assert.deepStrictEqual(result.output.DateTimeOriginal, new Date(2024, 7, 20, 12, 16, 4));
+    assert.strictEqual(result.output.ExifImageWidth, 8192);
+    assert.strictEqual(result.output.ExifImageHeight, 5464);
+    const { previews, fullSizeJpeg } = await containerOf(hdrPhoto);
+    assert.deepStrictEqual(previews.map(({ kind, coding, width, height }) => ({ kind, coding, width, height })), [
+      { kind: 'thumbnail', coding: 'hevc', width: 320, height: 214 },
+      { kind: 'preview', coding: 'hevc', width: 1620, height: 1080 },
+    ]);
+    assert.strictEqual(fullSizeJpeg, undefined);
+  });
+
+  it('gives JPEGs of SDR made of them: THMB at Fast, PRVW otherwise, no larger than the thumbnail asked for', async () => {
+    const cases = [
+      ['Fast', await readCr3Preview(hdrPhoto, false), [320, 214]],
+      ['High quality', await readCr3Preview(hdrPhoto, true), [1620, 1080]],
+      ['a thumbnail of 400 pixels', await readCr3JpegForThumbnail(hdrPhoto, 400), [400, 267]],
+      // PRVW is the largest image that is decoded.
+      ['a thumbnail of 2,000 pixels', await readCr3JpegForThumbnail(hdrPhoto, 2000), [1620, 1080]],
+    ] as const;
+    for (const [name, jpeg, size] of cases) {
+      assert(jpeg, name);
+      assert.strictEqual(jpeg.orientation, 1, name);
+      const { width, height, luminance } = sizeAndLuminanceOf(jpeg.bytes);
+      assert.deepStrictEqual([width, height], size, name);
+      // In the colors of an ordinary screen: its white cap white, which the values that PQ codes show as light grey,
+      // below 170 of 255.
+      const brightest = luminance[Math.floor(luminance.length * 0.99)];
+      assert(brightest > 220, `${name}: the brightest 1% from ${brightest}`);
     }
   });
 });

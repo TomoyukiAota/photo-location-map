@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Pikkukuvien laatu ja sovelluksen suorituskyky",
       "highQuality": "Pikkukuvien laatu ensin",
-      "highQualityDescription": "Pikkukuvat luodaan aina kuvatiedostoista. RAW-tiedostoissa ne luodaan JPEG-kuvasta, jonka kamera tallensi tiedostoon.",
+      "highQualityDescription": "Pikkukuvat luodaan aina kuvatiedostoista. RAW-tiedostoissa ne luodaan kuvasta, jonka kamera tallensi tiedostoon.",
       "size": "Pikkukuvien koko",
       "sidebarSize": "Sivupalkki",
       "mapSize": "Kartta",

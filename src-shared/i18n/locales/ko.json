@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "썸네일 화질과 앱 성능",
       "highQuality": "썸네일 화질 우선",
-      "highQualityDescription": "항상 사진 파일에서 썸네일을 생성합니다. RAW 파일은 카메라가 파일에 기록한 JPEG에서 생성합니다.",
+      "highQualityDescription": "항상 사진 파일에서 썸네일을 생성합니다. RAW 파일은 카메라가 파일에 기록한 이미지에서 생성합니다.",
       "size": "썸네일 크기",
       "sidebarSize": "사이드바",
       "mapSize": "지도",

@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Miniatyrernas kvalitet och appens prestanda",
       "highQuality": "Prioritera miniatyrernas kvalitet",
-      "highQualityDescription": "Miniatyrerna skapas alltid från fotofilerna. För RAW-filer skapas de från den JPEG som kameran har sparat i filen.",
+      "highQualityDescription": "Miniatyrerna skapas alltid från fotofilerna. För RAW-filer skapas de från den bild som kameran har sparat i filen.",
       "size": "Storlek på miniatyrer",
       "sidebarSize": "Sidofält",
       "mapSize": "Karta",

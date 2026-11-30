@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Qualitat de les miniatures i rendiment de l’aplicació",
       "highQuality": "Prioritza la qualitat de les miniatures",
-      "highQualityDescription": "Les miniatures sempre es generen a partir dels fitxers de les fotos. Per als fitxers RAW, es generen a partir del JPEG que la càmera va enregistrar al fitxer.",
+      "highQualityDescription": "Les miniatures sempre es generen a partir dels fitxers de les fotos. Per als fitxers RAW, es generen a partir de la imatge que la càmera va enregistrar al fitxer.",
       "size": "Mida de les miniatures",
       "sidebarSize": "Barra lateral",
       "mapSize": "Mapa",

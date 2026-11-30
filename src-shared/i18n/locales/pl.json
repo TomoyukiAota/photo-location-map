@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Jakość miniaturek i wydajność aplikacji",
       "highQuality": "Stawiaj na jakość miniaturek",
-      "highQualityDescription": "Miniaturki są zawsze tworzone z plików zdjęć. W przypadku plików RAW są tworzone z obrazu JPEG, który aparat zapisał w pliku.",
+      "highQualityDescription": "Miniaturki są zawsze tworzone z plików zdjęć. W przypadku plików RAW są tworzone z obrazu, który aparat zapisał w pliku.",
       "size": "Rozmiar miniaturek",
       "sidebarSize": "Pasek boczny",
       "mapSize": "Mapa",

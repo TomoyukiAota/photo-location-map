@@ -27,7 +27,7 @@ the image, shows as pixels of another grey
 same Swift program wrote it from a PNG of that grey:
 `swift make-heic.swift uniform.png uniform-tiles.heic 1 0.6 0`.
 
-# Canon CR3 fixture
+# Canon CR3 fixtures
 
 `IMG_0028-without-sensor-data.CR3` is a photo of a Canon EOS Rebel T8i (EOS
 850D), as the camera wrote it, without its sensor data. It holds what the app
@@ -56,6 +56,20 @@ node script/test-fixtures/make-cr3-fixture.js <path of IMG_0028.CR3>
 
 The copy's SHA-256 is
 `ff0b3c0d9d4ccbb882e227a9034f660f44f6f264efb63343f235ad3f13967c71`.
+
+`EOS-R5-Mark-II-HDR-PQ-without-sensor-data.CR3` is a photo of a Canon EOS R5
+Mark II taken with HDR PQ, as the camera wrote it, without its sensor data. Its
+camera wrote HEVC of PQ in place of the JPEGs, of 320x214 and 1620x1080, which
+the app decodes and shows in the colors of SDR (`src-main/cr3/cr3-hevc-preview.ts`).
+
+| | |
+| --- | --- |
+| Source | `CRAW.CR3` of the EOS R5 Mark II on [raw.pixls.us](https://raw.pixls.us/), dated 2025-05-13, whose SHA-256 is `b3c08a5c7a97299dfd58896a12b939e7b43ec78682761812524825e6e5d087be` |
+| License | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), as raw.pixls.us gives it: in the public domain. |
+| Changes | The sensor data, tracks 2 and 3, track 1, HEVC as large as the photo, which the app does not decode, and track 4, the timed metadata, which repeat the lens's serial number, were taken out, 27.0 MB of the 27.5 MB, with the box of zeros before mdat. The serial numbers of the camera's body and of the lens were replaced with zeros in the metadata. The previews, the rest of the metadata and the XMP data are as the camera wrote them. |
+
+The same script makes it again from the original, and checks its SHA-256,
+`65b5fb01b9670a44dc628630da9ef3d8d446c1bc9efa15e4a94222b1e807cd5e`.
 
 # Face fixtures
 

@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Calidade das miniaturas e rendemento da aplicación",
       "highQuality": "Priorizar a calidade das miniaturas",
-      "highQualityDescription": "As miniaturas xéranse sempre a partir dos ficheiros das fotos. Nos ficheiros RAW, xéranse a partir do JPEG que a cámara gravou no ficheiro.",
+      "highQualityDescription": "As miniaturas xéranse sempre a partir dos ficheiros das fotos. Nos ficheiros RAW, xéranse a partir da imaxe que a cámara gravou no ficheiro.",
       "size": "Tamaño das miniaturas",
       "sidebarSize": "Barra lateral",
       "mapSize": "Mapa",

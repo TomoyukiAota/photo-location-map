@@ -19,6 +19,11 @@ export interface Cr3FileRange {
 export interface Cr3Preview extends Cr3FileRange {
   /** THMB, of 160 x 120; PRVW, of 1620 x 1080 in most cameras; or the JPEG of track 1, as large as the photo. */
   readonly kind: 'thumbnail' | 'preview' | 'fullSize';
+  /**
+   * A JPEG, or, in a photo taken with HDR PQ, the boxes of an HEVC picture (cr3-hevc-preview.ts), of 320 x 214 in
+   * THMB and 1620 x 1080 in PRVW.
+   */
+  readonly coding: 'jpeg' | 'hevc';
   readonly width: number;
   readonly height: number;
 }
@@ -122,20 +127,24 @@ async function tiffRangeOf(handle: FileHandle, box: Box): Promise<Cr3FileRange |
   return { offset: box.content, length };
 }
 
-async function jpegRangeOf(handle: FileHandle, box: Box, kind: Cr3Preview['kind']): Promise<Cr3Preview | undefined> {
+async function jpegRangeOf(handle: FileHandle, box: Box, kind: 'thumbnail' | 'preview'): Promise<Cr3Preview | undefined> {
   if (box.end - box.content < jpegBoxHeaderBytes)
     return undefined;
 
-  // THMB and PRVW have different field offsets. Their JPEG byte count excludes the padding at the end of the box.
+  // The first byte is the version: 0 for a JPEG, 1 for HEVC, as with HDR PQ. THMB of version 0 has its fields at other
+  // offsets than THMB of version 1 and PRVW. The byte count excludes the padding at the end of the box.
   const header = await readBytes(handle, box.content, jpegBoxHeaderBytes);
-  const dimensionOffset = kind === 'thumbnail' ? 4 : 6;
-  const width = header.readUInt16BE(dimensionOffset);
-  const height = header.readUInt16BE(dimensionOffset + 2);
-  const length = header.readUInt32BE(kind === 'thumbnail' ? 8 : 12);
+  const version = header[0];
+  if (version > 1)
+    return undefined;
+  const isJpegThumbnail = kind === 'thumbnail' && version === 0;
+  const width = header.readUInt16BE(isJpegThumbnail ? 4 : 6);
+  const height = header.readUInt16BE(isJpegThumbnail ? 6 : 8);
+  const length = header.readUInt32BE(isJpegThumbnail ? 8 : 12);
   const offset = box.content + jpegBoxHeaderBytes;
   if (!width || !height || length < 4 || length > maxPreviewBytes || length > box.end - offset)
     return undefined;
-  return { kind, width, height, offset, length };
+  return { kind, coding: version === 1 ? 'hevc' : 'jpeg', width, height, offset, length };
 }
 
 const metadataKeys: Readonly<Partial<Record<string, keyof Cr3MetadataRanges>>> = {
@@ -276,7 +285,7 @@ async function readFullSizeJpeg(handle: FileHandle, movie: Box, fileSize: number
     if (!size || length === undefined || offset === undefined || length < 4 || length > maxPreviewBytes
       || offset + length > fileSize)
       return undefined;
-    return { kind: 'fullSize', ...size, offset, length };
+    return { kind: 'fullSize', coding: 'jpeg', ...size, offset, length };
   } catch {
     return undefined;
   }

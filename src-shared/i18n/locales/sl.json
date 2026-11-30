@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Kakovost sličic in zmogljivost aplikacije",
       "highQuality": "Prednost kakovosti sličic",
-      "highQualityDescription": "Sličice se vedno ustvarijo iz datotek fotografij. Pri datotekah RAW se ustvarijo iz JPEG-a, ki ga je fotoaparat zapisal v datoteko.",
+      "highQualityDescription": "Sličice se vedno ustvarijo iz datotek fotografij. Pri datotekah RAW se ustvarijo iz slike, ki jo je fotoaparat zapisal v datoteko.",
       "size": "Velikost sličic",
       "sidebarSize": "Stranska vrstica",
       "mapSize": "Zemljevid",

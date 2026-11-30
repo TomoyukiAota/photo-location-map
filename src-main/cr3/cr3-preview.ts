@@ -4,6 +4,7 @@ import type { Cr3JpegForThumbnail } from '../../src-shared/bridge/plm-bridge.js'
 import { isCutShort } from '../../src-shared/jpeg/cut-short-jpeg.js';
 import { FrameSize, isBrowserDecodableFrame, jpegFrameSize } from '../../src-shared/jpeg/jpeg-segments.js';
 import { Cr3Container, Cr3Preview, readCr3Container, readCr3Range } from './cr3-container.js';
+import { cr3HevcPreviewToJpeg } from './cr3-hevc-preview.js';
 import { readCr3Metadata } from './cr3-metadata.js';
 
 /** The normal PRVW is about 2 MP. Keep corrupt or unusually large JPEGs from using excessive memory when decoded. */
@@ -44,13 +45,25 @@ async function orientationOf(bytes: Buffer, frame: FrameSize, metadata: Record<s
 }
 
 /**
- * The first of `candidates` that is a whole JPEG, of a frame that the page decodes and of at most `maxPixels`, with the
- * size of its frame; null when none is.
+ * The JPEG of a candidate: its bytes, or, for one of HEVC, a JPEG of SDR made of it (cr3-hevc-preview.ts), at most
+ * `longerSide` pixels on its longer side where it is given; null when it cannot be read or decoded.
  */
-async function firstUsableJpeg(handle: FileHandle, candidates: readonly Cr3Preview[], maxPixels: number):
-    Promise<{ bytes: Buffer; frame: FrameSize } | null> {
+async function jpegOf(handle: FileHandle, candidate: Cr3Preview, longerSide?: number): Promise<Buffer | null> {
+  const bytes = await readCr3Range(handle, candidate).catch(() => null);
+  if (!bytes || candidate.coding === 'jpeg')
+    return bytes;
+  const jpeg = await cr3HevcPreviewToJpeg(bytes, candidate.width, candidate.height, longerSide).catch(() => null);
+  return jpeg && Buffer.from(jpeg.buffer, jpeg.byteOffset, jpeg.byteLength);
+}
+
+/**
+ * The first of `candidates` that is a whole JPEG, of a frame that the page decodes and of at most `maxPixels`, with the
+ * size of its frame; null when none is. One of HEVC is made a JPEG at most `longerSide` pixels on its longer side.
+ */
+async function firstUsableJpeg(handle: FileHandle, candidates: readonly Cr3Preview[], maxPixels: number,
+                               longerSide?: number): Promise<{ bytes: Buffer; frame: FrameSize } | null> {
   for (const candidate of candidates) {
-    const bytes = await readCr3Range(handle, candidate).catch(() => null);
+    const bytes = await jpegOf(handle, candidate, longerSide);
     if (!bytes)
       continue;
     const frame = await jpegFrameSize(
@@ -109,12 +122,14 @@ function jpegsForThumbnail(images: readonly Cr3Preview[], longerSide: number): C
 /**
  * The JPEG that the camera wrote in a Canon CR3 photo from which the page makes its thumbnail of `longerSide` pixels on
  * the longer side, at High quality (src/app/jpeg-png-thumbnail/), with the orientation at which to show it and the
- * time that the file had when it was read, which the cache keeps; null when the file holds no JPEG that the page
- * decodes, as one taken with HDR PQ, whose images are all HEVC, or when it cannot be read.
+ * time that the file had when it was read, which the cache keeps; null when the file holds no image that can be used,
+ * or when it cannot be read.
  * TL;DR: The smallest of the camera's JPEGs that is at least as large as the thumbnail, so that the thumbnail is not
  * stretched, and is made fast: PRVW, of 1620 x 1080, for up to 1,600 pixels, and the JPEG of track 1, as large as the
  * photo, above that. Where one cannot be used, the next larger, and then the smaller ones, THMB of 160 x 120 last.
  * Details:
+ * - A photo taken with HDR PQ holds HEVC instead, of which a JPEG of SDR is made, no larger than the thumbnail
+ *   (cr3-hevc-preview.ts): from PRVW, at most 1,620 pixels, as track 1 is not decoded.
  * - Only that JPEG is read, not the sensor data, which the app does not develop: the camera developed these JPEGs from
  *   it, with its picture style and its corrections of the lens, as its screen showed the photo. LibRaw, which can
  *   develop the sensor data of CR3 files, applies neither, and took 0.2 to 0.6 s for a photo at half its size.
@@ -128,7 +143,7 @@ export async function readCr3JpegForThumbnail(filePath: string, longerSide: numb
       const { mtime } = await handle.stat();
       const { metadata, previews, fullSizeJpeg } = await readCr3Container(handle, { fullSizeJpeg: true });
       const images = fullSizeJpeg ? [...previews, fullSizeJpeg] : previews;
-      const jpeg = await firstUsableJpeg(handle, jpegsForThumbnail(images, longerSide), maxFullSizePixels);
+      const jpeg = await firstUsableJpeg(handle, jpegsForThumbnail(images, longerSide), maxFullSizePixels, longerSide);
       if (!jpeg)
         return null;
       const details = await readCr3Metadata(handle, { ifd0: metadata.ifd0, exif: metadata.exif });

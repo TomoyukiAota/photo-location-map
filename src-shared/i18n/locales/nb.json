@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Kvaliteten på miniatyrbilder og appens ytelse",
       "highQuality": "Prioriter kvaliteten på miniatyrbildene",
-      "highQualityDescription": "Miniatyrbildene lages alltid fra bildefilene. For RAW-filer lages de fra JPEG-bildet som kameraet lagret i filen.",
+      "highQualityDescription": "Miniatyrbildene lages alltid fra bildefilene. For RAW-filer lages de fra bildet som kameraet lagret i filen.",
       "size": "Størrelse på miniatyrbilder",
       "sidebarSize": "Sidepanel",
       "mapSize": "Kart",

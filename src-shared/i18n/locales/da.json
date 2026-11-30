@@ -253,7 +253,7 @@
     "thumbnails": {
       "title": "Miniaturernes kvalitet og appens ydeevne",
       "highQuality": "Prioritér miniaturernes kvalitet",
-      "highQualityDescription": "Miniaturerne oprettes altid ud fra fotofilerne. For RAW-filer oprettes de ud fra den JPEG, som kameraet har gemt i filen.",
+      "highQualityDescription": "Miniaturerne oprettes altid ud fra fotofilerne. For RAW-filer oprettes de ud fra det billede, som kameraet har gemt i filen.",
       "size": "Størrelse på miniaturer",
       "sidebarSize": "Sidepanel",
       "mapSize": "Kort",
