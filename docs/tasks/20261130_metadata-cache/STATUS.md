@@ -128,10 +128,11 @@ Three pull requests:
 3. **#893**: the photo data cache (`src-main/exif/photo-data-cache.ts`), as proposed: a gzipped JSON file for each folder of
    photos, named by a hash of the folder's path, in `Photo Data Cache` of the app's user data; a photo found by its
    name, size, modification time and ctime, from a stat taken before it is read; not kept, a photo changed in the last
-   3 s, one that could not be read, and one whose EXIF thumbnail comes with its bytes. The page asks for the photos of a
-   folder in requests of up to 200, two at once, instead of a request for each photo. The Cache tab shows its size and
-   deletes it, and Delete All Caches deletes it too. `Opened Folder: Files from Cache` tells how many photos came from
-   it.
+   3 s, one that could not be read, one whose thumbnail could not be extracted, and one whose EXIF thumbnail comes with
+   its bytes. The page asks for the photos of a folder in requests of up to 200, two at once, instead of a request for
+   each photo, and marks the last request of each folder: the main process reads the folder's file at the first and
+   writes it once after the last, leaving out the photos not asked for. The Cache tab shows its size and deletes it,
+   and Delete All Caches deletes it too. `Opened Folder: Files from Cache` tells how many photos came from it.
 
 ## Measurements of what was built
 
@@ -161,6 +162,9 @@ the disk was cold again for the second opening, as for a large folder on a USB d
 | 271,070 photos on the SSD, again | | 23.6 s |
 
 - The second opening read no photo: every one came from the cache.
+- 20,000 photos in one folder, which the main process reads and writes once for its 100 requests: 4.4 s, and again
+  2.9 s. Written again for each request, as the first version of the cache did, it would have taken a time in
+  proportion to the square of the photos, as a review found.
 - Of the 23.6 s for 271,070 photos, the listing took 13.7 s and the cache 8.5 s: on a hard disk, the listing's stats
   are what is left, minutes by estimate.
 - The cache of the 271,070 photos took 8.0 MB in 1,356 files, 29 bytes a photo. The synthetic photos differ in their
