@@ -160,9 +160,18 @@ export namespace IpcConstants {
     export const Append = 'log-file-writer-append';
   }
 
-  /** EXIF and the embedded thumbnail of one photo, read in the main process (src-main/exif/). */
+  /**
+   * EXIF and what the embedded thumbnail is, of photos of a folder: read in the main process, or taken from the cache of
+   * what it read (src-main/exif/).
+   */
   export namespace Exif {
-    export const Read = 'ipc-constants-read-exif';
+    export const ReadPhotos = 'ipc-constants-read-exif-of-photos';
+  }
+
+  /** The cache of what the main process read of the photos (src-main/exif/photo-data-cache.ts). */
+  export namespace PhotoDataCache {
+    export const Size = 'ipc-constants-photo-data-cache-size';
+    export const Delete = 'ipc-constants-delete-photo-data-cache';
   }
 
   /** The settings: a renderer's synchronous request for its copy, and its writes (src-shared/user-data-storage/). */

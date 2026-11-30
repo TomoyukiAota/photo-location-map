@@ -294,6 +294,13 @@
         "description": "Nastavenia vyrovnávacej pamäte miniatúr sú na karte „Miniatúry“.",
         "open": "Otvoriť kartu „Miniatúry“"
       },
+      "photoData": {
+        "title": "Vyrovnávacia pamäť údajov fotiek",
+        "description": "Aby sa priečinok nabudúce otvoril rýchlejšie, dátumy, polohy a ďalšie údaje prečítané z jeho fotiek sa ukladajú do vyrovnávacej pamäte a používajú sa pre fotky, ktoré sa odvtedy nezmenili.",
+        "size": "Veľkosť vyrovnávacej pamäte: {{size}}",
+        "delete": "Vymazať vyrovnávaciu pamäť údajov fotiek",
+        "confirmDelete": "Chcete vymazať vyrovnávaciu pamäť údajov fotiek? Fotky sa znova načítajú pri ďalšom otvorení ich priečinkov."
+      },
       "map": {
         "title": "Vyrovnávacia pamäť mapy",
         "description": "Kvôli rýchlosti sa dátumy nasnímania snímok ukladajú do vyrovnávacej pamäte najviac pre {{max}} miest zobrazených pomocou Esri World Imagery Wayback.",

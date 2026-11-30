@@ -294,6 +294,13 @@
         "description": "Podešavanja keša sličica nalaze se na kartici „Sličice“.",
         "open": "Otvori karticu „Sličice“"
       },
+      "photoData": {
+        "title": "Keš podataka o fotografijama",
+        "description": "Da bi se fascikla sledeći put brže otvorila, datumi, lokacije i drugi podaci pročitani iz njenih fotografija čuvaju se u kešu i koriste se za fotografije koje se od tada nisu promenile.",
+        "size": "Veličina keša: {{size}}",
+        "delete": "Izbriši keš podataka o fotografijama",
+        "confirmDelete": "Želite li da izbrišete keš podataka o fotografijama? Fotografije će biti ponovo pročitane sledeći put kada se otvore njihove fascikle."
+      },
       "map": {
         "title": "Keš mape",
         "description": "Radi brzine, datumi snimanja snimaka čuvaju se u kešu za najviše {{max}} mesta prikazanih pomoću Esri World Imagery Wayback.",

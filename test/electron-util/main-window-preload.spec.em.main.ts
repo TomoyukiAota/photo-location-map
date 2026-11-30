@@ -103,7 +103,10 @@ describe('The main window\'s preload', () => {
       [plm => plm.analytics.sendToBackend('C', 'A', 'L', 1), { method: 'send', channel: AnalyticsBackendIpcChannelName.trackEvent, args: ['C', 'A', 'L', 1] }],
       [plm => plm.folderDialog.show({ defaultPath: '/photos' }), { method: 'invoke', channel: IpcConstants.FolderDialog.Show, args: [{ defaultPath: '/photos' }] }],
       [plm => plm.folderDialog.isDirectory('/photos'), { method: 'invoke', channel: IpcConstants.FolderDialog.IsDirectory, args: ['/photos'] }],
-      [plm => plm.exif.read('/photos/a.jpg'), { method: 'invoke', channel: IpcConstants.Exif.Read, args: ['/photos/a.jpg'] }],
+      [plm => plm.exif.readPhotos(['/photos/a.jpg', '/photos/b.jpg'], true),
+        { method: 'invoke', channel: IpcConstants.Exif.ReadPhotos, args: [['/photos/a.jpg', '/photos/b.jpg'], true] }],
+      [plm => plm.photoDataCache.size(), { method: 'invoke', channel: IpcConstants.PhotoDataCache.Size, args: [] }],
+      [plm => plm.photoDataCache.delete(), { method: 'invoke', channel: IpcConstants.PhotoDataCache.Delete, args: [] }],
       [plm => plm.cr3.preview('/photos/a.CR3', true),
         { method: 'invoke', channel: IpcConstants.Cr3.Preview, args: ['/photos/a.CR3', true] }],
       [plm => plm.cr3.jpegForThumbnail('/photos/a.CR3', 600),
@@ -260,7 +263,7 @@ describe('The main window\'s preload', () => {
   it('gives the page no generic way to the main process, Node.js or a shell', () => {
     const { exposed } = runPreload(true);
     const api = exposed[0].api;
-    assert.deepStrictEqual(Object.keys(api), ['version', 'startup', 'storage', 'log', 'analytics', 'folderDialog', 'exif', 'cr3',
+    assert.deepStrictEqual(Object.keys(api), ['version', 'startup', 'storage', 'log', 'analytics', 'folderDialog', 'exif', 'photoDataCache', 'cr3',
       'faceRegions', 'directoryTree', 'thumbnails', 'heif', 'jpegPngThumbnails', 'thumbnailCache', 'shell', 'app', 'commandLine',
       'droppedItem', 'menus', 'mapFullScreen', 'photoMarkerGrouping', 'photoDataViewer', 'explorerContextMenu', 'events']);
     const memberNames = Object.values(api).flatMap(member => typeof member === 'object' && member !== null ? Object.keys(member) : []);

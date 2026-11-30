@@ -294,6 +294,13 @@
         "description": "Innstillingene for bufferen for miniatyrbilder finnes i fanen «Miniatyrbilder».",
         "open": "Åpne fanen «Miniatyrbilder»"
       },
+      "photoData": {
+        "title": "Buffer for bildedata",
+        "description": "For at en mappe skal åpnes raskere neste gang, lagres datoer, steder og andre data som er lest fra bildene i den, i bufferen, og brukes for bildene som ikke er endret siden.",
+        "size": "Bufferens størrelse: {{size}}",
+        "delete": "Slett bufferen for bildedata",
+        "confirmDelete": "Vil du slette bufferen for bildedata? Bildene leses på nytt neste gang mappene deres åpnes."
+      },
       "map": {
         "title": "Kartbuffer",
         "description": "For å gjøre det raskere lagres datoene for når bildene ble tatt, i bufferen for opptil {{max}} steder som er vist med Esri World Imagery Wayback.",

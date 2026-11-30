@@ -18,7 +18,9 @@ const channels = {
   mixpanel: 'mixpanel-browser-track-event',
   folderDialogShow: 'ipc-constants-show-folder-dialog',
   folderDialogIsDirectory: 'ipc-constants-folder-dialog-is-directory',
-  exifRead: 'ipc-constants-read-exif',
+  exifReadPhotos: 'ipc-constants-read-exif-of-photos',
+  photoDataCacheSize: 'ipc-constants-photo-data-cache-size',
+  photoDataCacheDelete: 'ipc-constants-delete-photo-data-cache',
   cr3Preview: 'ipc-constants-cr3-preview',
   cr3JpegForThumbnail: 'ipc-constants-cr3-jpeg-for-thumbnail',
   directoryTreeCreate: 'ipc-constants-create-directory-tree',
@@ -131,7 +133,11 @@ const plm = {
     show: request => ipcRenderer.invoke(channels.folderDialogShow, request),
     isDirectory: directoryPath => ipcRenderer.invoke(channels.folderDialogIsDirectory, directoryPath),
   },
-  exif: { read: filePath => ipcRenderer.invoke(channels.exifRead, filePath) },
+  exif: { readPhotos: (filePaths, lastOfFolder) => ipcRenderer.invoke(channels.exifReadPhotos, filePaths, lastOfFolder) },
+  photoDataCache: {
+    size: () => ipcRenderer.invoke(channels.photoDataCacheSize),
+    delete: () => ipcRenderer.invoke(channels.photoDataCacheDelete),
+  },
   cr3: {
     preview: (filePath, preferLarge) => ipcRenderer.invoke(channels.cr3Preview, filePath, preferLarge),
     jpegForThumbnail: (filePath, longerSide) => ipcRenderer.invoke(channels.cr3JpegForThumbnail, filePath, longerSide),

@@ -28,7 +28,8 @@ export function createBridgeDouble(temporaryRoot: string): PlmBridge {
     log: { append: () => {} },
     analytics: { sendToBackend: () => {}, onAmplitudeEvent: listen, onMixpanelEvent: listen },
     folderDialog: { show: async () => ({ canceled: true, filePaths: [] }), isDirectory: async () => false },
-    exif: { read: async () => ({ parse: 'empty' as const }) },
+    exif: { readPhotos: async (filePaths, _lastOfFolder) => ({ results: filePaths.map(() => ({ parse: 'empty' as const })), fromCache: 0 }) },
+    photoDataCache: { size: async () => 0, delete: async () => {} },
     cr3: { preview: async () => null, jpegForThumbnail: async () => null },
     // No photo's metadata marks a face.
     faceRegions: { have: async filePaths => filePaths.map(() => false) },

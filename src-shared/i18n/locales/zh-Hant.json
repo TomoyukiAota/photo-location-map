@@ -294,6 +294,13 @@
         "description": "縮圖快取的設定位於「縮圖」分頁中。",
         "open": "開啟「縮圖」分頁"
       },
+      "photoData": {
+        "title": "相片資料快取",
+        "description": "為了下次更快開啟資料夾，從其相片讀取的日期、位置等資料會被快取，並用於此後未變更的相片。",
+        "size": "快取大小：{{size}}",
+        "delete": "刪除相片資料快取",
+        "confirmDelete": "要刪除相片資料快取嗎？下次開啟資料夾時會重新讀取相片。"
+      },
       "map": {
         "title": "地圖快取",
         "description": "為了提高速度，使用 Esri World Imagery Wayback 顯示過的地點的影像拍攝日期會被快取，最多 {{max}} 個地點。",

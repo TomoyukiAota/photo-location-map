@@ -294,6 +294,13 @@
         "description": "Küçük resim önbelleğinin ayarları “Küçük Resimler” sekmesindedir.",
         "open": "“Küçük Resimler” sekmesini aç"
       },
+      "photoData": {
+        "title": "Fotoğraf verileri önbelleği",
+        "description": "Bir klasörün bir dahaki sefere daha hızlı açılması için fotoğraflarından okunan tarihler, konumlar ve diğer veriler önbelleğe alınır ve o zamandan beri değişmeyen fotoğraflar için kullanılır.",
+        "size": "Önbellek boyutu: {{size}}",
+        "delete": "Fotoğraf verileri önbelleğini sil",
+        "confirmDelete": "Fotoğraf verileri önbelleğini silmek istiyor musunuz? Fotoğraflar, klasörleri bir dahaki sefere açıldığında yeniden okunur."
+      },
       "map": {
         "title": "Harita önbelleği",
         "description": "Daha hızlı olması için, görüntülerin çekildiği tarihler Esri World Imagery Wayback ile gösterilen en fazla {{max}} yer için önbellekte tutulur.",

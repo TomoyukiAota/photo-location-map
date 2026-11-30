@@ -294,6 +294,13 @@
         "description": "As configurações do cache de miniaturas ficam na guia “Miniaturas”.",
         "open": "Abrir a guia “Miniaturas”"
       },
+      "photoData": {
+        "title": "Cache de dados das fotos",
+        "description": "Para que uma pasta abra mais rápido na próxima vez, as datas, os locais e outros dados lidos das fotos dela ficam em cache e são usados para as fotos que não mudaram desde então.",
+        "size": "Tamanho do cache: {{size}}",
+        "delete": "Apagar o cache de dados das fotos",
+        "confirmDelete": "Deseja apagar o cache de dados das fotos? As fotos serão lidas de novo na próxima vez que as pastas delas forem abertas."
+      },
       "map": {
         "title": "Cache do mapa",
         "description": "Para mais rapidez, as datas em que as imagens foram capturadas ficam no cache para até {{max}} lugares mostrados com o Esri World Imagery Wayback.",

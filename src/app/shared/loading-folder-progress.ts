@@ -14,8 +14,9 @@ export class LoadingFolderProgress {
     isCompleted = numberOfAllFilesToLoad === 0;
   }
 
-  public static incrementNumberOfLoadedFiles(): void {
-    numberOfLoadedFiles++;
+  /** Counts `count` more files loaded. */
+  public static incrementNumberOfLoadedFiles(count = 1): void {
+    numberOfLoadedFiles += count;
     isInProgress = numberOfLoadedFiles < numberOfAllFilesToLoad;
     isCompleted = numberOfLoadedFiles >= numberOfAllFilesToLoad;
   }

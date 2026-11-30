@@ -294,6 +294,13 @@
         "description": "Pisipiltide vahemälu seaded on vahekaardil „Pisipildid“.",
         "open": "Ava vahekaart „Pisipildid“"
       },
+      "photoData": {
+        "title": "Fotode andmete vahemälu",
+        "description": "Et kaust järgmisel korral kiiremini avaneks, salvestatakse selle fotodest loetud kuupäevad, asukohad ja muud andmed vahemällu ning neid kasutatakse fotode puhul, mis pole vahepeal muutunud.",
+        "size": "Vahemälu suurus: {{size}}",
+        "delete": "Kustuta fotode andmete vahemälu",
+        "confirmDelete": "Kas soovite fotode andmete vahemälu kustutada? Fotod loetakse uuesti, kui nende kaustad järgmisel korral avatakse."
+      },
       "map": {
         "title": "Kaardi vahemälu",
         "description": "Kiiruse huvides salvestatakse piltide tegemise kuupäevad vahemällu kuni {{max}} koha kohta, mida on näidatud Esri World Imagery Waybackiga.",

@@ -113,8 +113,62 @@ The design that was proposed:
 - Not proposed: a hidden file in each folder of photos, as #543 suggested, which writes into the user's folders, and
   an event for another program with a command to load its data.
 
-The owner chose to build it, and to keep it if measurements show that it pays off: first the EXIF thumbnails read
+The owner chose to build it, and to keep it if measurements showed that it pays off: first the EXIF thumbnails read
 when shown, then the index with its section of the Cache tab, each measured on an SSD and on the simulated disk.
+
+## What was built
+
+Three pull requests:
+
+1. **#891**: the Live Photos count in a Set, and `Opened Folder: Files to Read`.
+2. **#892**: the EXIF thumbnails read when they are shown. The main process gives the page a thumbnail's size as shown,
+   or that it is cut short (`ExifThumbnailRead` in `src-shared/exif/exif-read-result.ts`), and the page shows the
+   thumbnail from `plm-file:`, at an address with the photo's orientation and modification time (`exifThumbnailUrl`),
+   which the main process answers by reading the thumbnail again.
+3. **#893**: the photo data cache (`src-main/exif/photo-data-cache.ts`), as proposed: a gzipped JSON file for each folder of
+   photos, named by a hash of the folder's path, in `Photo Data Cache` of the app's user data; a photo found by its
+   name, size, modification time and ctime, from a stat taken before it is read; not kept, a photo changed in the last
+   3 s, one that could not be read, one whose thumbnail could not be extracted, and one whose EXIF thumbnail comes with
+   its bytes. The page asks for the photos of a folder in requests of up to 200, two at once, instead of a request for
+   each photo, and marks the last request of each folder: the main process reads the folder's file at the first and
+   writes it once after the last, leaving out the photos not asked for. The Cache tab shows its size and deletes it,
+   and Delete All Caches deletes it too. `Opened Folder: Files from Cache` tells how many photos came from it.
+
+## Measurements of what was built
+
+The production builds, headless, at Fast quality, so that no thumbnail was made in the background, on the same Apple
+M5, with other work on the computer (a load average of 10 to 18). Each folder was opened twice in one launch: the
+second time is the next time.
+
+The EXIF thumbnails read when shown (#892), against `main` with #891, three times each, interleaved:
+
+| 100,000 photos, median of 3 | Before | After |
+| --- | ---: | ---: |
+| Reading the EXIF data | 45.5 s | 22.7 s |
+| The whole opening | 48.8 s | 26.1 s |
+| Physical footprint of the main process afterwards | 2,078 MB | 175 MB |
+| The page's JS heap | 497 MB | 529 MB |
+
+The photo data cache, against #892 alone. On the simulated disk, each photo's first read waited its turn for 8 ms, and
+the disk was cold again for the second opening, as for a large folder on a USB disk:
+
+| Opening | Without the cache | With the cache |
+| --- | ---: | ---: |
+| 20,000 photos on the simulated disk, first | 190.6 s | 180.8 s |
+| 20,000 photos on the simulated disk, again | 191.3 s | 1.2 s |
+| 100,000 photos on the SSD, first (two runs) | 29.6 s, 27.8 s | 26.4 s, 25.5 s |
+| 100,000 photos on the SSD, again (two runs) | 27.0 s, 29.5 s | 5.3 s, 4.2 s |
+| 271,070 photos on the SSD, first | | 74.7 s |
+| 271,070 photos on the SSD, again | | 23.6 s |
+
+- The second opening read no photo: every one came from the cache.
+- 20,000 photos in one folder, which the main process reads and writes once for its 100 requests: 4.4 s, and again
+  2.9 s. Written again for each request, as the first version of the cache did, it would have taken a time in
+  proportion to the square of the photos, as a review found.
+- Of the 23.6 s for 271,070 photos, the listing took 13.7 s and the cache 8.5 s: on a hard disk, the listing's stats
+  are what is left, minutes by estimate.
+- The cache of the 271,070 photos took 8.0 MB in 1,356 files, 29 bytes a photo. The synthetic photos differ in their
+  dates and positions only, and compress better than most: 40 to 50 bytes a photo by the prototype, 11 to 14 MB.
 
 ## Analytics to look at
 
@@ -125,6 +179,7 @@ in the label.
 | --- | --- | --- | --- |
 | `Opened Folder: Files to Read` | `Files to Read: <n>` | before the photos are read | how many photos, of the formats that the application reads, every folder that started to be read had |
 | `Opened Folder: Files with EXIF` | `Files with EXIF: <n>` | once the photos are read | how many of them had EXIF data, in the folders that were read |
+| `Opened Folder: Files from Cache` | `Files from Cache: <n>` | once the photos are read | how many of them came from the photo data cache, unread |
 | `Opened Folder: Performance` | `Performance (Success): HH:mm:ss.SSS` | when the opening completes | how long it took |
 | `Opened Folder` | none | when an opening starts | with no `Performance` after it, an opening given up |
 | `Window Unresponsive: Main Window`, `Window Responsive Again: Main Window` | `After: <n> s` for the second | when the page stops answering, and answers again | how long it hung (since v1.13.0) |

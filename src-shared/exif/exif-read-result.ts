@@ -51,3 +51,9 @@ export type ExifReadResult =
   | { parse: 'ok'; output: ExifReadOutput; frame?: FrameSize | null; thumbnail: ExifThumbnailRead | null; thumbnailError?: string;
       /** How long parsing and extracting took in the main process, for the performance comparisons. */
       parseMs: number; thumbnailMs: number };
+
+/** What the main process read of photos of a folder, in the order asked, and how many of them came from its cache. */
+export interface PhotosRead {
+  readonly results: ExifReadResult[];
+  readonly fromCache: number;
+}

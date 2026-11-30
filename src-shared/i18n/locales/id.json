@@ -294,6 +294,13 @@
         "description": "Pengaturan cache gambar mini ada di tab “Gambar Mini”.",
         "open": "Buka Tab “Gambar Mini”"
       },
+      "photoData": {
+        "title": "Cache data foto",
+        "description": "Agar folder terbuka lebih cepat lain kali, tanggal, lokasi, dan data lain yang dibaca dari fotonya disimpan dalam cache, dan digunakan untuk foto yang belum berubah sejak itu.",
+        "size": "Ukuran cache: {{size}}",
+        "delete": "Hapus cache data foto",
+        "confirmDelete": "Ingin menghapus cache data foto? Foto akan dibaca ulang saat foldernya dibuka lagi."
+      },
       "map": {
         "title": "Cache peta",
         "description": "Agar lebih cepat, tanggal pengambilan citra disimpan dalam cache untuk hingga {{max}} tempat yang ditampilkan dengan Esri World Imagery Wayback.",

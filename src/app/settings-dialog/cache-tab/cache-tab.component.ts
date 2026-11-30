@@ -6,6 +6,7 @@ import { Logger } from '../../../../src-shared/log/logger';
 import { maxCachedPlaces, WaybackDateCache } from '../../map/leaflet-map/dated-layers/wayback-date-cache';
 import { ConfirmDialogService } from '../../shared/confirm-dialog/confirm-dialog.service';
 import { TranslatePipe } from '../../shared/i18n/translate.pipe';
+import { formatCacheSize } from '../cache-size';
 
 /** A count, as the application's language writes numbers. */
 function formatted(count: number): string {
@@ -15,12 +16,14 @@ function formatted(count: number): string {
 /**
  * The Cache tab of the settings dialog: each cache of the application, and the deleting of all of them.
  * TL;DR: The cache of the thumbnails is on the Thumbnails tab (CacheSettingsComponent), which this opens. The cache of
- * the dates of the map's imagery (WaybackDateCache) is counted and deleted here. Both are deleted at once here.
+ * what was read of the photos (src-main/exif/photo-data-cache.ts) is measured and deleted here, and the cache of the
+ * dates of the map's imagery (WaybackDateCache) counted and deleted. All of them are deleted at once here.
  * Details:
- * - Deleting the map's cache, once the user confirms, needs no restart: the map asks Wayback again for the places
+ * - Deleting the photos' cache or the map's, once the user confirms, needs no restart: the photos of an opened folder
+ *   are in the page, and are read again the next time their folder opens; the map asks Wayback again for the places
  *   looked at.
- * - Deleting all of them deletes the map's first, then has the main process delete the thumbnails' and restart the
- *   app, as Delete Thumbnail Cache does.
+ * - Deleting all of them deletes the map's and the photos' first, then has the main process delete the thumbnails' and
+ *   restart the app, as Delete Thumbnail Cache does.
  */
 @Component({
   selector: 'app-cache-tab',
@@ -34,6 +37,17 @@ export class CacheTabComponent {
 
   /** The link to the Thumbnails tab was clicked. */
   public readonly openThumbnailsTab = output<void>();
+  /** The size of the photos' cache in bytes, once it is measured; null until then, or where it could not be. */
+  protected readonly photoDataBytes = signal<number | null>(null);
+  private readonly photoDataSizeUnavailable = signal(false);
+  protected readonly photoDataSize = computed(() => {
+    const bytes = this.photoDataBytes();
+    const size = bytes !== null ? formatCacheSize(bytes, { kilobytesBelowAMegabyte: true })
+      : t(this.photoDataSizeUnavailable() ? 'settings.cache.sizeUnavailable' : 'settings.cache.sizeLoading');
+    return t('settings.cacheTab.photoData.size', { size });
+  });
+  /** Whether the photos' cache can be deleted: it holds something, or its size could not be measured, which says nothing. */
+  protected readonly canDeletePhotoData = computed(() => this.photoDataSizeUnavailable() || (this.photoDataBytes() ?? 0) > 0);
   /** How many places the map's cache keeps, once they are counted. */
   protected readonly mapPlaces = signal<number | null>(null);
   protected readonly mapDescription = t('settings.cacheTab.map.description', { max: formatted(maxCachedPlaces) });
@@ -43,7 +57,33 @@ export class CacheTabComponent {
   });
 
   constructor() {
+    void this.measurePhotoDataCache();
     this.waybackDateCache.count().then(count => this.mapPlaces.set(count));
+  }
+
+  private async measurePhotoDataCache(): Promise<void> {
+    try {
+      this.photoDataBytes.set(await bridge().photoDataCache.size());
+      this.photoDataSizeUnavailable.set(false);
+    } catch (error) {
+      Logger.error('Failed to measure the photo data cache.', error);
+      this.photoDataBytes.set(null);
+      this.photoDataSizeUnavailable.set(true);
+    }
+  }
+
+  /** Once the user confirms, deletes what was read of the photos, which their folders read again when they open. */
+  public async deletePhotoDataCache(): Promise<void> {
+    const isOkPressed = await this.confirmDialogService.confirm(t('settings.cacheTab.photoData.confirmDelete'));
+    if (!isOkPressed)
+      return;
+    Logger.info('Delete the photo data cache.');
+    try {
+      await bridge().photoDataCache.delete();
+    } catch (error) {
+      Logger.error('Failed to delete the photo data cache.', error);
+    }
+    await this.measurePhotoDataCache();
   }
 
   /** Once the user confirms, forgets the dates of the map's imagery, which the map asks Wayback for again. */
@@ -56,13 +96,17 @@ export class CacheTabComponent {
     this.mapPlaces.set(0);
   }
 
-  /** Once the user confirms, deletes the map's cache, then has the main process delete the thumbnails' and restart. */
+  /**
+   * Once the user confirms, deletes the map's cache and the photos', then has the main process delete the thumbnails'
+   * and restart.
+   */
   public async deleteAllCaches(): Promise<void> {
     const isOkPressed = await this.confirmDialogService.confirm(t('settings.cacheTab.all.confirmDelete'));
     if (!isOkPressed)
       return;
     Logger.info('Delete all caches, which restarts the application.');
     await this.waybackDateCache.clear();
+    await bridge().photoDataCache.delete().catch(error => Logger.error('Failed to delete the photo data cache.', error));
     // The main process empties the thumbnails' cache, then restarts the app, which ends this page.
     bridge().thumbnailCache.deleteAndRestart()
       .catch(error => Logger.error('Failed to delete the thumbnail cache.', error));
