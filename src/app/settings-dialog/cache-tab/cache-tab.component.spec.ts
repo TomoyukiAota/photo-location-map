@@ -102,6 +102,7 @@ describe('CacheTabComponent', () => {
 
     await rendered(() => expect(text('.cache-tab-map-size')).toBe('Cache size: 1 kB'));
     expect(text('.cache-tab-map-count')).toBe('Places cached: 0');
+    expect(button('.cache-tab-delete-map').disabled).toBe(false);
     button('.cache-tab-delete-map').click();
 
     await rendered(() => expect(text('.cache-tab-map-size')).toBe('Cache size: 0 kB'));
