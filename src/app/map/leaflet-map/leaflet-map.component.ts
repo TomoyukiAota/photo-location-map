@@ -15,7 +15,7 @@ import { BooleanSetting } from '../../../../src-shared/user-settings/boolean-set
 import { currentUserSettings } from '../../../../src-shared/user-settings/user-settings';
 import { DirectoryTreeViewSelectionService } from '../../directory-tree-view/directory-tree-view-selection.service';
 import { Photo } from '../../shared/model/photo.model';
-import { PhotoRevealService } from '../../shared/service/photo-reveal.service';
+import { MapRevealMove, MapRevealRequest, PhotoRevealService } from '../../shared/service/photo-reveal.service';
 import { PinnedPhotoService } from '../../shared/service/pinned-photo.service';
 import { PhotoClusterViewerComponent, sortByShootingTime } from '../../photo-cluster-viewer/photo-cluster-viewer.component';
 import { PhotoInfoViewerComponent } from '../../photo-info-viewer/photo-info-viewer.component';
@@ -142,8 +142,11 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
   // What is needed to reveal a photo once the map shows it. The effect that asks the map to render the pinned photos
   // runs a moment after they change, and the render may wait for a moment more (renderMapWithThrottling), so a
   // request to reveal a photo that the request has just pinned comes before both.
-  // - The photo to reveal, until the map shows the photos pinned now.
-  private photoToReveal: Photo | null = null;
+  // - The reveal asked for, until the map shows the photos pinned now.
+  private photoToReveal: MapRevealRequest | null = null;
+  // - How many requests to reveal a photo or to close the popup have come: a reveal that waits for the map to be still
+  //   gives way to a later request, as when a shortcut held down goes through the photos.
+  private revealRequests = 0;
   // - The pinned photos that the map was last asked to render.
   private pinnedPhotosToRender: readonly Photo[] | null = null;
   // - Whether the map is about to render.
@@ -152,7 +155,10 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
   constructor() {
     this.photoRevealService.revealInMapRequested
       .pipe(takeUntilDestroyed())
-      .subscribe(photo => this.handleRevealInMapRequested(photo));
+      .subscribe(request => this.handleRevealInMapRequested(request));
+    this.photoRevealService.mapPopupCloseRequested
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.handleMapPopupCloseRequested());
   }
 
   private get selectedBaseLayerName(): string {
@@ -235,7 +241,7 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
 
   /**
    * Shows the photos in place of those that the map showed: the markers and route change, and the view moves to them, as
-   * it did when the map was made for them, without an animation, as Reveal in Map moves it.
+   * it did when the map was made for them, without an animation, as Show in Map moves it.
    * - Several photos: the view fits them, at maxZoomToShowPhotos at the most.
    * - One photo: its popup opens in the middle of the map, at maxZoomToShowPhotos; or at the map's zoom when the map
    *   showed one photo before, as Photo Taken Before and Photo Taken After go from one photo to the next.
@@ -916,7 +922,8 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
           marker.getElement()?.focus({ preventScroll: true });
         } else {
           this.map.closePopup(popup);
-          this.photoToReveal = photo;
+          this.revealRequests++;
+          this.photoToReveal = { photo, move: 'toMiddle' };
         }
       },
       dismiss: () => {
@@ -989,11 +996,23 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
   }
 
   //#region --- Reveal ---
-  /** A request to reveal a photo, which is pinned by then (PhotoRevealService.revealInMap()). */
-  private handleRevealInMapRequested(photo: Photo): void {
-    logger.info(`Reveal ${photo.path}`);
-    this.photoToReveal = photo;
+  /** A request to reveal a photo, which is pinned by then (PhotoRevealService). */
+  private handleRevealInMapRequested(request: MapRevealRequest): void {
+    logger.info(`Reveal ${request.photo.path}, moving the map ${request.move === 'asClick' ? 'as a click does' : 'to have it in the middle'}`);
+    this.revealRequests++;
+    this.photoToReveal = request;
     this.revealPhotoToReveal();
+  }
+
+  /**
+   * A request to show no popup, for a photo that the map does not show, which Show Photo Taken Before or After goes to
+   * (PhotoRevealService.revealInMapWithoutPinning()): the popup open closes, and a reveal still to come is forgotten.
+   */
+  private handleMapPopupCloseRequested(): void {
+    logger.info('Close the popup, for a photo that the map does not show');
+    this.revealRequests++;
+    this.photoToReveal = null;
+    this.map?.closePopup();
   }
 
   /** Whether the map shows the photos that are pinned now, with no render to come. */
@@ -1004,36 +1023,49 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
 
   /** Reveals the photo to reveal, once the map shows the photos pinned now: right away, or after it has rendered them. */
   private revealPhotoToReveal(): void {
-    const photo = this.photoToReveal;
-    if (!photo || !this.showsPinnedPhotos())
+    const request = this.photoToReveal;
+    if (!request || !this.showsPinnedPhotos())
       return;
 
     this.photoToReveal = null;
-    const marker = this.markers.get(photo.path);
+    const marker = this.markers.get(request.photo.path);
     if (marker)
-      this.revealMarker(marker, photo);
+      this.revealMarker(marker, request.photo, request.move);
     else
-      logger.warn(logged`Cannot reveal ${photo.path}, which is not on the map.`);
+      logger.warn(logged`Cannot reveal ${request.photo.path}, which is not on the map.`);
   }
 
   /**
    * Shows a photo's marker as a click on it shows it: with its popup open; or, for a photo taken at the place of
-   * others, with the popup of their cluster, with the photo's tile chosen. The map moves there without an animation,
-   * to the zoom level at which the marker or that cluster is shown (viewToReveal()), keeping a higher one, and the
-   * popup is in the middle of the map, with its marker, as the popup of a folder's only photo is.
+   * others, with the popup of their cluster, with the photo's tile chosen. For `move` 'toMiddle', the map moves there
+   * without an animation, to the zoom level at which the marker or that cluster is shown (viewToReveal()), keeping a
+   * higher one, and the popup is in the middle of the map, with its marker, as the popup of a folder's only photo is.
+   * For 'asClick', the map stays where it is when it shows the marker by itself, or the photo in the popup open, as
+   * after a click on the marker or the tile; elsewhere, it moves as for 'toMiddle'.
+   * A later request to reveal a photo or to close the popup, which comes before the map is still, ends this one.
    */
-  private revealMarker(marker: Marker, photo: Photo): void {
+  private revealMarker(marker: Marker, photo: Photo, move: MapRevealMove): void {
     const map = this.map;
     const markerClusterGroup = this.markerClusterGroup;
+    const request = this.revealRequests;
     this.whenStill(map, markerClusterGroup, () => {
+      if (request !== this.revealRequests)
+        return;
       if (this.popupOpen !== this.overlappingPhotoPickerPopup && this.photosOfOpenPopup.shows(marker)) {
-        this.revealInPopupOpen(photo);
+        this.revealInPopupOpen(photo, move);
+        return;
+      }
+      if (move === 'asClick' && this.isMarkerOnScreen(marker, map.getContainer().getBoundingClientRect())) {
+        // Leaflet pans the map as much as the popup needs to be in view, as for a click (autoPan).
+        this.openPhotoPopup(marker);
         return;
       }
       const view = viewToReveal(marker as unknown as ClusteredMarker, map.getMaxZoom());
       this.userZoom?.cancel();
       map.setView(view.center, Math.max(map.getZoom(), view.zoom), { animate: false });
       this.whenStill(map, markerClusterGroup, () => {
+        if (request !== this.revealRequests)
+          return;
         const shown = markerClusterGroup.getVisibleParent(marker);
         if (shown === marker) {
           this.centerOnPopup(this.openPhotoPopup(marker));
@@ -1048,14 +1080,16 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
 
   /**
    * Reveals a photo that the popup open shows, whose marker the map keeps under the popup at every zoom
-   * (PhotosOfOpenPopup): its tile is chosen in a cluster's popup, and the popup comes to the middle of the map.
+   * (PhotosOfOpenPopup): its tile is chosen in a cluster's popup, and the popup comes to the middle of the map, unless
+   * `move` is 'asClick', which leaves the map as a click on the tile does.
    */
-  private revealInPopupOpen(photo: Photo): void {
+  private revealInPopupOpen(photo: Photo, move: MapRevealMove): void {
     const popup = this.popupOpen;
     const viewer = this.viewerOfClusterPopup.get(popup);
     if (viewer)
       this.giveViewerPhotos(viewer, this.markersOfPopup.get(popup).map(photoOf), photo);
-    this.centerOnPopup(popup);
+    if (move === 'toMiddle')
+      this.centerOnPopup(popup);
   }
 
   /**

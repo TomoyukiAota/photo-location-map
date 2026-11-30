@@ -6,7 +6,8 @@
     "ok": "OK",
     "cancel": "Скасувати",
     "close": "Закрити",
-    "ctrlKey": "Ctrl"
+    "ctrlKey": "Ctrl",
+    "shiftKey": "Shift"
   },
   "dateTime": {
     "weekdayPattern": "ddd"
@@ -96,13 +97,16 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Повернути мініатюру",
     "menu": {
+      "show": "Показати",
+      "revealInMap": "На карті",
+      "revealInSidebar": "На бічній панелі",
+      "showPrevious": "Фотографія, знята до неї",
+      "showNext": "Фотографія, знята після неї",
       "selection": "Вибір",
       "selectOnlyThis": "Лише цей файл",
       "selectPrevious": "Фотографія, знята до неї",
       "selectNext": "Фотографія, знята після неї",
       "openFolder": "Відкрити папку",
-      "revealInMap": "Показати на карті",
-      "revealInSidebar": "Показати на бічній панелі",
       "google": "Google",
       "openGoogleMaps": "Відкрити Google Карти",
       "openGoogleStreetView": "Відкрити Google Street View",

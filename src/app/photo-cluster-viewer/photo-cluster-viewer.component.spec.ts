@@ -20,6 +20,15 @@ describe('sortByShootingTime', () => {
     // The photos that it was given stay in their order.
     expect(photos.map(each => each.name)).toEqual(['d.jpg', 'late.jpg', 'b.jpg', 'early.jpg', 'noon.jpg']);
   });
+
+  it('puts the photos taken at the same time by their names, then by their paths, as Show Photo Taken After goes through them', () => {
+    const inFolder = (folder: string, name: string) => Object.assign(photo(name, 9), { path: `/photos/${folder}/${name}` });
+    const photos = [inFolder('b', 'IMG_0002.JPG'), inFolder('a', 'img_0003.jpg'), inFolder('a', 'IMG_0002.JPG'), inFolder('a', 'IMG_0001.JPG')];
+
+    expect(sortByShootingTime(photos).map(each => each.path)).toEqual([
+      '/photos/a/IMG_0001.JPG', '/photos/a/IMG_0002.JPG', '/photos/b/IMG_0002.JPG', '/photos/a/img_0003.jpg',
+    ]);
+  });
 });
 
 describe('PhotoClusterViewerComponent', () => {

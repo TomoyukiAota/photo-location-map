@@ -6,7 +6,8 @@
     "ok": "OK",
     "cancel": "Hủy",
     "close": "Đóng",
-    "ctrlKey": "Ctrl"
+    "ctrlKey": "Ctrl",
+    "shiftKey": "Shift"
   },
   "dateTime": {
     "weekdayPattern": "ddd"
@@ -96,13 +97,16 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Xoay hình thu nhỏ",
     "menu": {
+      "show": "Hiển thị",
+      "revealInMap": "Trên bản đồ",
+      "revealInSidebar": "Trong thanh bên",
+      "showPrevious": "Ảnh chụp trước đó",
+      "showNext": "Ảnh chụp sau đó",
       "selection": "Lựa chọn",
       "selectOnlyThis": "Chỉ tệp này",
       "selectPrevious": "Ảnh chụp trước đó",
       "selectNext": "Ảnh chụp sau đó",
       "openFolder": "Mở thư mục",
-      "revealInMap": "Hiển thị trên bản đồ",
-      "revealInSidebar": "Hiển thị trong thanh bên",
       "google": "Google",
       "openGoogleMaps": "Mở Google Maps",
       "openGoogleStreetView": "Mở Google Street View",

@@ -6,7 +6,8 @@
     "ok": "OK",
     "cancel": "Annuler",
     "close": "Fermer",
-    "ctrlKey": "Ctrl"
+    "ctrlKey": "Ctrl",
+    "shiftKey": "Maj"
   },
   "dateTime": {
     "weekdayPattern": "ddd"
@@ -96,13 +97,16 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Faire pivoter la vignette",
     "menu": {
+      "show": "Afficher",
+      "revealInMap": "Sur la carte",
+      "revealInSidebar": "Dans la barre latérale",
+      "showPrevious": "Photo prise avant",
+      "showNext": "Photo prise après",
       "selection": "Sélection",
       "selectOnlyThis": "Uniquement ce fichier",
       "selectPrevious": "Photo prise avant",
       "selectNext": "Photo prise après",
       "openFolder": "Ouvrir le dossier",
-      "revealInMap": "Afficher sur la carte",
-      "revealInSidebar": "Afficher dans la barre latérale",
       "google": "Google",
       "openGoogleMaps": "Ouvrir Google Maps",
       "openGoogleStreetView": "Ouvrir Google Street View",

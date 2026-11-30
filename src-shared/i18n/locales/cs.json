@@ -6,7 +6,8 @@
     "ok": "OK",
     "cancel": "Zrušit",
     "close": "Zavřít",
-    "ctrlKey": "Ctrl"
+    "ctrlKey": "Ctrl",
+    "shiftKey": "Shift"
   },
   "dateTime": {
     "weekdayPattern": "ddd"
@@ -96,13 +97,16 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Otočit miniaturu",
     "menu": {
+      "show": "Zobrazit",
+      "revealInMap": "Na mapě",
+      "revealInSidebar": "V postranním panelu",
+      "showPrevious": "Fotka pořízená předtím",
+      "showNext": "Fotka pořízená potom",
       "selection": "Výběr",
       "selectOnlyThis": "Jen tento soubor",
       "selectPrevious": "Fotka pořízená předtím",
       "selectNext": "Fotka pořízená potom",
       "openFolder": "Otevřít složku",
-      "revealInMap": "Zobrazit na mapě",
-      "revealInSidebar": "Zobrazit v postranním panelu",
       "google": "Google",
       "openGoogleMaps": "Otevřít Mapy Google",
       "openGoogleStreetView": "Otevřít Google Street View",

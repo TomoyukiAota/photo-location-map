@@ -2,24 +2,13 @@ import { computed, effect, inject, Service } from '@angular/core';
 import { bridge } from '../../../../src-shared/bridge/plm-bridge';
 import { IpcParams } from '../../../../src-shared/ipc/ipc-params';
 import { Logger } from '../../../../src-shared/log/logger';
-import {
-  compareByShootingTime,
-  compareNames,
-  shootingTimeOf,
-} from '../../directory-tree-view/dir-tree-view-sort/dir-tree-view-sort-comparison';
 import { DirectoryTreeViewDataService } from '../../directory-tree-view/directory-tree-view-data.service';
 import { DirectoryTreeViewSelectionService } from '../../directory-tree-view/directory-tree-view-selection.service';
 import { NestedNode } from '../../directory-tree-view/directory-tree-view.model';
 import { PhotoDataService } from './photo-data.service';
 import { PhotoRevealService } from './photo-reveal.service';
 import { SelectedPhotoService } from './selected-photo.service';
-
-/** The photos that Select Previous and Select Next go through, by their paths, in the order that they were taken. */
-interface ShootingOrder {
-  readonly paths: readonly string[];
-  /** Where each path is in `paths`. */
-  readonly indexes: ReadonlyMap<string, number>;
-}
+import { neighborIn, ShootingOrder, shootingOrderOf } from './shooting-order';
 
 type MenuState = IpcParams.PhotoSelection.UpdateSelectPreviousNextMenus;
 
@@ -30,25 +19,19 @@ function selectableFiles(nodes: readonly NestedNode[]): NestedNode[] {
     : selectableFiles(node.children));
 }
 
-/** The order of two paths of the same name and time: by their letters, whatever their case, then by their case. */
-function comparePaths(a: string, b: string): number {
-  return compareNames(a, b) || (a < b ? -1 : a > b ? 1 : 0);
-}
-
 /**
  * Select Previous and Select Next: they select only the photo taken just before or just after a photo, as Select
  * Only This does for the photo itself, in a photo's menu (MoreOptionsMenuComponent) and, for the one selected photo,
  * in the Selection menu (src-main/menu/selection-menu.ts). Both menus show them as "Photo Taken Before" and "Photo
  * Taken After", which say by what order they go: "Select Previous" told a person neither that nor what it selects.
  * TL;DR: The photos are those that can be selected, which have location data, in the folder tree's order "By Date
- * Taken", ascending, over the whole opened folder rather than within each of its folders: a trip from its beginning to
- * its end, whatever subfolders its photos are in. There is no photo before the first or after the last.
- * Details: The order is by the shooting time of the tree's sort, DateTimeOriginal or the file's modified time, and
- * by name for photos taken at the same time, as in the tree (dir-tree-view-sort-comparison.ts). Photos of the same
- * time and name, in two subfolders, are in the order of their paths. It is made from the tree that the folder opened
- * with, once it is needed, and kept until another folder opens. The selected photo's row of the tree is shown, as
- * Reveal in Sidebar shows a row, but the sidebar scrolls to it only when it does not show all of it: a step to the
- * next row moves the sidebar only when the row would be out of sight.
+ * Taken", ascending, over the whole opened folder (shootingOrderOf()). There is no photo before the first or after the
+ * last.
+ * Details: The order is made from the tree that the folder opened with, once it is needed, and kept until another
+ * folder opens. The selected photo's row of the tree is shown, as Show in Sidebar shows a row, but the sidebar scrolls
+ * to it only when it does not show all of it: a step to the next row moves the sidebar only when the row would be out
+ * of sight. Show Photo Taken Before and After go through every photo in the same order, without selecting them
+ * (ShowPreviousNextService).
  */
 @Service()
 export class SelectPreviousNextService {
@@ -58,16 +41,8 @@ export class SelectPreviousNextService {
   private readonly photoRevealService = inject(PhotoRevealService);
   private readonly selectedPhotoService = inject(SelectedPhotoService);
 
-  private readonly order = computed<ShootingOrder>(() => {
-    const files = selectableFiles(this.directoryTreeViewDataService.tree()).map(node => ({
-      path: node.path,
-      name: node.name,
-      shootingTime: shootingTimeOf(this.photoDataService.getPhoto(node.path), node.fsStats.mtime),
-    }));
-    files.sort((a, b) => compareByShootingTime(a, b) || comparePaths(a.path, b.path));
-    const paths = files.map(file => file.path);
-    return { paths, indexes: new Map(paths.map((path, index) => [path, index])) };
-  });
+  private readonly order = computed<ShootingOrder>(() => shootingOrderOf(
+    selectableFiles(this.directoryTreeViewDataService.tree()), path => this.photoDataService.getPhoto(path)));
 
   /** The path of the one selected photo, which the Selection menu's items act on; null when none or several are. */
   private readonly onlySelectedPhotoPath = computed<string | null>(() => {
@@ -143,8 +118,6 @@ export class SelectPreviousNextService {
   }
 
   private neighborOf(photoPath: string, offset: -1 | 1): string | null {
-    const { paths, indexes } = this.order();
-    const index = indexes.get(photoPath);
-    return index === undefined ? null : paths[index + offset] ?? null;
+    return neighborIn(this.order(), photoPath, offset);
   }
 }

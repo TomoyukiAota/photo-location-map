@@ -6,7 +6,8 @@
     "ok": "确定",
     "cancel": "取消",
     "close": "关闭",
-    "ctrlKey": "Ctrl"
+    "ctrlKey": "Ctrl",
+    "shiftKey": "Shift"
   },
   "dateTime": {
     "weekdayPattern": "ddd"
@@ -96,13 +97,16 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "旋转缩略图",
     "menu": {
+      "show": "显示",
+      "revealInMap": "在地图上",
+      "revealInSidebar": "在边栏中",
+      "showPrevious": "前一张拍摄的照片",
+      "showNext": "后一张拍摄的照片",
       "selection": "选择",
       "selectOnlyThis": "仅此文件",
       "selectPrevious": "前一张拍摄的照片",
       "selectNext": "后一张拍摄的照片",
       "openFolder": "打开文件夹",
-      "revealInMap": "在地图上显示",
-      "revealInSidebar": "在边栏中显示",
       "google": "Google",
       "openGoogleMaps": "打开 Google 地图",
       "openGoogleStreetView": "打开 Google 街景",

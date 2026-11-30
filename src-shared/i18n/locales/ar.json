@@ -6,7 +6,8 @@
     "ok": "موافق",
     "cancel": "إلغاء",
     "close": "إغلاق",
-    "ctrlKey": "Ctrl"
+    "ctrlKey": "Ctrl",
+    "shiftKey": "Shift"
   },
   "dateTime": {
     "weekdayPattern": "ddd"
@@ -96,13 +97,16 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "تدوير الصورة المصغّرة",
     "menu": {
+      "show": "عرض",
+      "revealInMap": "على الخريطة",
+      "revealInSidebar": "في الشريط الجانبي",
+      "showPrevious": "الصورة الملتقطة قبلها",
+      "showNext": "الصورة الملتقطة بعدها",
       "selection": "التحديد",
       "selectOnlyThis": "هذا الملف فقط",
       "selectPrevious": "الصورة الملتقطة قبلها",
       "selectNext": "الصورة الملتقطة بعدها",
       "openFolder": "فتح المجلد",
-      "revealInMap": "عرض على الخريطة",
-      "revealInSidebar": "عرض في الشريط الجانبي",
       "google": "Google",
       "openGoogleMaps": "فتح خرائط Google",
       "openGoogleStreetView": "فتح Google Street View",

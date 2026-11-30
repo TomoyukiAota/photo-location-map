@@ -6,7 +6,8 @@
     "ok": "Labi",
     "cancel": "Atcelt",
     "close": "Aizvērt",
-    "ctrlKey": "Ctrl"
+    "ctrlKey": "Ctrl",
+    "shiftKey": "Shift"
   },
   "dateTime": {
     "weekdayPattern": "ddd"
@@ -96,13 +97,16 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Pagriezt sīktēlu",
     "menu": {
+      "show": "Rādīt",
+      "revealInMap": "Kartē",
+      "revealInSidebar": "Sānjoslā",
+      "showPrevious": "Pirms tam uzņemtais fotoattēls",
+      "showNext": "Pēc tam uzņemtais fotoattēls",
       "selection": "Atlase",
       "selectOnlyThis": "Tikai šis fails",
       "selectPrevious": "Pirms tam uzņemtais fotoattēls",
       "selectNext": "Pēc tam uzņemtais fotoattēls",
       "openFolder": "Atvērt mapi",
-      "revealInMap": "Rādīt kartē",
-      "revealInSidebar": "Rādīt sānjoslā",
       "google": "Google",
       "openGoogleMaps": "Atvērt Google Maps",
       "openGoogleStreetView": "Atvērt Google Street View",

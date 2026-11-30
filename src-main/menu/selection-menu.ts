@@ -62,23 +62,27 @@ export const selectionMenuTemplate: MenuItemConstructorOptions = {
     // Select Previous and Select Next, shown as Photo Taken Before and Photo Taken After: the photo taken just before
     // or just after the one selected photo, which the renderer enables these for
     // (src/app/shared/service/select-previous-next.service.ts).
-    // TL;DR: Cmd+Left and Cmd+Right on macOS, Ctrl+Left and Ctrl+Right on Windows and Linux: the arrows that photo
-    // viewers go through photos with, earlier to the left as the chart lays the time out, with a modifier that lets
-    // the page have them first, so that a text field keeps them.
+    // TL;DR: Shift+Cmd+Left and Shift+Cmd+Right on macOS, Ctrl+Shift+Left and Ctrl+Shift+Right on Windows and Linux:
+    // the arrows that photo viewers go through photos with, earlier to the left as the chart lays the time out, with a
+    // modifier that lets the page have them first, so that a text field keeps them, and with Shift, which selects, as
+    // Shift with an arrow extends what is selected in a text field and in the file managers. Without Shift, the same
+    // arrows show the photo taken before or after without selecting it (Show Photo Taken Before and After, in a
+    // photo's menu).
     // Details:
     // - Electron gives an accelerator only a key that the page leaves unhandled, as Electron 45.3 and Chromium 156
     //   have it. On Windows and Linux, the page's views::WebView takes every key to the page first. On macOS,
     //   Chromium takes a key with Cmd to the page first, an arrow key too: its Function flag, which macOS sets for an
     //   arrow, does not count (RenderWidgetHostViewCocoa's keyEvent:wasKeyEquivalent:,
     //   ui::cocoa::ModifierMaskForKeyEvent).
-    // - In a text field, the page moves the caret with them, to the start or the end of the line on macOS and by a
-    //   word on Windows and Linux, so the menu does not get them there: the Language dialog's search, a text on the
-    //   map and the filter of the thumbnails' errors keep them.
+    // - In a text field, the page selects with them, to the start or the end of the line on macOS and by a word on
+    //   Windows and Linux, so the menu does not get them there: the Language dialog's search, a text on the map and
+    //   the filter of the thumbnails' errors keep them.
     // - Leaflet leaves a key with Ctrl or Cmd to others: its arrows, which pan the map, are without one. The folder
     //   tree's key manager would take them for its arrows, which it does not, unlike the CDK's
     //   (src/app/directory-tree-view/dir-tree-view-key-manager.ts).
     // - Not the system's: macOS moves between spaces with Ctrl+Left and Ctrl+Right, hence Cmd there, and Windows
-    //   snaps a window with Win+Left and Win+Right.
+    //   snaps a window with Win+Left and Win+Right, and moves it to another display with Win+Shift+Left and
+    //   Win+Shift+Right.
     // - The keys are written once, in src-shared/shortcut/shortcut.ts, for this menu and for a photo's menu, which has
     //   these items too, shows their shortcuts and takes them while it is open.
     {

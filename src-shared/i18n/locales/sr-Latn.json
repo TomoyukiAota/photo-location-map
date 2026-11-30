@@ -6,7 +6,8 @@
     "ok": "U redu",
     "cancel": "Otkaži",
     "close": "Zatvori",
-    "ctrlKey": "Ctrl"
+    "ctrlKey": "Ctrl",
+    "shiftKey": "Shift"
   },
   "dateTime": {
     "weekdayPattern": "ddd"
@@ -96,13 +97,16 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Rotiraj sličicu",
     "menu": {
+      "show": "Prikaži",
+      "revealInMap": "Na mapi",
+      "revealInSidebar": "Na bočnoj traci",
+      "showPrevious": "Fotografija snimljena pre",
+      "showNext": "Fotografija snimljena posle",
       "selection": "Izbor",
       "selectOnlyThis": "Samo ova datoteka",
       "selectPrevious": "Fotografija snimljena pre",
       "selectNext": "Fotografija snimljena posle",
       "openFolder": "Otvori fasciklu",
-      "revealInMap": "Prikaži na mapi",
-      "revealInSidebar": "Prikaži na bočnoj traci",
       "google": "Google",
       "openGoogleMaps": "Otvori Google mape",
       "openGoogleStreetView": "Otvori Google Street View",

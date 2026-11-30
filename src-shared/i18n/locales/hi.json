@@ -6,7 +6,8 @@
     "ok": "ठीक है",
     "cancel": "रद्द करें",
     "close": "बंद करें",
-    "ctrlKey": "Ctrl"
+    "ctrlKey": "Ctrl",
+    "shiftKey": "Shift"
   },
   "dateTime": {
     "weekdayPattern": "ddd"
@@ -96,13 +97,16 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "थंबनेल घुमाएँ",
     "menu": {
+      "show": "दिखाएँ",
+      "revealInMap": "मैप पर",
+      "revealInSidebar": "साइडबार में",
+      "showPrevious": "इससे पहले ली गई फ़ोटो",
+      "showNext": "इसके बाद ली गई फ़ोटो",
       "selection": "चयन",
       "selectOnlyThis": "सिर्फ़ यह फ़ाइल",
       "selectPrevious": "इससे पहले ली गई फ़ोटो",
       "selectNext": "इसके बाद ली गई फ़ोटो",
       "openFolder": "फ़ोल्डर खोलें",
-      "revealInMap": "मैप पर दिखाएँ",
-      "revealInSidebar": "साइडबार में दिखाएँ",
       "google": "Google",
       "openGoogleMaps": "Google Maps खोलें",
       "openGoogleStreetView": "Google Street View खोलें",

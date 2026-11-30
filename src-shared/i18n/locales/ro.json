@@ -6,7 +6,8 @@
     "ok": "OK",
     "cancel": "Anulează",
     "close": "Închide",
-    "ctrlKey": "Ctrl"
+    "ctrlKey": "Ctrl",
+    "shiftKey": "Shift"
   },
   "dateTime": {
     "weekdayPattern": "ddd"
@@ -96,13 +97,16 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Rotește miniatura",
     "menu": {
+      "show": "Afișează",
+      "revealInMap": "Pe hartă",
+      "revealInSidebar": "În bara laterală",
+      "showPrevious": "Poza făcută înaintea ei",
+      "showNext": "Poza făcută după ea",
       "selection": "Selecție",
       "selectOnlyThis": "Doar acest fișier",
       "selectPrevious": "Poza făcută înaintea ei",
       "selectNext": "Poza făcută după ea",
       "openFolder": "Deschide dosarul",
-      "revealInMap": "Afișează pe hartă",
-      "revealInSidebar": "Afișează în bara laterală",
       "google": "Google",
       "openGoogleMaps": "Deschide Google Maps",
       "openGoogleStreetView": "Deschide Google Street View",

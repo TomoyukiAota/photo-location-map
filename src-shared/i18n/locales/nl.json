@@ -6,7 +6,8 @@
     "ok": "OK",
     "cancel": "Annuleer",
     "close": "Sluit",
-    "ctrlKey": "Ctrl"
+    "ctrlKey": "Ctrl",
+    "shiftKey": "Shift"
   },
   "dateTime": {
     "weekdayPattern": "ddd"
@@ -96,13 +97,16 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Roteer miniatuur",
     "menu": {
+      "show": "Toon",
+      "revealInMap": "Op de kaart",
+      "revealInSidebar": "In de zijbalk",
+      "showPrevious": "Eerder gemaakte foto",
+      "showNext": "Later gemaakte foto",
       "selection": "Selectie",
       "selectOnlyThis": "Alleen dit bestand",
       "selectPrevious": "Eerder gemaakte foto",
       "selectNext": "Later gemaakte foto",
       "openFolder": "Open map",
-      "revealInMap": "Toon op de kaart",
-      "revealInSidebar": "Toon in de zijbalk",
       "google": "Google",
       "openGoogleMaps": "Open Google Maps",
       "openGoogleStreetView": "Open Google Street View",

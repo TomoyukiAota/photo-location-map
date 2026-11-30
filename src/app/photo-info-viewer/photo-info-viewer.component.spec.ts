@@ -24,8 +24,11 @@ import {
   selectNextShortcut,
   selectPreviousShortcut,
   shortcutText,
+  showNextShortcut,
+  showPreviousShortcut,
 } from '../../../src-shared/shortcut/shortcut';
 import { SelectPreviousNextService } from '../shared/service/select-previous-next.service';
+import { ShowPreviousNextService } from '../shared/service/show-previous-next.service';
 import { HeifImageSource } from '../heif-thumbnail/heif-image-source';
 import { HeifThumbnailService } from '../heif-thumbnail/heif-thumbnail.service';
 import { JpegPngImageSource } from '../jpeg-png-thumbnail/jpeg-png-image-source';
@@ -777,7 +780,7 @@ describe('PhotoInfoViewerComponent', () => {
       return menus().at(-1);
     }
 
-    it('opens above the page, with what can be done with a photo that has a location, and the submenus of Select and Google', async () => {
+    it('opens above the page, with what can be done with a photo that has a location, and the submenus of Show, Select and Google', async () => {
       await showWithMenu(cameraPhoto(), 'leaflet-map-popup');
       expect(menus()).toEqual([]);
       expect(button('More Options').getAttribute('aria-haspopup')).toBe('menu');
@@ -788,15 +791,20 @@ describe('PhotoInfoViewerComponent', () => {
       expect(element.contains(menu)).toBe(false);
       expect(menu.getAttribute('role')).toBe('menu');
       expect(button('More Options').getAttribute('aria-expanded')).toBe('true');
-      expect(textsOf(menu)).toEqual(['Select', 'Reveal in Sidebar', 'Open Folder', 'Google', 'View Data']);
-      expect(itemsOf(menu).map(each => each.getAttribute('aria-haspopup'))).toEqual(['menu', null, null, 'menu', null]);
-      await click(item(menu, 'Select'));
+      expect(textsOf(menu)).toEqual(['Show', 'Select', 'Open Folder', 'Google', 'View Data']);
+      expect(itemsOf(menu).map(each => each.getAttribute('aria-haspopup'))).toEqual(['menu', 'menu', null, 'menu', null]);
+      await click(item(menu, 'Show'));
       expect(menus()).toHaveLength(2);
-      expect(textsOf(menus()[1])).toEqual(['Only This', 'Photo Taken Before', 'Photo Taken After']);
+      expect(textsOf(menus()[1])).toEqual(['In Sidebar', 'Photo Taken Before', 'Photo Taken After']);
       // The pointer on another item closes the submenu, and opens that item's submenu.
+      item(menu, 'Select').dispatchEvent(new MouseEvent('mouseenter'));
+      await vi.waitFor(() => expect(menus().map(textsOf)).toEqual([
+        ['Show', 'Select', 'Open Folder', 'Google', 'View Data'],
+        ['Only This', 'Photo Taken Before', 'Photo Taken After'],
+      ]));
       item(menu, 'Google').dispatchEvent(new MouseEvent('mouseenter'));
       await vi.waitFor(() => expect(menus().map(textsOf)).toEqual([
-        ['Select', 'Reveal in Sidebar', 'Open Folder', 'Google', 'View Data'],
+        ['Show', 'Select', 'Open Folder', 'Google', 'View Data'],
         ['Open Google Maps', 'Open Google Earth', 'Open Google Street View'],
       ]));
     });
@@ -805,12 +813,51 @@ describe('PhotoInfoViewerComponent', () => {
       const revealInMap = vi.spyOn(TestBed.inject(PhotoRevealService), 'revealInMap').mockImplementation(() => undefined);
       await showWithMenu(cameraPhoto(), 'dir-tree-view');
 
-      const menu = await open();
+      expect(textsOf(await open())).toEqual(['Show', 'Select', 'Open Folder', 'Google', 'View Data']);
+      await click(button('More Options'));
+      await closed();
+      const show = await open('Show');
 
-      expect(textsOf(menu)).toEqual(['Select', 'Reveal in Map', 'Open Folder', 'Google', 'View Data']);
-      await click(item(menu, 'Reveal in Map'));
+      expect(textsOf(show)).toEqual(['In Map', 'Photo Taken Before', 'Photo Taken After']);
+      await click(item(show, 'In Map'));
       expect(revealInMap).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ path: '/photos/IMG_0001.JPG' }));
       await closed();
+    });
+
+    it('has Photo Taken Before and Photo Taken After in Show, without a location too, which show the photo taken before or after, and cannot be chosen where there is none', async () => {
+      // The photos taken just before and after, which ShowPreviousNextService has tests of its own for.
+      const neighbors: Record<string, [string | null, string | null]> = {
+        '/photos/IMG_0001.JPG': [null, '/photos/drawing.png'],
+        '/photos/drawing.png': ['/photos/IMG_0001.JPG', '/photos/IMG_0003.JPG'],
+        '/photos/IMG_0003.JPG': ['/photos/drawing.png', null],
+      };
+      const showPhoto = vi.fn();
+      TestBed.overrideProvider(ShowPreviousNextService, { useValue: {
+        previousOf: (path: string) => neighbors[path]?.[0] ?? null,
+        nextOf: (path: string) => neighbors[path]?.[1] ?? null,
+        show: showPhoto,
+      } });
+      const select = vi.spyOn(TestBed.inject(DirectoryTreeViewSelectionService), 'select');
+      /** Which of the items of Show can be chosen, for the photo. */
+      const choosable = async (photo: Photo) => {
+        await showWithMenu(photo, 'dir-tree-view');
+        const show = await open('Show');
+        const result = Object.fromEntries(itemsOf(show).map(each => [labelOf(each), !each.disabled]));
+        document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+        await closed();
+        return result;
+      };
+
+      expect(await choosable(cameraPhoto('/photos/IMG_0001.JPG'))).toEqual({ 'In Map': true, 'Photo Taken Before': false, 'Photo Taken After': true });
+      expect(await choosable(cameraPhoto('/photos/IMG_0003.JPG'))).toEqual({ 'In Map': true, 'Photo Taken Before': true, 'Photo Taken After': false });
+      expect(await choosable(photoAt('/photos/drawing.png'))).toEqual({ 'Photo Taken Before': true, 'Photo Taken After': true });
+      for (const text of ['Photo Taken Before', 'Photo Taken After']) {
+        await click(item(await open('Show'), text));
+        await closed();
+      }
+
+      expect(showPhoto.mock.calls).toEqual([['/photos/IMG_0001.JPG'], ['/photos/IMG_0003.JPG']]);
+      expect(select).not.toHaveBeenCalled();
     });
 
     it('has Photo Taken Before and Photo Taken After in Select, which select the photo taken before or after, and cannot be chosen where there is none', async () => {
@@ -851,9 +898,11 @@ describe('PhotoInfoViewerComponent', () => {
       // The unit tests run with the platform that they run on (test/angular/bridge-double.ts).
       const platform = process.platform;
       const select = vi.fn();
+      const showPhoto = vi.fn();
 
       beforeEach(() => {
         select.mockReset();
+        showPhoto.mockReset();
         // Three photos, the first and the last of which have none before and none after them.
         const neighbors: Record<string, [string | null, string | null]> = {
           '/photos/IMG_0001.JPG': [null, '/photos/IMG_0002.JPG'],
@@ -865,6 +914,11 @@ describe('PhotoInfoViewerComponent', () => {
           nextOf: (path: string) => neighbors[path]?.[1] ?? null,
           select,
         } });
+        TestBed.overrideProvider(ShowPreviousNextService, { useValue: {
+          previousOf: (path: string) => neighbors[path]?.[0] ?? null,
+          nextOf: (path: string) => neighbors[path]?.[1] ?? null,
+          show: showPhoto,
+        } });
       });
 
       /** A key pressed with Cmd on macOS, or with Ctrl on Windows and Linux, unless `init` says otherwise; once dispatched. */
@@ -875,8 +929,16 @@ describe('PhotoInfoViewerComponent', () => {
         return event;
       }
 
-      it('are shown beside Photo Taken Before and Photo Taken After, apart from their texts, and told to a screen reader', async () => {
+      it('are shown beside Photo Taken Before and Photo Taken After, of Show and of Select, apart from their texts, and told to a screen reader', async () => {
         await showWithMenu(cameraPhoto('/photos/IMG_0002.JPG'), 'dir-tree-view');
+        const show = await open('Show');
+        expect(itemsOf(show).map(each => [labelOf(each), shortcutOf(each)?.textContent ?? null, each.getAttribute('aria-keyshortcuts')])).toEqual([
+          ['In Map', null, null],
+          ['Photo Taken Before', shortcutText(showPreviousShortcut, platform), ariaKeyShortcutsOf(showPreviousShortcut, platform)],
+          ['Photo Taken After', shortcutText(showNextShortcut, platform), ariaKeyShortcutsOf(showNextShortcut, platform)],
+        ]);
+        document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+        await closed();
         const selection = await open('Select');
 
         expect(itemsOf(selection).map(each => [labelOf(each), shortcutOf(each)?.textContent ?? null, each.getAttribute('aria-keyshortcuts')])).toEqual([
@@ -889,7 +951,7 @@ describe('PhotoInfoViewerComponent', () => {
         expect(shown.getAttribute('dir')).toBe('ltr');
       });
 
-      it('choose their items while the menu is open, for its photo, whether Select is open or not, and close the menu', async () => {
+      it('choose their items while the menu is open, for its photo, whichever submenu is open, and close the menu', async () => {
         const trackEvent = vi.spyOn(Analytics, 'trackEvent');
         try {
           await showWithMenu(cameraPhoto('/photos/IMG_0002.JPG'), 'dir-tree-view');
@@ -897,18 +959,28 @@ describe('PhotoInfoViewerComponent', () => {
           // Cmd or Ctrl itself, pressed first, is no shortcut.
           expect(press(platform === 'darwin' ? 'Meta' : 'Control').defaultPrevented).toBe(false);
           expect(menus()).toHaveLength(2);
-          const after = press('ArrowRight');
+          const after = press('ArrowRight', { shiftKey: true });
           // Taken by the menu: the page has handled it, which Electron does not give the application menu.
           expect(after.defaultPrevented).toBe(true);
           await closed();
           await open();
+          expect(press('ArrowLeft', { shiftKey: true }).defaultPrevented).toBe(true);
+          await closed();
+          // The arrow without Shift shows the photo, though Select is open.
+          await open('Select');
+          expect(press('ArrowRight').defaultPrevented).toBe(true);
+          await closed();
+          await open('Show');
           expect(press('ArrowLeft').defaultPrevented).toBe(true);
           await closed();
 
           expect(select.mock.calls).toEqual([['/photos/IMG_0003.JPG'], ['/photos/IMG_0001.JPG']]);
+          expect(showPhoto.mock.calls).toEqual([['/photos/IMG_0003.JPG'], ['/photos/IMG_0001.JPG']]);
           expect(trackEvent.mock.calls).toEqual([
             ['Photo Info Viewer', '[PIV] Pressed Shortcut of "Photo Taken After"'],
             ['Photo Info Viewer', '[PIV] Pressed Shortcut of "Photo Taken Before"'],
+            ['Photo Info Viewer', '[PIV] Pressed Shortcut of "Show Photo Taken After"'],
+            ['Photo Info Viewer', '[PIV] Pressed Shortcut of "Show Photo Taken Before"'],
           ]);
         } finally {
           trackEvent.mockRestore();
@@ -919,6 +991,7 @@ describe('PhotoInfoViewerComponent', () => {
         await showWithMenu(cameraPhoto('/photos/IMG_0003.JPG'), 'dir-tree-view');
         await open('Select');
 
+        expect(press('ArrowRight', { shiftKey: true }).defaultPrevented).toBe(true);
         expect(press('ArrowRight').defaultPrevented).toBe(true);
         expect(menus()).toHaveLength(2);
         // An arrow with another modifier is no shortcut of the menu, nor is an arrow alone, which moves in the menu.
@@ -928,19 +1001,24 @@ describe('PhotoInfoViewerComponent', () => {
         expect(undo.defaultPrevented).toBe(false);
         await closed();
         expect(select).not.toHaveBeenCalled();
+        expect(showPhoto).not.toHaveBeenCalled();
 
         await open();
-        const withShift = press('ArrowLeft', { shiftKey: true });
-        expect(withShift.defaultPrevented).toBe(false);
+        const withAlt = press('ArrowLeft', { altKey: true });
+        expect(withAlt.defaultPrevented).toBe(false);
         await closed();
         expect(select).not.toHaveBeenCalled();
+        expect(showPhoto).not.toHaveBeenCalled();
       });
     });
 
-    it('has no item that needs a location for a photo without one', async () => {
+    it('has no item that needs a location for a photo without one, and Show with Photo Taken Before and After', async () => {
       await showWithMenu(photoAt('/photos/drawing.png'), 'dir-tree-view');
 
-      expect(textsOf(await open())).toEqual(['Open Folder', 'View Data']);
+      expect(textsOf(await open())).toEqual(['Show', 'Open Folder', 'View Data']);
+      await click(button('More Options'));
+      await closed();
+      expect(textsOf(await open('Show'))).toEqual(['Photo Taken Before', 'Photo Taken After']);
     });
 
     it('opens View Data for a CR3 photo and can open it in the associated app', async () => {
@@ -997,7 +1075,7 @@ describe('PhotoInfoViewerComponent', () => {
       document.body.appendChild(element);
       try {
         for (const [submenu, text] of [
-          ['Select', 'Only This'], [undefined, 'Reveal in Sidebar'], [undefined, 'Open Folder'],
+          ['Show', 'In Sidebar'], ['Select', 'Only This'], [undefined, 'Open Folder'],
           ['Google', 'Open Google Maps'], ['Google', 'Open Google Earth'], ['Google', 'Open Google Street View'], [undefined, 'View Data'],
         ] as const) {
           button('More Options').focus();
@@ -1020,7 +1098,9 @@ describe('PhotoInfoViewerComponent', () => {
       expect(openPhotoDataViewer).toHaveBeenCalledExactlyOnceWith({ photo: { name: 'IMG_0001.JPG', path: '/photos/IMG_0001.JPG' } });
     });
 
-    it('takes the map out of full screen for Reveal in Sidebar, which the sidebar is hidden in, and leaves it there for the other items', async () => {
+    it('takes the map out of full screen for Show in Sidebar, which the sidebar is hidden in, and leaves it there for the other items', async () => {
+      const showPhoto = vi.fn();
+      TestBed.overrideProvider(ShowPreviousNextService, { useValue: { previousOf: () => null, nextOf: () => '/photos/IMG_0002.JPG', show: showPhoto } });
       const mapFullScreen = TestBed.inject(MapFullScreenService);
       mapFullScreen.enter('button');
       await showWithMenu(cameraPhoto(), 'leaflet-map-popup');
@@ -1029,8 +1109,12 @@ describe('PhotoInfoViewerComponent', () => {
         await click(item(await open(), 'Open Folder'));
         await closed();
         expect(mapFullScreen.on()).toBe(true);
+        await click(item(await open('Show'), 'Photo Taken After'));
+        await closed();
+        expect(showPhoto).toHaveBeenCalledExactlyOnceWith('/photos/IMG_0002.JPG');
+        expect(mapFullScreen.on()).toBe(true);
 
-        await click(item(await open(), 'Reveal in Sidebar'));
+        await click(item(await open('Show'), 'In Sidebar'));
         await closed();
         expect(mapFullScreen.on()).toBe(false);
       } finally {

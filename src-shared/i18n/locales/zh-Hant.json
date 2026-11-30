@@ -6,7 +6,8 @@
     "ok": "確定",
     "cancel": "取消",
     "close": "關閉",
-    "ctrlKey": "Ctrl"
+    "ctrlKey": "Ctrl",
+    "shiftKey": "Shift"
   },
   "dateTime": {
     "weekdayPattern": "ddd"
@@ -96,13 +97,16 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "旋轉縮圖",
     "menu": {
+      "show": "顯示",
+      "revealInMap": "在地圖上",
+      "revealInSidebar": "在側邊欄中",
+      "showPrevious": "前一張拍攝的照片",
+      "showNext": "後一張拍攝的照片",
       "selection": "選取",
       "selectOnlyThis": "僅此檔案",
       "selectPrevious": "前一張拍攝的照片",
       "selectNext": "後一張拍攝的照片",
       "openFolder": "開啟資料夾",
-      "revealInMap": "在地圖上顯示",
-      "revealInSidebar": "在側邊欄中顯示",
       "google": "Google",
       "openGoogleMaps": "開啟 Google 地圖",
       "openGoogleStreetView": "開啟 Google 街景服務",

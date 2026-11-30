@@ -19,10 +19,27 @@ export interface SidebarRevealRequest {
 }
 
 /**
- * Shows a photo in the other part of the window: on the map, for its row of the folder tree ("Reveal in Map"), and in
- * the folder tree, for its popup on the map ("Reveal in Sidebar") and for the photo that Select Previous or Select
- * Next selects. The map and the tree each handle their requests, which are events, as the requests of the selection
- * are: each is handled when it is made, and both exist from the start, so that no request is missed.
+ * How the map goes to a photo's popup: to have it in the middle of the map, as Show in Map does, or as a click on the
+ * photo's marker opens it, which leaves the map where it is when the marker is in view and not in a cluster, as for a
+ * step of Show Photo Taken Before or After from a photo to the next.
+ */
+export type MapRevealMove = 'toMiddle' | 'asClick';
+
+/** A request to show a photo's marker with its popup open (LeafletMapComponent). */
+export interface MapRevealRequest {
+  readonly photo: Photo;
+  readonly move: MapRevealMove;
+}
+
+/**
+ * Shows a photo in the other part of the window: on the map, for its row of the folder tree ("Show in Map"), and in
+ * the folder tree, for its popup on the map ("Show in Sidebar") and for the photo that Select Previous or Select Next
+ * selects; and in both, for the photo that Show Photo Taken Before or After goes to (ShowPreviousNextService). The map
+ * and the tree each handle their requests, which are events, as the requests of the selection are: each is handled
+ * when it is made, and both exist from the start, so that no request is missed.
+ * TL;DR: The item names "Show in Map" and "Show in Sidebar", once "Reveal in Map" and "Reveal in Sidebar", are the
+ * user's; reveal is what the code calls showing a photo where it is, in the tree and on the map.
+ * Details: The analytics and the log name the items as they are shown, as for Select Previous and Select Next.
  */
 @Service()
 export class PhotoRevealService {
@@ -35,7 +52,13 @@ export class PhotoRevealService {
    * Requests to show a photo's marker, with its popup open, as a click on the marker does. The photo is pinned by
    * then, and the map shows it once it has rendered the pinned photos (LeafletMapComponent).
    */
-  public readonly revealInMapRequested = new Subject<Photo>();
+  public readonly revealInMapRequested = new Subject<MapRevealRequest>();
+
+  /**
+   * Requests to close the popup open on the map, and to forget a photo that the map was to reveal: for a photo that the
+   * map does not show, which Show Photo Taken Before or After goes to (revealInMapWithoutPinning()).
+   */
+  public readonly mapPopupCloseRequested = new Subject<void>();
 
   /** Requests to show a photo's row of the folder tree, highlighted for a moment (DirectoryTreeViewComponent). */
   public readonly revealInSidebarRequested = new Subject<SidebarRevealRequest>();
@@ -56,7 +79,19 @@ export class PhotoRevealService {
       else
         this.directoryTreeViewSelectionService.add(photo.path);
     }
-    this.revealInMapRequested.next(photo);
+    this.revealInMapRequested.next({ photo, move: 'toMiddle' });
+  }
+
+  /**
+   * Shows the photo on the map as the map is: with its popup open, as a click on its marker opens it, when the map
+   * shows the photo; with no popup open when it does not, as for a photo without a location, one that is not selected,
+   * and one that the chart leaves out. Neither the selection nor the chart changes, unlike revealInMap().
+   */
+  public revealInMapWithoutPinning(photo: Photo): void {
+    if (this.pinnedPhotoService.pinnedPhotos().some(pinned => pinned.path === photo.path))
+      this.revealInMapRequested.next({ photo, move: 'asClick' });
+    else
+      this.mapPopupCloseRequested.next();
   }
 
   /**

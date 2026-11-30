@@ -9,7 +9,7 @@
       @if (item.submenu; as submenu) {
         <button mat-menu-item
                 class="photo-info-viewer-more-options-menu-item"
-                [matMenuTriggerFor]="submenu.name === 'selection' ? selectionMenu : googleMenu"
+                [matMenuTriggerFor]="submenu.name === 'show' ? showMenu : submenu.name === 'selection' ? selectionMenu : googleMenu"
                 [matMenuTriggerData]="{ items: submenu.items }"
                 #submenuTrigger="matMenuTrigger"
                 (menuOpened)="placeAgainOnceShown(submenuTrigger)">{{ item.textKey | t }}</button>
@@ -26,8 +26,30 @@
 <!--
   An item with a shortcut shows it at the end of its line, as the menus of the operating systems do. The shortcut is
   written from left to right in every language, as its keys are, and a screen reader is told of it by
-  aria-keyshortcuts rather than by its symbols.
+  aria-keyshortcuts rather than by its symbols. Show and Select are each a menu of their own, with the same items'
+  template, so that the pointer that goes from one to the other closes one menu and opens another, as for Google.
 -->
+<mat-menu #showMenu="matMenu" class="photo-info-viewer-more-options-menu">
+  <ng-template matMenuContent let-items="items">
+    @for (item of items; track item.textKey) {
+      <button mat-menu-item
+              class="photo-info-viewer-more-options-menu-item"
+              [disabled]="item.disabled"
+              [attr.aria-keyshortcuts]="item.shortcut?.ariaKeyShortcuts"
+              (click)="item.choose?.('click')">
+        @if (item.shortcut; as shortcut) {
+          <span class="photo-info-viewer-more-options-menu-item-with-shortcut">
+            <span class="photo-info-viewer-more-options-menu-item-label">{{ item.textKey | t }}</span>
+            <span class="photo-info-viewer-more-options-menu-shortcut" dir="ltr" aria-hidden="true">{{ shortcut.text }}</span>
+          </span>
+        } @else {
+          {{ item.textKey | t }}
+        }
+      </button>
+    }
+  </ng-template>
+</mat-menu>
+
 <mat-menu #selectionMenu="matMenu" class="photo-info-viewer-more-options-menu">
   <ng-template matMenuContent let-items="items">
     @for (item of items; track item.textKey) {

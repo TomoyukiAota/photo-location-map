@@ -6,7 +6,8 @@
     "ok": "Tamam",
     "cancel": "Vazgeç",
     "close": "Kapat",
-    "ctrlKey": "Ctrl"
+    "ctrlKey": "Ctrl",
+    "shiftKey": "Shift"
   },
   "dateTime": {
     "weekdayPattern": "ddd"
@@ -96,13 +97,16 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Küçük resmi döndür",
     "menu": {
+      "show": "Göster",
+      "revealInMap": "Haritada",
+      "revealInSidebar": "Kenar çubuğunda",
+      "showPrevious": "Ondan önce çekilen fotoğraf",
+      "showNext": "Ondan sonra çekilen fotoğraf",
       "selection": "Seçim",
       "selectOnlyThis": "Yalnızca bu dosya",
       "selectPrevious": "Ondan önce çekilen fotoğraf",
       "selectNext": "Ondan sonra çekilen fotoğraf",
       "openFolder": "Klasörü aç",
-      "revealInMap": "Haritada göster",
-      "revealInSidebar": "Kenar çubuğunda göster",
       "google": "Google",
       "openGoogleMaps": "Google Haritalar’da aç",
       "openGoogleStreetView": "Google Street View’da aç",

@@ -6,7 +6,8 @@
     "ok": "Gerai",
     "cancel": "Atšaukti",
     "close": "Uždaryti",
-    "ctrlKey": "Ctrl"
+    "ctrlKey": "Ctrl",
+    "shiftKey": "Shift"
   },
   "dateTime": {
     "weekdayPattern": "ddd"
@@ -96,13 +97,16 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Pasukti miniatiūrą",
     "menu": {
+      "show": "Rodyti",
+      "revealInMap": "Žemėlapyje",
+      "revealInSidebar": "Šoninėje juostoje",
+      "showPrevious": "Prieš tai padaryta nuotrauka",
+      "showNext": "Po to padaryta nuotrauka",
       "selection": "Pasirinkimas",
       "selectOnlyThis": "Tik šis failas",
       "selectPrevious": "Prieš tai padaryta nuotrauka",
       "selectNext": "Po to padaryta nuotrauka",
       "openFolder": "Atidaryti aplanką",
-      "revealInMap": "Rodyti žemėlapyje",
-      "revealInSidebar": "Rodyti šoninėje juostoje",
       "google": "Google",
       "openGoogleMaps": "Atidaryti „Google“ žemėlapius",
       "openGoogleStreetView": "Atidaryti „Google Street View“",
