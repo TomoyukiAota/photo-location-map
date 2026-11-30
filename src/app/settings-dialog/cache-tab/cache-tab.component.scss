@@ -15,9 +15,12 @@
   margin-top: 24px;
 }
 
+// The texts of a section, 10px apart, and 20px above its delete button, which adds 10px.
 .cache-tab-description,
 .cache-tab-photo-data-size,
-.cache-tab-map-count {
+.cache-tab-map-size,
+.cache-tab-map-count,
+.delete-button-description {
   margin: 0 0 10px;
   font-size: 14px;
 }
@@ -34,10 +37,9 @@
 }
 
 .delete-button-description {
-  font-size: 14px;
   color: red;
 }
 
 .delete-button {
-  margin-top: 20px;
+  margin-top: 10px;
 }

@@ -287,6 +287,7 @@
       "confirmDelete": "Aplicația va reporni după ștergerea cache-ului de miniaturi.\nDoriți să continuați?"
     },
     "cacheTab": {
+      "size": "Dimensiunea cache-ului: {{size}}",
       "thumbnails": {
         "title": "Cache pentru miniaturi",
         "description": "Setările cache-ului pentru miniaturi se află în fila „Miniaturi”.",
@@ -295,7 +296,6 @@
       "photoData": {
         "title": "Cache pentru datele fotografiilor",
         "description": "Pentru ca un dosar să se deschidă mai repede data viitoare, datele, locațiile și alte informații citite din fotografiile sale sunt păstrate în cache și folosite pentru fotografiile care nu s-au schimbat de atunci.",
-        "size": "Dimensiunea cache-ului: {{size}}",
         "delete": "Șterge cache-ul datelor fotografiilor",
         "confirmDelete": "Doriți să ștergeți cache-ul datelor fotografiilor? Fotografiile vor fi citite din nou data viitoare când li se deschid dosarele."
       },
