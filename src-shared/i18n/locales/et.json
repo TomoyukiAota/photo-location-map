@@ -330,7 +330,9 @@
       "zoomOut": "Vähenda",
       "toggleFullScreen": "Lülita täisekraan sisse/välja",
       "mapFullScreen": "Kaart täisekraanil",
-      "groupPhotoMarkers": "Rühmita fotomarkerid"
+      "groupPhotoMarkers": "Rühmita fotomarkerid",
+      "showPrevious": "Kuva varem pildistatud foto",
+      "showNext": "Kuva hiljem pildistatud foto"
     },
     "selection": {
       "title": "Valik",

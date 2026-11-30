@@ -330,7 +330,9 @@
       "zoomOut": "ज़ूम आउट करें",
       "toggleFullScreen": "फ़ुल स्क्रीन टॉगल करें",
       "mapFullScreen": "मैप फ़ुल स्क्रीन में",
-      "groupPhotoMarkers": "फ़ोटो के मार्कर समूहीकृत करें"
+      "groupPhotoMarkers": "फ़ोटो के मार्कर समूहीकृत करें",
+      "showPrevious": "इससे पहले ली गई फ़ोटो दिखाएँ",
+      "showNext": "इसके बाद ली गई फ़ोटो दिखाएँ"
     },
     "selection": {
       "title": "चयन",

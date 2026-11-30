@@ -92,6 +92,7 @@ describe('The main window\'s preload', () => {
   it('sends each operation on its channel, with only its own arguments', async () => {
     const photoSelection = { isUndoMenuEnabled: true, isRedoMenuEnabled: false };
     const previousNext = { isSelectPreviousMenuEnabled: false, isSelectNextMenuEnabled: true };
+    const showPreviousNext = { isShowPreviousMenuEnabled: true, isShowNextMenuEnabled: false };
     const narrowDown = { isEnabled: true };
     const viewerParams = { photo: { name: 'a.jpg', path: '/photos/a.jpg' } };
     const jpeg = new Uint8Array([0xff, 0xd8, 0xff]);
@@ -131,6 +132,8 @@ describe('The main window\'s preload', () => {
       [plm => plm.menus.updateUndoRedo(photoSelection), { method: 'invoke', channel: IpcConstants.PhotoSelection.UpdateUndoRedoMenus, args: [photoSelection] }],
       [plm => plm.menus.updateSelectPreviousNext(previousNext),
         { method: 'invoke', channel: IpcConstants.PhotoSelection.UpdateSelectPreviousNextMenus, args: [previousNext] }],
+      [plm => plm.menus.updateShowPreviousNext(showPreviousNext),
+        { method: 'invoke', channel: IpcConstants.ShowPreviousNext.UpdateMenus, args: [showPreviousNext] }],
       [plm => plm.menus.updateNarrowDownToPhotosWithFaces(narrowDown),
         { method: 'invoke', channel: IpcConstants.PhotoSelection.UpdateNarrowDownToPhotosWithFacesMenu, args: [narrowDown] }],
       [plm => plm.mapFullScreen.set(true), { method: 'invoke', channel: IpcConstants.MapFullScreen.Set, args: [true] }],
@@ -174,6 +177,8 @@ describe('The main window\'s preload', () => {
       ['onRedo', IpcConstants.PhotoSelection.Redo, []],
       ['onSelectPrevious', IpcConstants.PhotoSelection.SelectPrevious, []],
       ['onSelectNext', IpcConstants.PhotoSelection.SelectNext, []],
+      ['onShowPrevious', IpcConstants.ShowPreviousNext.ShowPrevious, []],
+      ['onShowNext', IpcConstants.ShowPreviousNext.ShowNext, []],
       ['onNarrowDownToPhotosWithFaces', IpcConstants.PhotoSelection.NarrowDownToPhotosWithFaces, []],
       ['onToggleMapFullScreen', IpcConstants.MapFullScreen.Toggle, []],
       ['onWindowLeftFullScreen', IpcConstants.MapFullScreen.WindowLeft, []],

@@ -10,6 +10,7 @@ import { mainWindow } from '../electron-main.js';
 import { mapFullScreenMenuItemTemplate } from './map-full-screen.js';
 import { MenuId } from './menu-id.js';
 import { selectionMenuTemplate } from './selection-menu.js';
+import { showPreviousNextMenuItemTemplates } from './show-previous-next-menu.js';
 
 const handleOpenSettingsClicked = () => {
   // The versions in which the item was named "Manage Settings" recorded this event as 'Clicked "Manage Settings"':
@@ -68,6 +69,8 @@ export const commonMenuTemplate: MenuItemConstructorOptions[] = [
       { role: 'togglefullscreen', label: t('menu.view.toggleFullScreen') },
       mapFullScreenMenuItemTemplate,
       groupPhotoMarkersItem,
+      { type: 'separator' },
+      ...showPreviousNextMenuItemTemplates,
     ]
   },
   selectionMenuTemplate,

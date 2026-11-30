@@ -330,7 +330,9 @@
       "zoomOut": "Уменьшить",
       "toggleFullScreen": "Полноэкранный режим",
       "mapFullScreen": "Карта во весь экран",
-      "groupPhotoMarkers": "Группировать метки фотографий"
+      "groupPhotoMarkers": "Группировать метки фотографий",
+      "showPrevious": "Показать фотографию, снятую до неё",
+      "showNext": "Показать фотографию, снятую после неё"
     },
     "selection": {
       "title": "Выбор",

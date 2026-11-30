@@ -21,6 +21,9 @@ describe('ShowPreviousNextService', () => {
   const tree = signal<readonly NestedNode[]>([]);
   const photos = signal(new Map<string, Photo>());
   let service: ShowPreviousNextService;
+  let updateMenus: ReturnType<typeof vi.spyOn>;
+  /** The View menu's items, as the main process gives their clicks to the page. */
+  const viewMenu: { showPrevious?: () => void, showNext?: () => void } = {};
 
   function file(path: string, modified = new Date(2024, 0, 1)): NestedNode {
     return Object.assign(new NestedNode(), {
@@ -63,6 +66,10 @@ describe('ShowPreviousNextService', () => {
         { provide: PhotoDataService, useValue: { getPhoto: (path: string) => photos().get(path) ?? null } },
       ],
     });
+    updateMenus = vi.spyOn(window.plm.menus, 'updateShowPreviousNext');
+    // Before the service, which listens from the start.
+    vi.spyOn(window.plm.events, 'onShowPrevious').mockImplementation(listener => (viewMenu.showPrevious = listener, () => {}));
+    vi.spyOn(window.plm.events, 'onShowNext').mockImplementation(listener => (viewMenu.showNext = listener, () => {}));
     service = TestBed.inject(ShowPreviousNextService);
   });
 
@@ -124,5 +131,54 @@ describe('ShowPreviousNextService', () => {
     expect(revealInMap).not.toHaveBeenCalled();
     expect(select).not.toHaveBeenCalled();
     expect(add).not.toHaveBeenCalled();
+  });
+
+  it('enables the View menu\'s items for the photo of the popup open, and for the photo shown last without a popup, until a popup closes', () => {
+    photosOf({
+      '/trip/IMG_0001.JPG': { taken: new Date(2019, 2, 16, 9, 0, 0) },
+      '/trip/drawing.png': { taken: new Date(2019, 2, 16, 12, 0, 0), location: false },
+      '/trip/IMG_0003.JPG': { taken: new Date(2019, 2, 16, 15, 0, 0) },
+    });
+    tree.set([folder('/trip', [file('/trip/IMG_0001.JPG'), file('/trip/drawing.png'), file('/trip/IMG_0003.JPG')])]);
+    const [first, drawing, last] = ['/trip/IMG_0001.JPG', '/trip/drawing.png', '/trip/IMG_0003.JPG'].map(path => photos().get(path));
+    const revealService = TestBed.inject(PhotoRevealService);
+    const revealInSidebar = vi.spyOn(revealService, 'revealInSidebar').mockImplementation(() => undefined);
+    vi.spyOn(revealService, 'revealInMapWithoutPinning').mockImplementation(() => undefined);
+    /** Which of the View menu's items apply, as the main process was last told. */
+    const enabled = () => {
+      TestBed.tick();
+      const { isShowPreviousMenuEnabled, isShowNextMenuEnabled } = updateMenus.mock.lastCall[0];
+      return { previous: isShowPreviousMenuEnabled, next: isShowNextMenuEnabled };
+    };
+    const shown = () => revealInSidebar.mock.calls.map(([photo]) => photo.path);
+
+    // From the start, which disables them, until a popup shows a photo.
+    expect(enabled()).toEqual({ previous: false, next: false });
+    viewMenu.showNext();
+    expect(shown()).toEqual([]);
+    service.popupShows(first);
+    expect(enabled()).toEqual({ previous: false, next: true });
+
+    // To the photo without a location, which the map has no popup for: it closes the popup of the photo before, and the
+    // items go on from the photo shown.
+    viewMenu.showNext();
+    service.popupClosed(first);
+    expect(shown()).toEqual([drawing.path]);
+    expect(enabled()).toEqual({ previous: true, next: true });
+    viewMenu.showNext();
+    service.popupShows(last);
+    expect(shown()).toEqual([drawing.path, last.path]);
+    expect(enabled()).toEqual({ previous: true, next: false });
+    viewMenu.showNext();
+    expect(shown()).toHaveLength(2);
+
+    // A tile of a cluster's popup, which the person chooses; then the person closes the popup.
+    service.popupShows(first);
+    expect(enabled()).toEqual({ previous: false, next: true });
+    service.popupClosed(first);
+    expect(enabled()).toEqual({ previous: false, next: false });
+    viewMenu.showPrevious();
+    viewMenu.showNext();
+    expect(shown()).toHaveLength(2);
   });
 });

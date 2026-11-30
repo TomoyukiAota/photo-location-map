@@ -330,7 +330,9 @@
       "zoomOut": "Zoom ud",
       "toggleFullScreen": "Fuld skærm til/fra",
       "mapFullScreen": "Kort i fuld skærm",
-      "groupPhotoMarkers": "Gruppér fotomarkører"
+      "groupPhotoMarkers": "Gruppér fotomarkører",
+      "showPrevious": "Vis billedet taget før",
+      "showNext": "Vis billedet taget efter"
     },
     "selection": {
       "title": "Valg",

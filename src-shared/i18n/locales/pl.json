@@ -330,7 +330,9 @@
       "zoomOut": "Pomniejsz",
       "toggleFullScreen": "Włącz/wyłącz pełny ekran",
       "mapFullScreen": "Mapa na pełnym ekranie",
-      "groupPhotoMarkers": "Grupuj znaczniki zdjęć"
+      "groupPhotoMarkers": "Grupuj znaczniki zdjęć",
+      "showPrevious": "Pokaż zdjęcie zrobione wcześniej",
+      "showNext": "Pokaż zdjęcie zrobione później"
     },
     "selection": {
       "title": "Zaznaczenie",
