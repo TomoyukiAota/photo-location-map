@@ -6439,6 +6439,14 @@ test('a folder opened again takes the photos that did not change from the photo 
   await openFolderWithPicker(folder);
   await expectRepresentedPhotos(3);
   await expect.poll(fromCache).toEqual([0, 3, 2]);
+  // TL;DR: East is selected once the opening has ended, when its loading dialog has closed, as a person selects it.
+  // Details: The opening ends by showing the folder's tree, which selects every photo of the folder
+  // (OpenFolderService.open()), more than 100 ms after the line of the log that fromCache waits for. Until then, the
+  // map shows the markers of the opening before, which expectRepresentedPhotos counts. Selected earlier, east was shown
+  // alone, and then with the two others again: on macOS CI, toContainText('2020') found three markers. On a Mac, east
+  // was selected before the end in 9 of 10 runs, which passed as both checks came before it. The dialog opens before
+  // the photos are read, and closes once the tree has selected them.
+  await expect(page.locator('app-loading-folder-dialog')).toHaveCount(0);
   await page.evaluate(east => window.plmInternalRenderer.photoSelection.selectOnlyThis(east), east);
   await expect(page.locator('.plm-leaflet-map-div-icon')).toHaveCount(1);
   await expect(page.locator('.plm-leaflet-map-div-icon')).toContainText('2020');
