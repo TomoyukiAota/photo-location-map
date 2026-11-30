@@ -8,6 +8,7 @@ import { readCr3Container, readCr3Range } from '../../../src-main/cr3/cr3-contai
 import { cr3HevcPreviewToJpeg } from '../../../src-main/cr3/cr3-hevc-preview.js';
 import { readCr3JpegForThumbnail, readCr3Preview } from '../../../src-main/cr3/cr3-preview.js';
 import { readExif } from '../../../src-main/exif/read-exif.js';
+import { codedSizeOf, hevcConfigurationOf } from '../../../src-main/heif/hevc-configuration.js';
 import { ascii, box, makeCr3Fixture, makeJpeg, tiff } from '../../test-util/cr3-fixture.js';
 import { repositoryPath } from '../../test-util/repository.js';
 
@@ -86,6 +87,76 @@ function sizeAndLuminanceOf(jpeg: Uint8Array): { width: number, height: number, 
   return { ...image.getSize(), luminance: luminance.sort((first, second) => first - second) };
 }
 
+/**
+ * An HEVC configuration of 4:2:2 that has a sequence parameter set alone, of a picture coded at `coded` that its
+ * conformance window crops to `decoded` (ITU-T H.265, 7.3.2.2), as a crafted file could have it.
+ */
+function hvcCOf(coded: { width: number, height: number }, decoded: { width: number, height: number }): Buffer {
+  const bits: number[] = [];
+  const put = (value: number, count: number) => {
+    for (let bit = count - 1; bit >= 0; bit--)
+      bits.push(Math.floor(value / 2 ** bit) % 2);
+  };
+  // ue(v): as many zeros as value + 1 has bits after its first, then those bits.
+  const ue = (value: number) => {
+    const count = (value + 1).toString(2).length;
+    put(0, count - 1);
+    put(value + 1, count);
+  };
+  put(0, 4);  // sps_video_parameter_set_id
+  put(0, 3);  // sps_max_sub_layers_minus1
+  put(1, 1);  // sps_temporal_id_nesting_flag
+  // profile_tier_level: the range extensions, their flag of compatibility, no constraints, and level 5.
+  put(4, 8);
+  put(0x08000000, 32);
+  put(0, 48);
+  put(150, 8);
+  ue(0);  // sps_seq_parameter_set_id
+  ue(2);  // chroma_format_idc: 4:2:2, whose conformance window counts 2 pixels across and 1 down
+  ue(coded.width);
+  ue(coded.height);
+  put(1, 1);  // conformance_window_flag
+  ue(0);
+  ue((coded.width - decoded.width) / 2);
+  ue(0);
+  ue(coded.height - decoded.height);
+  put(1, 1);  // rbsp_stop_one_bit, then zeros to the end of the byte
+  while (bits.length % 8 !== 0)
+    bits.push(0);
+
+  // The NAL unit's header, of type 33, a sequence parameter set, then its bytes, with an emulation prevention byte
+  // where two zeros are followed by a byte up to 3.
+  const nalUnit = [0x42, 0x01];
+  let zeros = 0;
+  for (let offset = 0; offset < bits.length; offset += 8) {
+    const byte = bits.slice(offset, offset + 8).reduce((value, bit) => value * 2 + bit, 0);
+    if (zeros >= 2 && byte <= 3) {
+      nalUnit.push(3);
+      zeros = 0;
+    }
+    nalUnit.push(byte);
+    zeros = byte === 0 ? zeros + 1 : 0;
+  }
+  // HEVCDecoderConfigurationRecord: version, profile, compatibility, constraints and level as above, 4:2:2 of 10 bits,
+  // lengths of 4 bytes, then one array of one NAL unit.
+  const record = Buffer.from([1, 4, 0x08, 0, 0, 0, 0, 0, 0, 0, 0, 0, 150, 0xf0, 0, 0xfc, 0xfe, 0xfa, 0xfa, 0, 0, 0x0f, 1,
+    0x80 | 33, 0, 1, nalUnit.length >> 8, nalUnit.length & 0xff]);
+  return Buffer.concat([record, Buffer.from(nalUnit)]);
+}
+
+/** The boxes of a CR3 preview of HEVC, with the content of the one of `type` replaced by `content`. */
+function withBox(payload: Buffer, type: string, content: Buffer): Buffer {
+  const boxes: Buffer[] = [];
+  let offset = 0;
+  while (offset + 8 <= payload.length) {
+    const size = payload.readUInt32BE(offset);
+    const isReplaced = payload.toString('latin1', offset + 4, offset + 8) === type;
+    boxes.push(isReplaced ? box(type, content) : payload.subarray(offset, offset + size));
+    offset += size;
+  }
+  return Buffer.concat([...boxes, payload.subarray(offset)]);
+}
+
 describe('A Canon CR3 photo taken with HDR PQ, in the main process', () => {
   it('has its metadata, and HEVC in place of the JPEGs of THMB and PRVW, without a JPEG of track 1', async () => {
     const result = await readExif(hdrPhoto);
@@ -132,6 +203,23 @@ describe('A Canon CR3 photo taken with HDR PQ, in the main process', () => {
       const limit = 1_000_000;
       await assert.rejects(cr3HevcPreviewToJpeg(preview, 1620, 1080, undefined, limit), /coded at 1664x1088/);
       assert(await cr3HevcPreviewToJpeg(thumbnail, 320, 214, undefined, limit));
+    } finally {
+      await handle.close();
+    }
+  });
+
+  it('decodes no HEVC picture coded at more pixels than the limit, though its conformance window crops it to fewer', async () => {
+    // 16384x16384, a gigabyte as the decoder holds it in 4:2:2 of 10 bits, cropped to the size of PRVW's picture.
+    const hvcC = hvcCOf({ width: 16384, height: 16384 }, { width: 1664, height: 1088 });
+    const { codedWidth, codedHeight } = hevcConfigurationOf(hvcC);
+    assert.deepStrictEqual([codedWidth, codedHeight], [1664, 1088]);
+    assert.deepStrictEqual(codedSizeOf(hvcC), { width: 16384, height: 16384 });
+
+    const handle = await open(hdrPhoto, 'r');
+    try {
+      const { previews } = await readCr3Container(handle);
+      const preview = await readCr3Range(handle, previews[1]);
+      await assert.rejects(cr3HevcPreviewToJpeg(withBox(preview, 'hvcC', hvcC), 1620, 1080), /coded at 16384x16384/);
     } finally {
       await handle.close();
     }
