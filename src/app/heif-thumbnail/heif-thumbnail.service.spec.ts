@@ -143,6 +143,19 @@ describe('HeifThumbnailService', () => {
     expect(service.stateOf('/a.heic')).toEqual({ kind: 'decoded', url: 'blob:test/1' });
   });
 
+  it('has none of a photo without a small thumbnail when the main process could not make one either', async () => {
+    service.watch('/a.heic');
+    await settle();
+    expect(generation.generate).toHaveBeenCalledExactlyOnceWith('/a.heic');
+    expect(service.stateOf('/a.heic')).toEqual({ kind: 'pending', provisionalUrl: null });
+
+    // Rather than the address of the cache's file, which is not there.
+    generatedFiles.set(new Map([['/a.heic', '/cache/a.heic.plm.jpg']]));
+    failedFiles.set(new Set(['/a.heic']));
+    expect(service.stateOf('/a.heic')).toEqual({ kind: 'failed' });
+    expect(service.isFinished('/a.heic')).toBe(true);
+  });
+
   it('shows a thumbnail of the cache as it is, and one that the main process makes of the folder once made', async () => {
     generation.isCached.mockImplementation((path: string) => path === '/cached.heic');
     generation.isMade.mockImplementation((path: string) => path === '/made.heic');

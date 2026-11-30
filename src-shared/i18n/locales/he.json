@@ -95,6 +95,7 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "סיבוב התמונה הממוזערת",
     "generatingThumbnail": "יוצר תמונה ממוזערת...",
+    "noThumbnail": "אין תמונה ממוזערת זמינה",
     "menu": {
       "show": "הצגה",
       "revealInMap": "על המפה",

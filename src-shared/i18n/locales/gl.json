@@ -95,6 +95,7 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Xirar a miniatura",
     "generatingThumbnail": "Xerando a miniatura...",
+    "noThumbnail": "Non hai ningunha miniatura dispoñible",
     "menu": {
       "show": "Mostrar",
       "revealInMap": "No mapa",

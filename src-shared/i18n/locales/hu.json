@@ -95,6 +95,7 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Bélyegkép elforgatása",
     "generatingThumbnail": "Bélyegkép készítése...",
+    "noThumbnail": "Nincs elérhető bélyegkép",
     "menu": {
       "show": "Megjelenítés",
       "revealInMap": "A térképen",

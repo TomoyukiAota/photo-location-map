@@ -95,6 +95,7 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Faire pivoter la vignette",
     "generatingThumbnail": "Création de la vignette...",
+    "noThumbnail": "Aucune vignette disponible",
     "menu": {
       "show": "Afficher",
       "revealInMap": "Sur la carte",

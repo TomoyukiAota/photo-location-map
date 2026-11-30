@@ -95,6 +95,7 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "썸네일 회전",
     "generatingThumbnail": "썸네일을 생성하는 중...",
+    "noThumbnail": "썸네일이 없습니다",
     "menu": {
       "show": "보기",
       "revealInMap": "지도에서",

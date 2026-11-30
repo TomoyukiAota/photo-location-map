@@ -95,6 +95,7 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Küçük resmi döndür",
     "generatingThumbnail": "Küçük resim oluşturuluyor...",
+    "noThumbnail": "Küçük resim yok",
     "menu": {
       "show": "Göster",
       "revealInMap": "Haritada",

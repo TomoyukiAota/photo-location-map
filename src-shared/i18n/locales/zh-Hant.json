@@ -95,6 +95,7 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "旋轉縮圖",
     "generatingThumbnail": "正在產生縮圖...",
+    "noThumbnail": "沒有可用的縮圖",
     "menu": {
       "show": "顯示",
       "revealInMap": "在地圖上",

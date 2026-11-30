@@ -95,6 +95,7 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "थंबनेल घुमाएँ",
     "generatingThumbnail": "थंबनेल बनाया जा रहा है...",
+    "noThumbnail": "कोई थंबनेल उपलब्ध नहीं है",
     "menu": {
       "show": "दिखाएँ",
       "revealInMap": "मैप पर",

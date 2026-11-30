@@ -95,6 +95,7 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Rotiraj sličicu",
     "generatingThumbnail": "Pravljenje sličice...",
+    "noThumbnail": "Sličica nije dostupna",
     "menu": {
       "show": "Prikaži",
       "revealInMap": "Na mapi",

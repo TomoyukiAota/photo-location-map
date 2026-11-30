@@ -19,12 +19,13 @@ import { RouterOutlet } from '@angular/router';
   imports: [DropHintComponent, RouterOutlet],
   // The drag events of the whole window, over a dialog too: a folder or a file dropped on it opens (DropToOpenService).
   // The boxes of a thumbnail in the sidebar and in the map's popups, which the viewer of every photo below reads in its
-  // styles by its place (ThumbnailSizeService), and the text under the picture of a thumbnail that is being made, which
-  // its styles show (photo-info-viewer.component.scss).
+  // styles by its place (ThumbnailSizeService), and the texts under the pictures that stand in for a thumbnail that is
+  // being made and for one that the app cannot show, which its styles show (photo-info-viewer.component.scss).
   host: {
     '[style.--plm-thumbnail-box-sidebar]': 'thumbnailSizeService.sidebarBox()',
     '[style.--plm-thumbnail-box-map]': 'thumbnailSizeService.mapBox()',
     '[style.--plm-generating-thumbnail-text]': 'generatingThumbnailText',
+    '[style.--plm-no-thumbnail-text]': 'noThumbnailText',
     '(window:dragstart)': 'dropToOpenService.dragStart()',
     '(window:dragend)': 'dropToOpenService.dragEnd()',
     '(window:dragenter)': 'dropToOpenService.dragEnter($event)',
@@ -38,6 +39,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   protected readonly thumbnailSizeService = inject(ThumbnailSizeService);
   /** Read once, as the language does not change while the application runs (src-shared/i18n/i18n.ts). */
   protected readonly generatingThumbnailText = cssString(t('photoInfo.generatingThumbnail'));
+  protected readonly noThumbnailText = cssString(t('photoInfo.noThumbnail'));
   private languageDialogAtAppLaunchService = inject(LanguageDialogAtAppLaunchService);
   private photoSelectionHistoryService = inject(PhotoSelectionHistoryService);
   private plmInternalRendererService = inject(PlmInternalRendererService);

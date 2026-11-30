@@ -95,6 +95,7 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Otočiť miniatúru",
     "generatingThumbnail": "Vytvára sa miniatúra...",
+    "noThumbnail": "Miniatúra nie je k dispozícii",
     "menu": {
       "show": "Zobraziť",
       "revealInMap": "Na mape",

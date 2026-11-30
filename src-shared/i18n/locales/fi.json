@@ -95,6 +95,7 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Kierrä pikkukuvaa",
     "generatingThumbnail": "Luodaan pikkukuvaa...",
+    "noThumbnail": "Pikkukuvaa ei ole saatavilla",
     "menu": {
       "show": "Näytä",
       "revealInMap": "Kartalla",
