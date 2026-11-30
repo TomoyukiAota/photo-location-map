@@ -1,12 +1,11 @@
-import { isBrowserDecodableFrame, isFrameHeader, standsAlone } from '../../../src-shared/jpeg/jpeg-segments.js';
-import { getRotatedSize } from './image-rotation.js';
-import { Dimensions } from './model/dimensions.model.js';
+import { getRotatedSize, Size } from '../exif/rotated-size.js';
+import { isBrowserDecodableFrame, isFrameHeader, standsAlone } from './jpeg-segments.js';
 
 /** A JPEG that an img element shows turned as an EXIF orientation says, with its size as it is shown. */
 export interface OrientedJpeg {
-  /** The JPEG's bytes, in parts, for a Blob, whose constructor takes an array that is not read-only. */
+  /** The JPEG's bytes, in parts, to be joined. */
   readonly parts: Uint8Array[];
-  readonly dimensions: Dimensions;
+  readonly dimensions: Size;
 }
 
 /** "Exif" and two zeros, with which the content of an APP1 segment of EXIF starts. */
@@ -39,7 +38,8 @@ function orientationSegment(orientation: number): Uint8Array {
  * TL;DR: An img element turns a JPEG as the JPEG's EXIF says (CSS's `image-orientation: from-image`, the default, which
  * the application's styles leave as it is), as a canvas's drawImage() and createImageBitmap() do, with which the
  * search for faces decodes a thumbnail. So the thumbnail that a camera writes into a photo's EXIF data is shown turned
- * as the photo is, with no canvas (createThumbnail() in exif-fetcher/using-exifr/fetch-exif-using-exifr.ts).
+ * as the photo is, with no canvas: the main process gives its size as shown when it reads the photo's EXIF data
+ * (src-main/exif/read-exif.ts), and serves it so turned when the page shows it (src-main/file-server/photo-files.ts).
  * Details:
  * - Only the segments before the scan are read: the frame header, for the size, and the EXIF segments. Those of the
  *   JPEG's own, which a camera's thumbnail seldom has, are left out, so that only the photo's orientation turns it.
@@ -98,6 +98,5 @@ export function orientedJpeg(jpeg: Uint8Array, orientation: number): OrientedJpe
   if (turned)
     parts.push(orientationSegment(orientation));
   parts.push(...kept, jpeg.subarray(keptFrom));
-  const shown = turned ? getRotatedSize(size.width, size.height, orientation) : size;
-  return { parts, dimensions: new Dimensions(shown.width, shown.height) };
+  return { parts, dimensions: turned ? getRotatedSize(size.width, size.height, orientation) : size };
 }

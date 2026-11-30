@@ -60,13 +60,13 @@ export class ExifFetcher {
     if (!isSupportedByPlm)
       return;
 
-    this.addPathExifPairPromiseFunc(directoryTreeElement.path);
+    this.addPathExifPairPromiseFunc(directoryTreeElement.path, modifiedMsOf(directoryTreeElement));
   }
 
-  private static addPathExifPairPromiseFunc(filePath: string) {
+  private static addPathExifPairPromiseFunc(filePath: string, modifiedMs: number) {
     const pathExifPairPromiseFunc = () => {
       // The main process reads EXIF with exifr (src-main/exif/).
-      const pathExifPairPromise = fetchExifUsingExifr(filePath)
+      const pathExifPairPromise = fetchExifUsingExifr(filePath, modifiedMs)
         .then(exif => new PathExifPair(filePath, exif))
         .finally(() => LoadingFolderProgress.incrementNumberOfLoadedFiles());
       return pathExifPairPromise;
@@ -74,4 +74,14 @@ export class ExifFetcher {
 
     this.pathExifPairPromiseFuncs.push(pathExifPairPromiseFunc);
   }
+}
+
+/**
+ * The modification time of a file of the tree, in milliseconds, which the main process gave each item when it listed
+ * the folder (src-main/directory-tree/folder-tree.ts); 0 where it has none.
+ */
+function modifiedMsOf(directoryTreeElement: DirectoryTree): number {
+  const modified: Date | string | undefined = directoryTreeElement['fsStats']?.mtime;
+  const ms = modified === undefined ? NaN : new Date(modified).getTime();
+  return Number.isFinite(ms) ? ms : 0;
 }

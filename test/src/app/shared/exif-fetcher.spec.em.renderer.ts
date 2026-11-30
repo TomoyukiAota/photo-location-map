@@ -34,7 +34,7 @@ describe('fetchExifUsingExifr', () => {
     const source = fs.readFileSync(path.join(testResourceDirectory, 'actual-photos', 'Kobe', 'IMG_4676.JPG'));
     fs.writeFileSync(filePath, jpegWithEmptyGpsValues(source));
 
-    const exif = await fetchExifUsingExifr(filePath);
+    const exif = await fetchExifUsingExifr(filePath, 0);
     assert(exif !== null);
     assert.strictEqual(exif.gpsInfo, undefined);
   });
@@ -46,7 +46,7 @@ describe('fetchExifUsingExifr', () => {
     const source = fs.readFileSync(path.join(testResourceDirectory, 'actual-photos', 'Unga', 'IMG_2581.JPG'));
     fs.writeFileSync(filePath, jpegWithSwappedExifSize(source));
 
-    const exif = await fetchExifUsingExifr(filePath);
+    const exif = await fetchExifUsingExifr(filePath, 0);
     assert.deepStrictEqual({ ...exif.imageDimensions }, { width: 2448, height: 3264 });
     assert.deepStrictEqual({ ...exif.thumbnail.dimensions }, { width: 160, height: 120 });
     assert.strictEqual(isExifThumbnailOnItsSide(exif), true);
@@ -59,7 +59,7 @@ describe('fetchExifUsingExifr', () => {
     fs.writeFileSync(filePath, jpegWithCutShortExifThumbnail(source));
     exifReadFailures.clear();
 
-    const exif = await fetchExifUsingExifr(filePath);
+    const exif = await fetchExifUsingExifr(filePath, 0);
     assert(exif !== null);
     assert.strictEqual(exif.thumbnail, null);
     assert(nearlyEqual(exif.gpsInfo.latLng.latitude, 34.688075, 1.0e-5));
@@ -68,7 +68,7 @@ describe('fetchExifUsingExifr', () => {
     // The photo as it was has its thumbnail, whole.
     exifReadFailures.clear();
     fs.writeFileSync(filePath, source);
-    assert.deepStrictEqual({ ...(await fetchExifUsingExifr(filePath)).thumbnail.dimensions }, { width: 160, height: 120 });
+    assert.deepStrictEqual({ ...(await fetchExifUsingExifr(filePath, 0)).thumbnail.dimensions }, { width: 160, height: 120 });
     assert.deepStrictEqual(exifReadFailures.reasons, []);
   });
 
@@ -80,7 +80,7 @@ describe('fetchExifUsingExifr', () => {
     fs.writeFileSync(filePath, tiffWithDirectoriesAfterPixels(34.688075, 135.195861, '2024:04:01 09:30:00'));
     exifReadFailures.clear();
 
-    const exif = await fetchExifUsingExifr(filePath);
+    const exif = await fetchExifUsingExifr(filePath, 0);
     assert(exif !== null);
     assert(nearlyEqual(exif.gpsInfo.latLng.latitude, 34.688075, 1.0e-5));
     assert(nearlyEqual(exif.gpsInfo.latLng.longitude, 135.195861, 1.0e-5));
@@ -97,7 +97,7 @@ describe('fetchExifUsingExifr', () => {
     fs.writeFileSync(filePath, jpegWithThumbnailLinkPastExif(source));
     exifReadFailures.clear();
 
-    const exif = await fetchExifUsingExifr(filePath);
+    const exif = await fetchExifUsingExifr(filePath, 0);
     assert(exif !== null);
     assert(nearlyEqual(exif.gpsInfo.latLng.latitude, 34.688075, 1.0e-5));
     assert(exif.dateTimeOriginal);
@@ -112,8 +112,8 @@ describe('fetchExifUsingExifr', () => {
     fs.writeFileSync(filePath, 'not a photo');
     exifReadFailures.clear();
 
-    assert.strictEqual(await fetchExifUsingExifr(filePath), null);
-    assert.strictEqual(await fetchExifUsingExifr(filePath), null);
+    assert.strictEqual(await fetchExifUsingExifr(filePath, 0), null);
+    assert.strictEqual(await fetchExifUsingExifr(filePath, 0), null);
 
     const [reason, ...others] = exifReadFailures.reasons;
     assert.deepStrictEqual(others, []);

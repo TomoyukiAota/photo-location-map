@@ -86,7 +86,7 @@ const viewerTexts = {
 
 /** The thumbnail that the camera wrote into the photo's EXIF data: until a larger one is made, when `provisional`. */
 function thumbnailOfExif(photo: Photo, provisional = false): Thumbnail {
-  return { kind: 'image', provisional, src: photo.exif.thumbnail.objectUrl, alt: null, warning: null };
+  return { kind: 'image', provisional, src: photo.exif.thumbnail.url, alt: null, warning: null };
 }
 
 /**
@@ -418,7 +418,7 @@ export class PhotoInfoViewerComponent {
       return;
     }
     const exifThumbnail = photo.exif?.thumbnail;
-    if (!exifThumbnail || url !== exifThumbnail.objectUrl || this.undecodableThumbnailService.isUndecodable(exifThumbnail))
+    if (!exifThumbnail || url !== exifThumbnail.url || this.undecodableThumbnailService.isUndecodable(exifThumbnail))
       return;
     logger.warn(logged`The thumbnail in the EXIF data of ${photo.path} could not be decoded. The photo is shown as one without it.`);
     this.undecodableThumbnailService.add(exifThumbnail);

@@ -41,6 +41,24 @@ export function madeThumbnailUrl(filePath: string, longerSide: number): string {
 }
 
 /**
+ * The address of the thumbnail in the EXIF data of the photo at `filePath`, turned as `orientation` says, which the
+ * main process reads from the photo when the page asks for it (src-main/file-server/photo-files.ts).
+ * TL;DR: photoFileUrl with the orientation and the photo's modification time in its query, so that a photo changed
+ * since the page loaded its thumbnail is loaded anew.
+ * Details: The page keeps every image that it loaded, by its address, for the rest of the session (madeThumbnailUrl),
+ * and the thumbnail is the photo's own: at the same address, it would show the thumbnail of the photo as it was.
+ */
+export function exifThumbnailUrl(filePath: string, orientation: number, modifiedMs: number): string {
+  return `${photoFileUrl(filePath)}?exif-thumbnail=${orientation}&modified=${modifiedMs}`;
+}
+
+/** The orientation of an address of exifThumbnailUrl; undefined for any other address. */
+export function exifThumbnailOrientationOf(url: string): number | undefined {
+  const match = /\?exif-thumbnail=(\d{1,5})(?:&|$)/.exec(url);
+  return match ? Number(match[1]) : undefined;
+}
+
+/**
  * An address of photoFileUrl, whole, in a text such as a console message, which holds the path of a user's file: the
  * analytics of errors take it as a path (src-shared/analytics/error-for-analytics.ts).
  */

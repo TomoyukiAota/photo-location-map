@@ -1,4 +1,4 @@
-import { orientedJpeg } from './oriented-jpeg.js';
+import { orientedJpeg } from '../../../src-shared/jpeg/oriented-jpeg.js';
 
 // The segments of a JPEG, as far as orientedJpeg() reads them; not an image that anything could decode. That the page
 // shows a JPEG turned so is tested with real JPEGs in test/src/app/shared/oriented-jpeg.spec.em.renderer.ts.

@@ -1,8 +1,10 @@
 import { open } from 'node:fs/promises';
 import { extname } from 'node:path';
-import { ExifReadOutput, ExifReadResult } from '../../src-shared/exif/exif-read-result.js';
+import { ExifReadOutput, ExifReadResult, ExifThumbnailRead } from '../../src-shared/exif/exif-read-result.js';
 import { FilenameExtension } from '../../src-shared/filename-extension/filename-extension.js';
+import { isCutShort } from '../../src-shared/jpeg/cut-short-jpeg.js';
 import { FrameSize, jpegFrameSize, ReadBytes } from '../../src-shared/jpeg/jpeg-segments.js';
+import { orientedJpeg } from '../../src-shared/jpeg/oriented-jpeg.js';
 // The managed reader closes exifr's file handles on every path.
 import { managedExifr } from '../../electron-util/managed-exifr.js';
 
@@ -39,8 +41,9 @@ async function frameSizeOf(read: ReadBytes): Promise<FrameSize | null> {
  * the main process.
  * TL;DR: exifr runs here, not in the renderer.
  * Details:
- * - With exifr in the renderer, loading was slower, and loading many files failed. The renderer still rotates the
- *   thumbnail, which needs the DOM, and builds its Exif model from this result.
+ * - With exifr in the renderer, loading was slower, and loading many files failed. The renderer builds its Exif model
+ *   from this result. Of the thumbnail it gets only its size as shown (exifThumbnailRead), and it shows the thumbnail
+ *   from the main process, which reads it again then (exifThumbnailJpeg).
  * - The frame's size is read through the file that exifr opened for the parse, which `parseMs` counts too
  *   (managedExifr.parseWithRead()): the size of the pixels for certain, against which the renderer checks the
  *   thumbnail's shape (isExifThumbnailOnItsSide in src/app/shared/exif-thumbnail-on-its-side.ts).
@@ -59,15 +62,39 @@ export async function readExif(filePath: string): Promise<ExifReadResult> {
   const parseMs = performance.now() - parseStart;
   if (!output) return { parse: 'empty' };
 
+  const picked = pickOutput(output);
   const thumbnailStart = performance.now();
   try {
     const bytes: Buffer | undefined = await managedExifr.thumbnail(filePath);
-    return { parse: 'ok', output: pickOutput(output), frame, thumbnail: bytes ?? null, parseMs,
+    return { parse: 'ok', output: picked, frame, thumbnail: bytes ? exifThumbnailRead(bytes, picked.Orientation) : null, parseMs,
       thumbnailMs: performance.now() - thumbnailStart };
   } catch (error) {
-    return { parse: 'ok', output: pickOutput(output), frame, thumbnail: null, thumbnailError: describe(error), parseMs,
+    return { parse: 'ok', output: picked, frame, thumbnail: null, thumbnailError: describe(error), parseMs,
       thumbnailMs: performance.now() - thumbnailStart };
   }
+}
+
+/**
+ * What the page is told of the thumbnail `bytes` of a photo whose EXIF data say `orientation`, which assumes 1 where
+ * they say none, as the page did: its size as shown, for a JPEG that the page decodes, which it shows from the main
+ * process when it shows it (exifThumbnailJpeg); or that it is cut short; or its bytes, for another one.
+ */
+export function exifThumbnailRead(bytes: Uint8Array, orientation = 1): ExifThumbnailRead {
+  if (isCutShort(bytes))
+    return { kind: 'cut-short' };
+  const oriented = orientedJpeg(bytes, orientation);
+  return oriented ? { kind: 'jpeg', ...oriented.dimensions } : { kind: 'other', bytes };
+}
+
+/**
+ * The thumbnail in the EXIF data of the photo at `filePath`, as a JPEG that the page shows turned as `orientation`
+ * says, which its EXIF data said when the photo was read; null when the photo no longer has such a thumbnail, as when
+ * it changed since, or when it cannot be read.
+ */
+export async function exifThumbnailJpeg(filePath: string, orientation: number): Promise<Buffer | null> {
+  const bytes: Buffer | undefined = await managedExifr.thumbnail(filePath).catch(() => undefined);
+  const oriented = bytes && !isCutShort(bytes) ? orientedJpeg(bytes, orientation) : null;
+  return oriented ? Buffer.concat(oriented.parts) : null;
 }
 
 

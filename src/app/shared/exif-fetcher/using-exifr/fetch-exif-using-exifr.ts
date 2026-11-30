@@ -1,21 +1,20 @@
 import { bridge } from '../../../../../src-shared/bridge/plm-bridge.js';
-import { ExifReadOutput, ExifReadResult } from '../../../../../src-shared/exif/exif-read-result.js';
+import { ExifReadOutput, ExifReadResult, ExifThumbnailRead } from '../../../../../src-shared/exif/exif-read-result.js';
+import { getRotatedSize } from '../../../../../src-shared/exif/rotated-size.js';
 import type { FrameSize } from '../../../../../src-shared/jpeg/jpeg-segments.js';
 import { Logger } from '../../../../../src-shared/log/logger.js';
+import { exifThumbnailUrl } from '../../../../../src-shared/main-window-schemes.js';
 import { DateTimeOriginal } from '../../model/date-time-original.js';
 import { Dimensions } from '../../model/dimensions.model.js';
 import { Exif } from '../../model/exif.model.js';
 import { GpsInfo } from '../../model/gps-info.model.js';
 import { LatLng } from '../../model/lat-lng.model.js';
 import { Thumbnail } from '../../model/thumbnail.model.js';
-import { isCutShort } from '../../../../../src-shared/jpeg/cut-short-jpeg.js';
-import { rotateImage, getRotatedSize } from '../../image-rotation.js';
-import { orientedJpeg } from '../../oriented-jpeg.js';
-import { ThumbnailObjectUrlStorage } from '../../thumbnail-object-url-storage.js';
+import { rotateImage } from '../../image-rotation.js';
 import { addExifFileTime, exifPerfStats } from '../exif-perf-stats.js';
 import { ExifReadError, exifReadFailures } from '../exif-read-failures.js';
 
-// exifr runs in the main process (src-main/exif/read-exif.ts), which also extracts the embedded thumbnail.
+// exifr runs in the main process (src-main/exif/read-exif.ts), which also finds what the embedded thumbnail is.
 // With exifr in the renderer process, 1) it is slower, and 2) loading files fails when many files are loaded.
 // One request per photo: the parse and the thumbnail together.
 async function readExifInMainProcess(filePath: string): Promise<ExifReadResult> {
@@ -29,7 +28,11 @@ async function readExifInMainProcess(filePath: string): Promise<ExifReadResult> 
   return result;
 }
 
-export function fetchExifUsingExifr(filePath: string): Promise<Exif> {
+/**
+ * The photo's Exif, or null for one without EXIF data or one that could not be read. `modifiedMs` is the photo's
+ * modification time, which its listing gave, for the address of its EXIF thumbnail (exifThumbnailUrl).
+ */
+export function fetchExifUsingExifr(filePath: string, modifiedMs: number): Promise<Exif> {
   const startMs = performance.now();
   const exifPromise = fetchExifrParseOutput(filePath)
     .catch(error => {
@@ -37,7 +40,7 @@ export function fetchExifUsingExifr(filePath: string): Promise<Exif> {
       exifReadFailures.add('read-failed', error instanceof ExifReadError ? error.description : error);
       return null;
     })
-    .then(async read => await createExifFromExifrParseOutput(read, filePath))
+    .then(async read => await createExifFromExifrParseOutput(read, filePath, modifiedMs))
     .catch(error => {
       Logger.info(`[using exifr] Failed to create Exif class instance of ${filePath}`, error);
       if (error instanceof ExifReadError)
@@ -56,7 +59,7 @@ interface ExifrRead {
   output: ExifReadOutput;
   /** The size of a JPEG's frame, as stored, which the main process read; null for another file. */
   frame: FrameSize | null;
-  thumbnail: Uint8Array | null;
+  thumbnail: ExifThumbnailRead | null;
   thumbnailError?: string;
 }
 
@@ -75,7 +78,7 @@ async function fetchExifrParseOutput(filePath: string): Promise<ExifrRead | null
  * The app's Exif of what the main process read with exifr: the date, the size as shown, the location, the camera's make
  * and the thumbnail. Null when nothing was read.
  */
-async function createExifFromExifrParseOutput(read: ExifrRead | null, filePath: string): Promise<Exif> {
+async function createExifFromExifrParseOutput(read: ExifrRead | null, filePath: string, modifiedMs: number): Promise<Exif> {
   if (!read)
     return null;
 
@@ -121,13 +124,11 @@ async function createExifFromExifrParseOutput(read: ExifrRead | null, filePath: 
     return exif;
   }
 
-  const thumbnailBuffer = read.thumbnail;
-  if (thumbnailBuffer) {
+  if (read.thumbnail) {
     const orientation = exifrParseOutput.Orientation ?? 1;   // If orientation is not available, assume 1, and display thumbnail.
     const rotateStartMs = performance.now();
-    const thumbnail = await createThumbnail(thumbnailBuffer, orientation, filePath);
+    exif.thumbnail = await createThumbnail(read.thumbnail, orientation, filePath, modifiedMs);
     exifPerfStats.rotateMs += performance.now() - rotateStartMs;
-    exif.thumbnail = thumbnail;
   }
 
   return exif;
@@ -135,11 +136,15 @@ async function createExifFromExifrParseOutput(read: ExifrRead | null, filePath: 
 
 /**
  * The thumbnail that the camera wrote into the photo's EXIF data, turned as the photo is.
- * TL;DR: A JPEG thumbnail is kept as it is, with the photo's orientation in an EXIF segment of its own, which the img
- * element applies as it shows it (orientedJpeg()). Only another thumbnail is turned on a canvas, as every one was,
- * which took most of the time that a folder of photos took to open: its rows of 10,000 photos came after 18.6 s, and
- * come after 3.2 s now.
+ * TL;DR: A JPEG thumbnail is shown from its address, which the main process answers with the thumbnail as it is, and
+ * the photo's orientation in an EXIF segment of its own, which the img element applies as it shows it (orientedJpeg()
+ * in src-shared/jpeg/oriented-jpeg.ts): nothing of it comes to the page until a place shows it. Only another thumbnail
+ * is turned on a canvas, from its bytes, as every one was, which took most of the time that a folder of photos took to
+ * open: its rows of 10,000 photos came after 18.6 s, and came after 3.2 s with the JPEG thumbnails in Blobs.
  * Details:
+ * - Each JPEG thumbnail came to the page when its folder opened, in a Blob with an object URL, until November 2026:
+ *   most of the time that the page took to read the folder, and memory of the main process, where Chromium keeps the
+ *   data of Blobs (ExifThumbnailRead in src-shared/exif/exif-read-result.ts).
  * - canvas.toBlob() encodes the PNG in an idle task of the page, which Chromium runs only in the idle time after a
  *   frame, and the page draws a frame every 16.7 ms while a folder opens. So a photo's thumbnail came after the next
  *   frame, and with the 10 photos that ExifFetcher reads at once, at most 10 came in a frame: 16.7 s for 10,000
@@ -151,27 +156,24 @@ async function createExifFromExifrParseOutput(read: ExifrRead | null, filePath: 
  *   ('rotate-failed').
  * - A thumbnail cut short is left out, so that the photo is one without a thumbnail of its EXIF data from the start,
  *   and a JPEG or PNG photo gets the thumbnail that the app makes, at Fast too ('thumbnail-cut-short'). The page
- *   decodes such a thumbnail without an error, and shows its first rows only (isCutShort()).
+ *   decodes such a thumbnail without an error, and shows its first rows only. The main process finds it
+ *   (isCutShort() in src-shared/jpeg/cut-short-jpeg.ts).
  * - A thumbnail that an app left as it was when it turned the photo's pixels lies on its side against the photo. It is
  *   kept, unlike one cut short, as it shows the whole photo: the viewers show a JPEG or PNG photo with such a thumbnail
  *   as one without it, and a photo that the app makes no thumbnail of, as a TIFF file, with it
  *   (isExifThumbnailOnItsSide in src/app/shared/exif-thumbnail-on-its-side.ts).
  */
-async function createThumbnail(thumbnailBuffer: Uint8Array, orientation: number, filePath: string): Promise<Thumbnail> {
-  if (isCutShort(thumbnailBuffer)) {
+async function createThumbnail(read: ExifThumbnailRead, orientation: number, filePath: string, modifiedMs: number): Promise<Thumbnail> {
+  if (read.kind === 'cut-short') {
     Logger.info(`[using exifr] The thumbnail of "${filePath}" is cut short, so the photo is shown as one without it.`);
     exifReadFailures.add('thumbnail-cut-short');
     return null;
   }
 
-  const oriented = orientedJpeg(thumbnailBuffer, orientation);
-  if (oriented) {
-    const objectUrl = URL.createObjectURL(new Blob(oriented.parts as BlobPart[], { type: 'image/jpeg' }));
-    ThumbnailObjectUrlStorage.add(objectUrl);
-    return new Thumbnail(objectUrl, oriented.dimensions);
-  }
+  if (read.kind === 'jpeg')
+    return new Thumbnail(exifThumbnailUrl(filePath, orientation, modifiedMs), new Dimensions(read.width, read.height));
 
-  const base64String = btoa(String.fromCharCode.apply(null, thumbnailBuffer));
+  const base64String = btoa(String.fromCharCode.apply(null, read.bytes));
   const dataUrl = `data:image/jpg;base64,${base64String}`;
   const thumbnail = rotateImage(dataUrl, orientation)
     .then(rotatedImage => new Thumbnail(rotatedImage.objectUrl, rotatedImage.dimensions))

@@ -4,7 +4,7 @@ import { bridge } from '../../../src-shared/bridge/plm-bridge.js';
 import { logged } from '../../../src-shared/log/logged-line.js';
 import { Photo } from '../shared/model/photo.model.js';
 import { NearViewService } from '../shared/near-view/near-view.service.js';
-import { orientedJpeg } from '../shared/oriented-jpeg.js';
+import { orientedJpeg } from '../../../src-shared/jpeg/oriented-jpeg.js';
 import { photoInfoViewerLogger as logger } from './photo-info-viewer-logger.js';
 
 type Cr3Preview =

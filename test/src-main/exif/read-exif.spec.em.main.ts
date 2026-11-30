@@ -2,19 +2,21 @@ import assert from 'assert';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { readExif } from '../../../src-main/exif/read-exif.js';
+import { exifThumbnailJpeg, readExif } from '../../../src-main/exif/read-exif.js';
+import { jpegWithCutShortExifThumbnail } from '../../test-util/jpeg-with-cut-short-exif-thumbnail.mjs';
 import { jpegWithSwappedExifSize } from '../../test-util/jpeg-with-swapped-exif-size.mjs';
 import { repositoryPath } from '../../test-util/repository.js';
 
 const resources = repositoryPath('test', 'test-resources');
+const kobe = path.join(resources, 'actual-photos', 'Kobe', 'IMG_4676.JPG');
 
 describe('readExif (in main process)', () => {
   let directory: string;
   beforeEach(() => { directory = fs.mkdtempSync(path.join(os.tmpdir(), 'plm-read-exif-')); });
   afterEach(() => fs.rmSync(directory, { recursive: true, force: true }));
 
-  it('gives the fields the app uses and the embedded thumbnail of a JPEG, as plain data', async () => {
-    const result = await readExif(path.join(resources, 'actual-photos', 'Kobe', 'IMG_4676.JPG'));
+  it('gives the fields the app uses, and the size of the embedded thumbnail of a JPEG without its bytes, as plain data', async () => {
+    const result = await readExif(kobe);
     assert.strictEqual(result.parse, 'ok');
     if (result.parse !== 'ok') return;
     assert.deepStrictEqual(Object.keys(result.output).sort(),
@@ -23,9 +25,32 @@ describe('readExif (in main process)', () => {
     assert.strictEqual(result.output.ExifImageWidth, 4032);
     assert.strictEqual(result.output.Orientation, 1);
     assert(Math.abs(result.output.latitude - 34.688075) < 1e-6);
-    assert(result.thumbnail instanceof Uint8Array && result.thumbnail.length > 1000);
-    assert.deepStrictEqual([...result.thumbnail.subarray(0, 2)], [0xff, 0xd8], 'The thumbnail is a JPEG.');
+    assert.deepStrictEqual(result.thumbnail, { kind: 'jpeg', width: 160, height: 120 });
     assert.strictEqual(result.thumbnailError, undefined);
+  });
+
+  it('tells a thumbnail cut short, which the page leaves out', async () => {
+    const file = path.join(directory, 'cut short.JPG');
+    fs.writeFileSync(file, jpegWithCutShortExifThumbnail(fs.readFileSync(kobe)));
+    const result = await readExif(file);
+    assert.strictEqual(result.parse, 'ok');
+    if (result.parse === 'ok') assert.deepStrictEqual(result.thumbnail, { kind: 'cut-short' });
+    assert.strictEqual(await exifThumbnailJpeg(file, 1), null);
+  });
+
+  it('gives the embedded thumbnail of a JPEG when the page shows it, with an EXIF segment of the photo\'s orientation alone', async () => {
+    // Orientation 6, at the place of the value in the segment that orientedJpeg() writes right after the SOI.
+    const turned = await exifThumbnailJpeg(kobe, 6);
+    assert(turned, 'The thumbnail is given.');
+    assert.deepStrictEqual([...turned.subarray(0, 4)], [0xff, 0xd8, 0xff, 0xe1]);
+    assert.strictEqual(turned.toString('latin1', 6, 12), 'Exif\0\0');
+    assert.strictEqual(turned[31], 6);
+    // Orientation 1 gets no segment: the thumbnail as the camera wrote it, but for any EXIF segment of its own.
+    const upright = await exifThumbnailJpeg(kobe, 1);
+    assert(upright, 'The thumbnail is given.');
+    assert.deepStrictEqual([...upright.subarray(0, 2)], [0xff, 0xd8]);
+    assert.strictEqual(turned.length - upright.length, 36, 'The segment of the orientation is the only difference.');
+    assert.strictEqual(await exifThumbnailJpeg(path.join(directory, 'missing.JPG'), 1), null);
   });
 
   it('gives the rotation of a HEIC, and no size of a frame, which only a JPEG has', async () => {
