@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Appearance",
       "showStatusBar": "Show status bar",
+      "groupPhotoMarkers": "Group photo markers",
       "autoOpenSinglePhotoAfterZoomIn": "Automatically show the photo after zooming in if there is only one photo pin",
       "stickyFolders": {
         "title": "Sticky Folders",
@@ -335,7 +336,6 @@
       "zoomOut": "Zoom Out",
       "toggleFullScreen": "Toggle Full Screen",
       "mapFullScreen": "Map in Full Screen",
-      "groupPhotoMarkers": "Group Photo Markers",
       "showPrevious": "Show Photo Taken Before",
       "showNext": "Show Photo Taken After"
     },

@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Aparença",
       "showStatusBar": "Mostra la barra d’estat",
+      "groupPhotoMarkers": "Agrupa els marcadors de fotos",
       "autoOpenSinglePhotoAfterZoomIn": "Mostra automàticament la foto després d’ampliar el mapa si només hi ha un marcador de foto",
       "stickyFolders": {
         "title": "Carpetes fixades",
@@ -335,7 +336,6 @@
       "zoomOut": "Redueix",
       "toggleFullScreen": "Activa o desactiva la pantalla completa",
       "mapFullScreen": "Mapa a pantalla completa",
-      "groupPhotoMarkers": "Agrupa els marcadors de fotos",
       "showPrevious": "Mostra la foto feta abans",
       "showNext": "Mostra la foto feta després"
     },

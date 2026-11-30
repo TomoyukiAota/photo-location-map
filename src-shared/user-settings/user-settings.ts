@@ -20,6 +20,8 @@ import ClockSystemFormatType = DateTimeFormat.ForUser.ClockSystemFormatType;
 
 interface UserSettings {
   showStatusBar: BooleanSettingType;
+  /** Whether the map groups the markers of the photos near each other into one, which shows their number. */
+  groupPhotoMarkers: BooleanSettingType;
   autoOpenSinglePhotoAfterZoomIn: BooleanSettingType;
   dateFormat: DateFormatType;
   clockSystemFormat: ClockSystemFormatType;
@@ -39,6 +41,7 @@ interface UserSettings {
 
 export class CurrentUserSettings implements UserSettings {
   constructor(public showStatusBar: BooleanSettingType,
+              public groupPhotoMarkers: BooleanSettingType,
               public autoOpenSinglePhotoAfterZoomIn: BooleanSettingType,
               public dateFormat: DateFormatType,
               public clockSystemFormat: ClockSystemFormatType,
@@ -52,6 +55,7 @@ export class CurrentUserSettings implements UserSettings {
 
 export class UserSettingsToBeSaved implements UserSettings {
   public showStatusBar: BooleanSettingType;
+  public groupPhotoMarkers: BooleanSettingType;
   public autoOpenSinglePhotoAfterZoomIn: BooleanSettingType;
   public dateFormat: DateFormatType;
   public clockSystemFormat: ClockSystemFormatType;
@@ -126,6 +130,7 @@ const loadStickyFolderRowsLeftOut: (() => StickyFolderRowsLeftOut) = () => {
 
 const loadUserSettings: (() => CurrentUserSettings) = () => {
   const showStatusBar = loadBooleanSetting(UserDataStoragePath.UserSettings.ShowStatusBar, BooleanSetting.TrueValue);
+  const groupPhotoMarkers = loadBooleanSetting(UserDataStoragePath.LeafletMap.GroupPhotoMarkers, BooleanSetting.TrueValue);
   const autoOpenSinglePhotoAfterZoomIn = loadBooleanSetting(
     UserDataStoragePath.UserSettings.AutoOpenSinglePhotoAfterZoomIn, BooleanSetting.FalseValue);
   const dateFormat = loadDateFormat();
@@ -136,7 +141,7 @@ const loadUserSettings: (() => CurrentUserSettings) = () => {
   const mapThumbnailSize = loadThumbnailSize(UserDataStoragePath.UserSettings.MapThumbnailSize);
   const stickyFolderRowsMaximum = loadStickyFolderRowsMaximum();
   const stickyFolderRowsLeftOut = loadStickyFolderRowsLeftOut();
-  const userSettings = new CurrentUserSettings(showStatusBar, autoOpenSinglePhotoAfterZoomIn, dateFormat,
+  const userSettings = new CurrentUserSettings(showStatusBar, groupPhotoMarkers, autoOpenSinglePhotoAfterZoomIn, dateFormat,
     clockSystemFormat, language, thumbnailQuality, sidebarThumbnailSize, mapThumbnailSize, stickyFolderRowsMaximum,
     stickyFolderRowsLeftOut);
   Logger.info(`Loaded user settings ${JSON.stringify(userSettings)}`);
@@ -171,6 +176,7 @@ export const saveUserSetting: ((settings: UserSettingsToBeSaved) => Promise<void
   updateCurrentUserSettings(settings);
   await Promise.all([
     UserDataStorage.write(UserDataStoragePath.UserSettings.ShowStatusBar, settings.showStatusBar),
+    UserDataStorage.write(UserDataStoragePath.LeafletMap.GroupPhotoMarkers, settings.groupPhotoMarkers),
     UserDataStorage.write(UserDataStoragePath.UserSettings.AutoOpenSinglePhotoAfterZoomIn, settings.autoOpenSinglePhotoAfterZoomIn),
     UserDataStorage.write(UserDataStoragePath.UserSettings.DateFormat, settings.dateFormat),
     UserDataStorage.write(UserDataStoragePath.UserSettings.ClockSystemFormat, settings.clockSystemFormat),
