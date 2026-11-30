@@ -29,7 +29,7 @@ export function createBridgeDouble(temporaryRoot: string): PlmBridge {
     analytics: { sendToBackend: () => {}, onAmplitudeEvent: listen, onMixpanelEvent: listen },
     folderDialog: { show: async () => ({ canceled: true, filePaths: [] }), isDirectory: async () => false },
     exif: { read: async () => ({ parse: 'empty' as const }) },
-    cr3: { preview: async () => null },
+    cr3: { preview: async () => null, jpegForThumbnail: async () => null },
     // No photo's metadata marks a face.
     faceRegions: { have: async filePaths => filePaths.map(() => false) },
     directoryTree: { create: async () => ({ kind: 'failed', message: 'No folder can be read in a unit test.' }) },

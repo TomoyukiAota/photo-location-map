@@ -1,6 +1,6 @@
 import { Service } from '@angular/core';
 import { bridge, PhotoFileForThumbnail, ThumbnailState } from '../../../src-shared/bridge/plm-bridge';
-import { makeThumbnailJpeg, pageHasImageDecoder } from './jpeg-png-image-decoding';
+import { cr3JpegToDecode, makeThumbnailJpeg, pageHasImageDecoder } from './jpeg-png-image-decoding';
 
 /**
  * What JpegPngThumbnailService reads, makes and keeps through: the main process for the files and the cache, and the
@@ -21,6 +21,17 @@ export class JpegPngImageSource {
   /** The photo's file as it is now; null when it cannot be read. */
   public readPhoto(photoPath: string): Promise<PhotoFileForThumbnail | null> {
     return bridge().jpegPngThumbnails.readPhoto(photoPath);
+  }
+
+  /**
+   * The JPEG that the camera wrote in a CR3 photo, from which its thumbnail of `longerSide` pixels is made, turned as
+   * the photo is (cr3JpegToDecode), with the time of the CR3 file; null when it has none that the page decodes, or
+   * cannot be read.
+   */
+  public async readCr3Jpeg(photoPath: string, longerSide: number): Promise<PhotoFileForThumbnail | null> {
+    const jpeg = await bridge().cr3.jpegForThumbnail(photoPath, longerSide);
+    const bytes = jpeg && cr3JpegToDecode(jpeg);
+    return bytes ? { bytes, lastModified: jpeg.lastModified } : null;
   }
 
   /**

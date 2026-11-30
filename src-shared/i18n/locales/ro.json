@@ -249,7 +249,7 @@
     "thumbnails": {
       "title": "Calitatea miniaturilor și performanța aplicației",
       "highQuality": "Prioritate calității miniaturilor",
-      "highQualityDescription": "Miniaturile sunt create întotdeauna din fișierele fotografiilor.",
+      "highQualityDescription": "Miniaturile sunt create întotdeauna din fișierele fotografiilor. Pentru fișierele RAW, sunt create din JPEG-ul pe care camera foto l-a înregistrat în fișier.",
       "size": "Dimensiunea miniaturilor",
       "sidebarSize": "Bara laterală",
       "mapSize": "Hartă",
@@ -273,7 +273,7 @@
     },
     "cache": {
       "title": "Cache pentru miniaturi",
-      "generationRequired": "Pentru fișierele JPEG/PNG fără o miniatură suficient de mare în datele EXIF și pentru <heifLink>fișierele HEIF</heifLink> pe care hardware-ul grafic al acestui computer nu le poate decoda trebuie create miniaturi, ceea ce durează.",
+      "generationRequired": "Pentru fișierele JPEG/PNG fără o miniatură suficient de mare în datele EXIF, pentru fișierele RAW și pentru <heifLink>fișierele HEIF</heifLink> pe care hardware-ul grafic al acestui computer nu le poate decoda trebuie create miniaturi, ceea ce durează.",
       "thereforeCached": "De aceea, miniaturile create sunt păstrate în cache.",
       "usedNextTime": "Începând de data viitoare se va folosi cache-ul, astfel încât miniaturile să nu mai fie create din nou.",
       "size": "Dimensiunea cache-ului:",

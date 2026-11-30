@@ -54,6 +54,9 @@ describe('JpegPngThumbnailService', () => {
   /** The order in which the photos are read to be made, and what the reading gives, by the photo's path. */
   let read: string[];
   let reading: Map<string, Promise<PhotoFileForThumbnail | null>>;
+  /** The CR3 photos whose camera's JPEG is read to be made, with the size that it is read for, and what that gives. */
+  let readCr3: [string, number][];
+  let readingCr3: Map<string, Promise<PhotoFileForThumbnail | null>>;
   /** What the decoder makes of each photo; a thumbnail unless a test says otherwise. */
   let decoding: Map<string, () => Promise<Blob>>;
   /** What is kept in the cache, as the main process was asked: the photo, its time and whether it has a thumbnail. */
@@ -73,6 +76,8 @@ describe('JpegPngThumbnailService', () => {
     cacheAnswered = Promise.resolve();
     read = [];
     reading = new Map();
+    readCr3 = [];
+    readingCr3 = new Map();
     decoding = new Map();
     saved = [];
     saveFails = false;
@@ -99,6 +104,10 @@ describe('JpegPngThumbnailService', () => {
           readPhoto: (photoPath: string) => {
             read.push(photoPath);
             return reading.get(photoPath) ?? Promise.resolve({ bytes: new Uint8Array([1, 2, 3]), lastModified });
+          },
+          readCr3Jpeg: (photoPath: string, longerSide: number) => {
+            readCr3.push([photoPath, longerSide]);
+            return readingCr3.get(photoPath) ?? Promise.resolve({ bytes: new Uint8Array([4, 5, 6]), lastModified });
           },
           makeThumbnail: (_bytes: Uint8Array, photoPath: string, longerSide: number) => {
             sizesMade.push(longerSide);
@@ -193,6 +202,45 @@ describe('JpegPngThumbnailService', () => {
     expect(read).toEqual([turned.path]);
     expect(sizesMade).toEqual([400]);
     expect(service.stateOf(turned.path)).toEqual({ kind: 'cached', filePath: '/cache/photos/turned.jpg.plm.jpg', longerSide: 400 });
+  });
+
+  it('makes the thumbnail of a CR3 photo at High quality only, from the JPEG of its camera that the main process reads for the size', async () => {
+    const undecodable = TestBed.inject(UndecodableThumbnailService);
+    const photo = photoAt('/photos/IMG_0028.CR3');
+    for (const longerSide of [400, 2000])
+      expect(needsMadeThumbnail(photo, 'high', longerSide, undecodable)).toBe(true);
+    expect(needsMadeThumbnail(photo, 'fast', 400, undecodable)).toBe(false);
+
+    size.set(2000);
+    await service.prepare([photo]);
+    service.watch(photo.path);
+    await pass();
+    expect(readCr3).toEqual([[photo.path, 2000]]);
+    expect(read).toEqual([]);
+    expect(sizesMade).toEqual([2000]);
+    expect(saved).toEqual([[photo.path, lastModified, true]]);
+    expect(service.stateOf(photo.path)).toEqual({ kind: 'cached', filePath: '/cache/photos/IMG_0028.CR3.plm.jpg', longerSide: 2000 });
+
+    // At Fast, the photo shows the camera's small JPEG as it is (Cr3PreviewService).
+    service.reset();
+    readCr3 = [];
+    quality.set('fast');
+    await service.prepare([photo]);
+    service.watch(photo.path);
+    service.startFolder();
+    await pass(backgroundStartDelayMs);
+    expect(readCr3).toEqual([]);
+  });
+
+  it('shows a CR3 photo without a JPEG that the page decodes as it is, as one taken with HDR PQ, and keeps nothing of it', async () => {
+    const photo = photoAt('/photos/HDR-PQ.CR3');
+    readingCr3.set(photo.path, Promise.resolve(null));
+    await service.prepare([photo]);
+    service.watch(photo.path);
+    await pass();
+    expect(service.stateOf(photo.path)).toEqual({ kind: 'photoItself' });
+    expect(sizesMade).toEqual([]);
+    expect(saved).toEqual([]);
   });
 
   it('makes the thumbnail of a JPEG photo whose EXIF thumbnail is smaller than the size, at High quality only', async () => {

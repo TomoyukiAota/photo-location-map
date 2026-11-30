@@ -150,9 +150,9 @@ File path of generated thumbnail is "${thumbnailFilePath}"
  * - The template is used in the tree and in the cluster's popup. Leaflet makes a marker's popup itself, so the map
  *   makes that popup's component outside any template (src/app/map/leaflet-map/leaflet-content.service.ts).
  * - Nothing that has to last is kept here: how far the thumbnail is turned is in ThumbnailRotationService, the
- *   thumbnail of a HEIF photo in HeifThumbnailService, that which the app makes of a JPEG or PNG photo in
- *   JpegPngThumbnailService, the embedded JPEG of a CR3 photo in Cr3PreviewService, and the thumbnails of EXIF data
- *   that the page could not decode in
+ *   thumbnail of a HEIF photo in HeifThumbnailService, that which the app makes of a JPEG or PNG photo, or of a CR3
+ *   photo at High quality, in JpegPngThumbnailService, the JPEG that the camera wrote in a CR3 photo, shown as it is,
+ *   in Cr3PreviewService, and the thumbnails of EXIF data that the page could not decode in
  *   UndecodableThumbnailService. The size of the box is a CSS custom property of the application's root element
  *   (ThumbnailSizeService), which the styles read. A component is made when its place shows the photo and destroyed
  *   when it no longer does, as when a folder of the tree is collapsed, so that a large folder costs no more than what
@@ -210,22 +210,37 @@ export class PhotoInfoViewerComponent {
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef);
     let fadeInTimer: ReturnType<typeof setTimeout> | undefined;
-    inject(DestroyRef).onDestroy(() => clearTimeout(fadeInTimer));
+    /** The CR3 photo whose camera's JPEG this shows as it is, at which quality, and how to stop reading it. */
+    let cr3Preview: { photo: Photo; preferLarge: boolean; stop: () => void } | undefined;
+    const stopCr3Preview = () => {
+      cr3Preview?.stop();
+      cr3Preview = undefined;
+    };
+    inject(DestroyRef).onDestroy(() => {
+      clearTimeout(fadeInTimer);
+      stopCr3Preview();
+    });
     /** The photo whose thumbnail was being made when this last looked, and since when. */
     let photoPathOfGeneratingThumbnail: string | undefined;
     let generatingSince = 0;
 
     // What follows from the photo and its thumbnail, apart from what the template shows.
-    effect(onCleanup => {
+    effect(() => {
       const photo = this.photo();
       if (!photo?.path) {
         Logger.error(logged`[PhotoInfoViewerComponent] photo.path is not available. photo: ${photo}, photo?.name: ${photo?.name}`, photo);
         return;
       }
 
-      if (FilenameExtension.isCr3(photo.filenameExtension)) {
-        onCleanup(this.cr3PreviewService.watch(host.nativeElement, photo, this.prefersLargeCr3Preview()));
-        return;
+      // The JPEG that the camera wrote in a CR3 photo, as it is: at Fast, and at High quality where the app cannot make
+      // the photo's thumbnail. It is read for as long as the photo and the quality stay, not again at each run of this
+      // effect: a run comes when the image does, and a new read would drop that image and read it again.
+      const preferLarge = this.prefersLargeCr3Preview();
+      const showsCr3Preview = FilenameExtension.isCr3(photo.filenameExtension) && this.showsCr3Preview(photo);
+      if (!showsCr3Preview || cr3Preview?.photo !== photo || cr3Preview.preferLarge !== preferLarge) {
+        stopCr3Preview();
+        if (showsCr3Preview)
+          cr3Preview = { photo, preferLarge, stop: this.cr3PreviewService.watch(host.nativeElement, photo, preferLarge) };
       }
 
       const thumbnail = this.thumbnail();
@@ -236,10 +251,10 @@ export class PhotoInfoViewerComponent {
       if (FilenameExtension.isThumbnailGenerationAvailable(photo.filenameExtension))
         this.heifThumbnailService.watch(photo.path);
       // That of a JPEG or PNG photo that the app makes, without one in its EXIF data that a place may show or, at High
-      // quality, with one smaller than the chosen size, once a row or a tile comes near the view, as its
-      // NearViewDirective says, and at once in a popup, which has none. A row tells how far it was from the window's
-      // middle, as the sidebar fills the window's height; the tiles of a popup are made in their order, whose first are
-      // those that the popup shows.
+      // quality, with one smaller than the chosen size, and that of a CR3 photo at High quality, once a row or a tile
+      // comes near the view, as its NearViewDirective says, and at once in a popup, which has none. A row tells how far
+      // it was from the window's middle, as the sidebar fills the window's height; the tiles of a popup are made in
+      // their order, whose first are those that the popup shows.
       if (this.needsMadeThumbnail(photo) && (this.nearView?.isNear() ?? true)) {
         const distance = this.place() === 'dir-tree-view' ? this.nearView?.distanceFromMiddleWhenNear ?? 0 : 0;
         this.jpegPngThumbnailService.watch(photo.path, distance);
@@ -273,14 +288,27 @@ export class PhotoInfoViewerComponent {
    * with its EXIF thumbnail shown until then, and shown instead where none can be made, or the photo itself where it has
    * none that a place may show (hasUsableExifThumbnail). For a HEIF photo, the one that HeifThumbnailService makes: the
    * small thumbnail that the photo holds, shown until the one of the quality that the settings choose is made. A CR3
-   * photo shows an embedded JPEG read when it comes near the view. Another photo shows the one in its EXIF data
-   * where it has one that the page decodes, even on its side, as the app makes no other of it.
+   * photo shows at High quality the one that JpegPngThumbnailService makes of the JPEG that the camera wrote in it,
+   * and at Fast, or where none can be made, that JPEG itself, read when it comes near the view (Cr3PreviewService).
+   * Another photo shows the one in its EXIF data where it has one that the page decodes, even on its side, as the app
+   * makes no other of it.
    */
   protected thumbnail(): Thumbnail {
     const photo = this.photo();
     if (!photo?.path)
       return unavailableThumbnail;
     if (FilenameExtension.isCr3(photo.filenameExtension)) {
+      if (this.needsMadeThumbnail(photo)) {
+        const made = this.jpegPngThumbnailService.stateOf(photo.path);
+        switch (made.kind) {
+          case 'cached':
+            return thumbnailOfGeneratedFile(photo, made.filePath, made.longerSide);
+          case 'decoded':
+            return { kind: 'image', src: made.url, alt: null, warning: null };
+          case 'pending':
+            return generatingThumbnail;
+        }
+      }
       const preview = this.cr3PreviewService.stateOf(photo, this.prefersLargeCr3Preview());
       switch (preview.kind) {
         case 'image':
@@ -333,6 +361,15 @@ export class PhotoInfoViewerComponent {
 
   private prefersLargeCr3Preview(): boolean {
     return this.thumbnailSizeService.quality() === 'high';
+  }
+
+  /**
+   * Whether a CR3 photo shows the JPEG that the camera wrote in it as it is (Cr3PreviewService): at Fast, and at High
+   * quality where the app cannot make its thumbnail (JpegPngThumbnailService), as when the thumbnail's path in the
+   * cache would be too long for Windows.
+   */
+  private showsCr3Preview(photo: Photo): boolean {
+    return !this.needsMadeThumbnail(photo) || this.jpegPngThumbnailService.stateOf(photo.path).kind === 'photoItself';
   }
 
   /** The thumbnail as it is turned: by a quarter more for each click, so that it always turns clockwise. */

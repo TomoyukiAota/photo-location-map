@@ -249,7 +249,7 @@
     "thumbnails": {
       "title": "Kualitas gambar mini dan kinerja aplikasi",
       "highQuality": "Utamakan kualitas gambar mini",
-      "highQualityDescription": "Gambar mini selalu dibuat dari file foto.",
+      "highQualityDescription": "Gambar mini selalu dibuat dari file foto. Untuk file RAW, gambar mini dibuat dari JPEG yang direkam kamera di dalam file.",
       "size": "Ukuran gambar mini",
       "sidebarSize": "Bilah samping",
       "mapSize": "Peta",
@@ -273,7 +273,7 @@
     },
     "cache": {
       "title": "Cache gambar mini",
-      "generationRequired": "File JPEG/PNG tanpa gambar mini yang cukup besar di EXIF-nya, serta <heifLink>file HEIF</heifLink> yang tidak dapat didekode oleh perangkat keras grafis komputer ini, memerlukan pembuatan gambar mini, dan itu memakan waktu.",
+      "generationRequired": "File JPEG/PNG tanpa gambar mini yang cukup besar di EXIF-nya, file RAW, serta <heifLink>file HEIF</heifLink> yang tidak dapat didekode oleh perangkat keras grafis komputer ini, memerlukan pembuatan gambar mini, dan itu memakan waktu.",
       "thereforeCached": "Karena itu, gambar mini yang dibuat disimpan dalam cache.",
       "usedNextTime": "Selanjutnya, cache digunakan sehingga gambar mini tidak perlu dibuat lagi.",
       "size": "Ukuran cache:",

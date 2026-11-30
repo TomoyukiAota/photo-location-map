@@ -1,3 +1,5 @@
+import { orientedJpeg } from '../shared/oriented-jpeg.js';
+
 // TL;DR: Makes the thumbnail of a JPEG or PNG photo in the page from the bytes of its file: WebCodecs' ImageDecoder
 // decodes them, Chromium's own decoder, to a smaller size where it can, and the page encodes a JPEG of the size that
 // the settings choose, 400 to 2,000 pixels (src-shared/user-settings/thumbnail-size.ts).
@@ -47,6 +49,27 @@ export function imageTypeOf(bytes: Uint8Array, filePath: string): 'image/jpeg' |
 /** Whether the page has the decoder, as Chromium's page of a secure context has. */
 export function pageHasImageDecoder(): boolean {
   return typeof ImageDecoder !== 'undefined';
+}
+
+/**
+ * The bytes to make the thumbnail of a CR3 photo from, for makeThumbnailJpeg: the JPEG that the camera wrote in the
+ * file, which the main process read (src-main/cr3/cr3-preview.ts), with an APP1 segment of the photo's orientation;
+ * null for one that the page does not decode (orientedJpeg).
+ * TL;DR: ImageDecoder turns the frame as the segment says, as it does that of a JPEG photo.
+ * Details: The camera's JPEGs hold no EXIF data, and their pixels lie as the sensor's do: the photo's orientation is in
+ * the CR3 file's own metadata. The bytes are in a buffer of their own, which the decoder then takes rather than a copy.
+ */
+export function cr3JpegToDecode({ bytes, orientation }: { bytes: Uint8Array, orientation: number }): Uint8Array | null {
+  const oriented = orientedJpeg(bytes, orientation);
+  if (!oriented)
+    return null;
+  const joined = new Uint8Array(oriented.parts.reduce((length, part) => length + part.length, 0));
+  let offset = 0;
+  for (const part of oriented.parts) {
+    joined.set(part, offset);
+    offset += part.length;
+  }
+  return joined;
 }
 
 /**

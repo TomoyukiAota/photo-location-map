@@ -249,7 +249,7 @@
     "thumbnails": {
       "title": "Kakovost sličic in zmogljivost aplikacije",
       "highQuality": "Prednost kakovosti sličic",
-      "highQualityDescription": "Sličice se vedno ustvarijo iz datotek fotografij.",
+      "highQualityDescription": "Sličice se vedno ustvarijo iz datotek fotografij. Pri datotekah RAW se ustvarijo iz JPEG-a, ki ga je fotoaparat zapisal v datoteko.",
       "size": "Velikost sličic",
       "sidebarSize": "Stranska vrstica",
       "mapSize": "Zemljevid",
@@ -273,7 +273,7 @@
     },
     "cache": {
       "title": "Predpomnilnik sličic",
-      "generationRequired": "Za datoteke JPEG/PNG brez dovolj velike sličice v podatkih EXIF in za <heifLink>datoteke HEIF</heifLink>, ki jih grafična strojna oprema tega računalnika ne zmore dekodirati, je treba ustvariti sličice, kar traja nekaj časa.",
+      "generationRequired": "Za datoteke JPEG/PNG brez dovolj velike sličice v podatkih EXIF, za datoteke RAW in za <heifLink>datoteke HEIF</heifLink>, ki jih grafična strojna oprema tega računalnika ne zmore dekodirati, je treba ustvariti sličice, kar traja nekaj časa.",
       "thereforeCached": "Zato se ustvarjene sličice shranijo v predpomnilnik.",
       "usedNextTime": "Naslednjič bo uporabljen predpomnilnik, zato sličic ne bo treba znova ustvarjati.",
       "size": "Velikost predpomnilnika:",

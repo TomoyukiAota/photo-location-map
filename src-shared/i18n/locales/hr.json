@@ -249,7 +249,7 @@
     "thumbnails": {
       "title": "Kvaliteta minijatura i performanse aplikacije",
       "highQuality": "Prednost kvaliteti minijatura",
-      "highQualityDescription": "Minijature se uvijek izrađuju iz datoteka fotografija.",
+      "highQualityDescription": "Minijature se uvijek izrađuju iz datoteka fotografija. Za datoteke RAW izrađuju se iz JPEG-a koji je fotoaparat zapisao u datoteku.",
       "size": "Veličina minijatura",
       "sidebarSize": "Bočna traka",
       "mapSize": "Karta",
@@ -273,7 +273,7 @@
     },
     "cache": {
       "title": "Predmemorija minijatura",
-      "generationRequired": "Za datoteke JPEG/PNG bez dovoljno velike minijature u podacima EXIF i za <heifLink>datoteke HEIF</heifLink> koje grafički hardver ovog računala ne može dekodirati potrebno je izraditi minijature, što traje neko vrijeme.",
+      "generationRequired": "Za datoteke JPEG/PNG bez dovoljno velike minijature u podacima EXIF, za datoteke RAW i za <heifLink>datoteke HEIF</heifLink> koje grafički hardver ovog računala ne može dekodirati potrebno je izraditi minijature, što traje neko vrijeme.",
       "thereforeCached": "Zato se izrađene minijature spremaju u predmemoriju.",
       "usedNextTime": "Od sljedećeg puta koristit će se predmemorija, pa se minijature neće ponovno izrađivati.",
       "size": "Veličina predmemorije:",

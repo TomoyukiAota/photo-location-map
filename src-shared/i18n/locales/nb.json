@@ -249,7 +249,7 @@
     "thumbnails": {
       "title": "Kvaliteten på miniatyrbilder og appens ytelse",
       "highQuality": "Prioriter kvaliteten på miniatyrbildene",
-      "highQualityDescription": "Miniatyrbildene lages alltid fra bildefilene.",
+      "highQualityDescription": "Miniatyrbildene lages alltid fra bildefilene. For RAW-filer lages de fra JPEG-bildet som kameraet lagret i filen.",
       "size": "Størrelse på miniatyrbilder",
       "sidebarSize": "Sidepanel",
       "mapSize": "Kart",
@@ -273,7 +273,7 @@
     },
     "cache": {
       "title": "Buffer for miniatyrbilder",
-      "generationRequired": "For JPEG/PNG-filer uten et stort nok miniatyrbilde i EXIF-informasjonen og for <heifLink>HEIF-filer</heifLink> som denne datamaskinen ikke kan dekode med grafikkmaskinvaren, må det lages miniatyrbilder, og det tar tid.",
+      "generationRequired": "For JPEG/PNG-filer uten et stort nok miniatyrbilde i EXIF-informasjonen, for RAW-filer og for <heifLink>HEIF-filer</heifLink> som denne datamaskinen ikke kan dekode med grafikkmaskinvaren, må det lages miniatyrbilder, og det tar tid.",
       "thereforeCached": "Derfor lagres de genererte miniatyrbildene i en buffer.",
       "usedNextTime": "Fra neste gang brukes bufferen, slik at miniatyrbildene ikke må lages på nytt.",
       "size": "Bufferens størrelse:",

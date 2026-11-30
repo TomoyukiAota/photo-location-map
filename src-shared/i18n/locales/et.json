@@ -249,7 +249,7 @@
     "thumbnails": {
       "title": "Pisipiltide kvaliteet ja rakenduse jõudlus",
       "highQuality": "Eelista pisipiltide kvaliteeti",
-      "highQualityDescription": "Pisipildid luuakse alati fotofailidest.",
+      "highQualityDescription": "Pisipildid luuakse alati fotofailidest. RAW-failide puhul luuakse need JPEG-pildist, mille kaamera faili salvestas.",
       "size": "Pisipiltide suurus",
       "sidebarSize": "Külgriba",
       "mapSize": "Kaart",
@@ -273,7 +273,7 @@
     },
     "cache": {
       "title": "Pisipiltide vahemälu",
-      "generationRequired": "JPEG/PNG-failide jaoks, mille EXIF-andmetes pole piisavalt suurt pisipilti, ja <heifLink>HEIF-failide</heifLink> jaoks, mida see arvuti ei suuda graafikariistvaraga dekodeerida, tuleb luua pisipildid ja see võtab aega.",
+      "generationRequired": "JPEG/PNG-failide jaoks, mille EXIF-andmetes pole piisavalt suurt pisipilti, RAW-failide jaoks ja <heifLink>HEIF-failide</heifLink> jaoks, mida see arvuti ei suuda graafikariistvaraga dekodeerida, tuleb luua pisipildid ja see võtab aega.",
       "thereforeCached": "Seepärast salvestatakse loodud pisipildid vahemällu.",
       "usedNextTime": "Järgmisest korrast alates kasutatakse vahemälu ja pisipilte uuesti ei looda.",
       "size": "Vahemälu suurus:",

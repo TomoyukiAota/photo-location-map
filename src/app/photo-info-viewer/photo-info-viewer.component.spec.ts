@@ -557,48 +557,104 @@ describe('PhotoInfoViewerComponent', () => {
     });
   });
 
-  it('reads the CR3 preview only near the view, follows thumbnail quality, and revokes a failed or released image', async () => {
+  describe('thumbnail of a CR3 photo', () => {
     const filePath = '/photos/Canon.CR3';
-    let visibility: (near: boolean) => void;
-    TestBed.overrideProvider(NearViewService, { useValue: {
-      watchVisibility: (_element: Element, callback: (near: boolean) => void) => {
-        visibility = callback;
-        return () => {};
-      },
-    } });
-    // An SOF0 JPEG header and scan markers, enough for orientation processing. The test dispatches the browser error.
+    /** Tells the camera's JPEG that it has come near the view, or gone from it, once it is watched. */
+    let visibility: ((near: boolean) => void) | undefined;
+    /** The JPEG that the main process reads for the thumbnail that the app makes; none in a photo taken with HDR PQ. */
+    let cr3Jpeg: { bytes: Uint8Array, lastModified: string } | null;
+    let decoded: ((jpeg: Blob) => void) | undefined;
+    // An SOF0 JPEG header and scan markers, enough for orientation processing. A test dispatches the browser's error.
     const bytes = Uint8Array.from([0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, 0, 120, 0, 160, 1, 1, 0x11, 0, 0xff, 0xda, 0xff, 0xd9]);
-    const preview = vi.spyOn(window.plm.cr3, 'preview').mockResolvedValue({ bytes, orientation: 6 });
-    const createUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValueOnce('blob:cr3/large').mockReturnValueOnce('blob:cr3/small');
-    const revokeUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
-    try {
-      await show(photoAt(filePath), 'leaflet-map-popup');
-      expect(preview).not.toHaveBeenCalled();
+    let preview: ReturnType<typeof vi.spyOn>;
+    let createUrl: ReturnType<typeof vi.spyOn>;
+    let revokeUrl: ReturnType<typeof vi.spyOn>;
 
-      visibility(true);
-      await vi.waitFor(() => expect(thumbnail().getAttribute('src')).toBe('blob:cr3/large'));
-      expect(preview).toHaveBeenCalledExactlyOnceWith(filePath, true);
+    beforeEach(() => {
+      visibility = undefined;
+      cr3Jpeg = { bytes: new Uint8Array([1]), lastModified: '2026-11-30T01:02:03.000Z' };
+      decoded = undefined;
+      TestBed.overrideProvider(NearViewService, { useValue: {
+        watchVisibility: (_element: Element, callback: (near: boolean) => void) => {
+          visibility = callback;
+          return () => {};
+        },
+      } });
+      TestBed.overrideProvider(JpegPngImageSource, {
+        useValue: {
+          canMake: () => true,
+          states: async (photoPaths: string[]) => photoPaths.map((photoPath): ThumbnailState =>
+            ({ attemptFinished: false, cacheAvailable: false, thumbnailFilePath: `/cache${photoPath}.plm.jpg` })),
+          readCr3Jpeg: async () => cr3Jpeg,
+          makeThumbnail: () => new Promise<Blob>(resolve => { decoded = resolve; }),
+          save: async (photoPath: string) => `/cache${photoPath}.plm.jpg`,
+        },
+      });
+      preview = vi.spyOn(window.plm.cr3, 'preview').mockResolvedValue({ bytes, orientation: 6 });
+      createUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValueOnce('blob:cr3/first').mockReturnValueOnce('blob:cr3/second');
+      revokeUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    });
 
-      visibility(false);
-      await fixture.whenStable();
-      expect(revokeUrl).toHaveBeenCalledWith('blob:cr3/large');
-      quality.set('fast');
-      await fixture.whenStable();
-      expect(preview).toHaveBeenCalledTimes(1);
-
-      visibility(true);
-      await vi.waitFor(() => expect(thumbnail().getAttribute('src')).toBe('blob:cr3/small'));
-      expect(preview.mock.calls).toEqual([[filePath, true], [filePath, false]]);
-
-      thumbnail().dispatchEvent(new Event('error'));
-      await fixture.whenStable();
-      expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.noThumbnailAvailable);
-      expect(revokeUrl).toHaveBeenCalledWith('blob:cr3/small');
-    } finally {
+    afterEach(() => {
       fixture?.destroy();
       revokeUrl.mockRestore();
       createUrl.mockRestore();
-    }
+      preview.mockRestore();
+    });
+
+    it('is at High quality the one that the app makes of the JPEG that the camera wrote in it, from its cache', async () => {
+      const photo = photoAt(filePath);
+      await TestBed.inject(JpegPngThumbnailService).prepare([photo]);
+      await show(photo, 'leaflet-map-popup');
+      expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.generatingThumbnail);
+
+      await vi.waitFor(() => expect(decoded).toBeDefined());
+      decoded(new Blob(['jpeg']));
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(thumbnail().getAttribute('src')).toBe(madeAddress('/cache/photos/Canon.CR3.plm.jpg'));
+      });
+      // The camera's JPEG is not shown as it is, so it is not read.
+      expect(visibility).toBeUndefined();
+      expect(preview).not.toHaveBeenCalled();
+    });
+
+    it('is at Fast the camera\'s small JPEG as it is, read only near the view, and released once it is not', async () => {
+      quality.set('fast');
+      const photo = photoAt(filePath);
+      await TestBed.inject(JpegPngThumbnailService).prepare([photo]);
+      await show(photo, 'leaflet-map-popup');
+      expect(preview).not.toHaveBeenCalled();
+
+      visibility(true);
+      await vi.waitFor(() => expect(thumbnail().getAttribute('src')).toBe('blob:cr3/first'));
+      expect(preview).toHaveBeenCalledExactlyOnceWith(filePath, false);
+      expect(decoded).toBeUndefined();
+
+      visibility(false);
+      await fixture.whenStable();
+      expect(revokeUrl).toHaveBeenCalledWith('blob:cr3/first');
+
+      visibility(true);
+      await vi.waitFor(() => expect(thumbnail().getAttribute('src')).toBe('blob:cr3/second'));
+      thumbnail().dispatchEvent(new Event('error'));
+      await fixture.whenStable();
+      expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.noThumbnailAvailable);
+      expect(revokeUrl).toHaveBeenCalledWith('blob:cr3/second');
+    });
+
+    it('is at High quality the camera\'s large JPEG as it is where the app cannot make the thumbnail', async () => {
+      cr3Jpeg = null;
+      const photo = photoAt(filePath);
+      await TestBed.inject(JpegPngThumbnailService).prepare([photo]);
+      await show(photo, 'leaflet-map-popup');
+      await vi.waitFor(() => expect(visibility).toBeDefined());
+
+      visibility(true);
+      await vi.waitFor(() => expect(thumbnail().getAttribute('src')).toBe('blob:cr3/first'));
+      expect(preview).toHaveBeenCalledExactlyOnceWith(filePath, true);
+      expect(decoded).toBeUndefined();
+    });
   });
 
   describe('thumbnail of a HEIF photo that the page decodes', () => {

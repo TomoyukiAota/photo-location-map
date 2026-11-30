@@ -249,7 +249,7 @@
     "thumbnails": {
       "title": "サムネイルの画質とアプリのパフォーマンス",
       "highQuality": "サムネイルの画質を優先",
-      "highQualityDescription": "常に写真ファイルからサムネイルを生成します。",
+      "highQualityDescription": "常に写真ファイルからサムネイルを生成します。RAW ファイルでは、カメラがファイルに記録した JPEG から生成します。",
       "size": "サムネイルの大きさ",
       "sidebarSize": "サイドバー",
       "mapSize": "マップ",
@@ -273,7 +273,7 @@
     },
     "cache": {
       "title": "サムネイルのキャッシュ",
-      "generationRequired": "EXIF に十分な大きさのサムネイルが無い JPEG/PNG ファイルと、このコンピューターがグラフィックスのハードウェアでデコードできない<heifLink>HEIF ファイル</heifLink>にはサムネイルの生成が必要ですが、生成には時間がかかります。",
+      "generationRequired": "EXIF に十分な大きさのサムネイルが無い JPEG/PNG ファイル、RAW ファイル、このコンピューターがグラフィックスのハードウェアでデコードできない<heifLink>HEIF ファイル</heifLink>にはサムネイルの生成が必要ですが、生成には時間がかかります。",
       "thereforeCached": "そのため、生成したサムネイルをキャッシュしています。",
       "usedNextTime": "次回からはキャッシュを使用して、サムネイルの生成を省略します。",
       "size": "キャッシュのサイズ:",
