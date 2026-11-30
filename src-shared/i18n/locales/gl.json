@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Aparencia",
       "showStatusBar": "Mostrar a barra de estado",
+      "groupPhotoMarkers": "Agrupar os marcadores de fotos",
       "autoOpenSinglePhotoAfterZoomIn": "Mostrar a foto automaticamente despois de ampliar o mapa se só hai un marcador de foto",
       "stickyFolders": {
         "title": "Cartafoles fixados",
@@ -335,7 +336,6 @@
       "zoomOut": "Reducir",
       "toggleFullScreen": "Activar ou desactivar a pantalla completa",
       "mapFullScreen": "Mapa en pantalla completa",
-      "groupPhotoMarkers": "Agrupar os marcadores de fotos",
       "showPrevious": "Mostrar a foto tirada antes",
       "showNext": "Mostrar a foto tirada despois"
     },

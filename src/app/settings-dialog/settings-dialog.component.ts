@@ -94,6 +94,7 @@ export class SettingsDialogComponent {
   public readonly isSaveButtonEnabled = computed(() => {
     const settings = this.userSettingsToBeSaved();
     const appearanceChanged = settings.showStatusBar !== currentUserSettings.showStatusBar
+      || settings.groupPhotoMarkers !== currentUserSettings.groupPhotoMarkers
       || settings.autoOpenSinglePhotoAfterZoomIn !== currentUserSettings.autoOpenSinglePhotoAfterZoomIn
       || settings.stickyFolderRowsMaximum !== currentUserSettings.stickyFolderRowsMaximum
       || settings.stickyFolderRowsLeftOut !== currentUserSettings.stickyFolderRowsLeftOut;
@@ -129,6 +130,7 @@ export class SettingsDialogComponent {
       this.userSettingsToBeSaved.update(settings => ({
         ...settings,
         showStatusBar: changed.showStatusBar,
+        groupPhotoMarkers: changed.groupPhotoMarkers,
         autoOpenSinglePhotoAfterZoomIn: changed.autoOpenSinglePhotoAfterZoomIn,
         stickyFolderRowsMaximum: changed.stickyFolderRowsMaximum,
         stickyFolderRowsLeftOut: changed.stickyFolderRowsLeftOut,

@@ -50,10 +50,14 @@ describe('the renderer\'s requests for settings (in main process)', () => {
     assert.strictEqual(snapshot['HomeLayout/ChartHeight'], '');
   });
 
+  it('writes whether the photo markers are grouped, which the Settings dialog saves', async () => {
+    await writeFromRenderer(UserDataStoragePath.LeafletMap.GroupPhotoMarkers, 'false');
+    assert.strictEqual(rendererStorageSnapshot(files)['LeafletMap/GroupPhotoMarkers'], 'false');
+  });
+
   it('refuses the main process\'s own settings, other paths and values that are not strings', () => {
     for (const storagePath of [UserDataStoragePath.Analytics.UserId, UserDataStoragePath.History.LaunchCount,
-      UserDataStoragePath.PhotoDataViewer.WindowWidth, UserDataStoragePath.LeafletMap.GroupPhotoMarkers,
-      ['..', 'UserSettings', 'DateFormat'], 'UserSettings/DateFormat',
+      UserDataStoragePath.PhotoDataViewer.WindowWidth, ['..', 'UserSettings', 'DateFormat'], 'UserSettings/DateFormat',
       // The same key as UserSettings/DateFormat, of other segments, which would be another file's key.
       ['UserSettings/DateFormat'], [1, 2]]) {
       assert.throws(() => writeFromRenderer(storagePath, 'x'), /cannot write/);

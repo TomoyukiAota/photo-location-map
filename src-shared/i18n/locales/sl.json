@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Videz",
       "showStatusBar": "Prikaži vrstico stanja",
+      "groupPhotoMarkers": "Združi oznake fotografij",
       "autoOpenSinglePhotoAfterZoomIn": "Po povečavi samodejno prikaži fotografijo, če je na zemljevidu samo ena oznaka fotografije",
       "stickyFolders": {
         "title": "Pripete mape",
@@ -335,7 +336,6 @@
       "zoomOut": "Pomanjšaj",
       "toggleFullScreen": "Vklopi/izklopi celozaslonski način",
       "mapFullScreen": "Zemljevid v celozaslonskem načinu",
-      "groupPhotoMarkers": "Združi oznake fotografij",
       "showPrevious": "Prikaži fotografijo, posneto prej",
       "showNext": "Prikaži fotografijo, posneto potem"
     },

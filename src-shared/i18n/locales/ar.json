@@ -227,6 +227,7 @@
     "appearance": {
       "title": "المظهر",
       "showStatusBar": "إظهار شريط الحالة",
+      "groupPhotoMarkers": "تجميع علامات الصور",
       "autoOpenSinglePhotoAfterZoomIn": "إظهار الصورة تلقائيًا بعد التكبير إذا كانت هناك علامة صورة واحدة فقط",
       "stickyFolders": {
         "title": "المجلدات المثبتة",
@@ -335,7 +336,6 @@
       "zoomOut": "تصغير",
       "toggleFullScreen": "تبديل وضع ملء الشاشة",
       "mapFullScreen": "الخريطة بملء الشاشة",
-      "groupPhotoMarkers": "تجميع علامات الصور",
       "showPrevious": "عرض الصورة الملتقطة قبلها",
       "showNext": "عرض الصورة الملتقطة بعدها"
     },

@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Darstellung",
       "showStatusBar": "Statusleiste anzeigen",
+      "groupPhotoMarkers": "Fotomarkierungen gruppieren",
       "autoOpenSinglePhotoAfterZoomIn": "Foto nach dem Vergrößern der Karte automatisch anzeigen, wenn es nur eine Fotomarkierung gibt",
       "stickyFolders": {
         "title": "Fixierte Ordner",
@@ -335,7 +336,6 @@
       "zoomOut": "Verkleinern",
       "toggleFullScreen": "Vollbild ein/aus",
       "mapFullScreen": "Karte im Vollbild",
-      "groupPhotoMarkers": "Fotomarkierungen gruppieren",
       "showPrevious": "Davor aufgenommenes Foto anzeigen",
       "showNext": "Danach aufgenommenes Foto anzeigen"
     },

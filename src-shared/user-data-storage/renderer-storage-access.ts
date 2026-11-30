@@ -9,6 +9,7 @@ export const rendererWritableStoragePaths: ReadonlyArray<ReadonlyArray<string>> 
   UserDataStoragePath.HomeLayout.SidebarWidth,
   UserDataStoragePath.HomeLayout.ChartHeight,
   UserDataStoragePath.LeafletMap.SelectedBaseLayer,
+  UserDataStoragePath.LeafletMap.GroupPhotoMarkers,
   UserDataStoragePath.LeafletMap.RasterTileBaseLayerConfigsVersion1,
   UserDataStoragePath.DirectoryTreeView.SortKey,
   UserDataStoragePath.DirectoryTreeView.SortDirection,
@@ -26,10 +27,9 @@ export const rendererWritableStoragePaths: ReadonlyArray<ReadonlyArray<string>> 
   UserDataStoragePath.UserSettings.StickyFolderRowsLeftOut,
 ];
 
-/** What a renderer reads: what it writes, the native menu's grouping setting, and the analytics user ID. */
+/** What a renderer reads: what it writes, and the analytics user ID, which the main process makes. */
 export const rendererReadableStoragePaths: ReadonlyArray<ReadonlyArray<string>> = [
   ...rendererWritableStoragePaths,
-  UserDataStoragePath.LeafletMap.GroupPhotoMarkers,
   UserDataStoragePath.Analytics.UserId,
 ];
 
