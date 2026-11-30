@@ -234,13 +234,16 @@ describe('What readExif() gives of the test photos (in main process)', () => {
     }
 
     const now = { readerVersion, results };
+    // What to pin is printed with a readerVersion after the one pinned here, so that pinning it fails until
+    // readerVersion of the cache is that too: pinning what a failure prints is easily done without the bump.
+    const toPin = { readerVersion: Math.max(readerVersion, pinned.readerVersion + 1), results };
     assert.deepStrictEqual(now, pinned, [
       'What readExif() gives of the test photos, or readerVersion, is not what was pinned here.',
       'The photo data cache gives a photo that has not changed on disk as readExif() gave it when the photo was kept,',
-      'until readerVersion changes. When what readExif() gives changed, bump readerVersion in',
-      'src-main/exif/photo-data-cache.ts, so that every photo is read again, and pin here what it gives now, with the',
-      'new readerVersion:',
-      JSON.stringify(now, null, 2),
+      'until readerVersion changes, which has every photo read again.',
+      'Pin here what readExif() gives now, below, which has a readerVersion after the one pinned here, and set',
+      'readerVersion in src-main/exif/photo-data-cache.ts to that number too: the test fails until both are so.',
+      JSON.stringify(toPin, null, 2),
     ].join('\n'));
   });
 });
