@@ -134,6 +134,14 @@ export namespace IpcConstants {
     export const JpegForThumbnail = 'ipc-constants-cr3-jpeg-for-thumbnail';
   }
 
+  export namespace Tiff {
+    /**
+     * The JPEG from which the main window's page makes the thumbnail of a TIFF photo: one that the file holds, or one
+     * that the main process makes of an image of the file (src-main/tiff/).
+     */
+    export const JpegForThumbnail = 'ipc-constants-tiff-jpeg-for-thumbnail';
+  }
+
   /** The cache of thumbnails (src-main/thumbnail-generation/). */
   export namespace ThumbnailCache {
     /** Whether each file's thumbnail was attempted and is in the cache, and where it is. */

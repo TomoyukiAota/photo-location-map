@@ -31,6 +31,7 @@ export function createBridgeDouble(temporaryRoot: string): PlmBridge {
     exif: { readPhotos: async (filePaths, _lastOfFolder) => ({ results: filePaths.map(() => ({ parse: 'empty' as const })), fromCache: 0 }) },
     photoDataCache: { size: async () => 0, delete: async () => {} },
     cr3: { preview: async () => null, jpegForThumbnail: async () => null },
+    tiff: { jpegForThumbnail: async () => null },
     // No photo's metadata marks a face.
     faceRegions: { have: async filePaths => filePaths.map(() => false) },
     directoryTree: { create: async () => ({ kind: 'failed', message: 'No folder can be read in a unit test.' }) },

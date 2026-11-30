@@ -18,13 +18,15 @@ function assertJpegOrPngInUserChosenFolder(filePath: unknown, operation: string)
 }
 
 /**
- * A photo of a folder that the user opened whose thumbnail the page makes: a JPEG or PNG file, or a CR3 file, from the
- * JPEG that the camera wrote in it (src/app/jpeg-png-thumbnail/).
+ * A photo of a folder that the user opened whose thumbnail the page makes: a JPEG or PNG file, a CR3 file, from the
+ * JPEG that the camera wrote in it, or a TIFF file, from a JPEG that the main process read of it or made of one of its
+ * images (src/app/jpeg-png-thumbnail/, src-main/tiff/).
  */
 function assertPhotoWithPageMadeThumbnail(filePath: unknown, operation: string): asserts filePath is string {
   const extension = typeof filePath === 'string' ? path.extname(filePath).toLowerCase() : '';
-  if (!isInUserChosenFolder(filePath) || !(FilenameExtension.isDisplayableInBrowser(extension) || FilenameExtension.isCr3(extension)))
-    throw new Error(`${operation} needs the path of a JPEG, PNG or CR3 file in a folder that the user opened.`);
+  if (!isInUserChosenFolder(filePath) || !(FilenameExtension.isDisplayableInBrowser(extension) || FilenameExtension.isCr3(extension)
+    || FilenameExtension.isTiff(extension)))
+    throw new Error(`${operation} needs the path of a JPEG, PNG, CR3 or TIFF file in a folder that the user opened.`);
 }
 
 /** The longer side of a thumbnail, one of the sizes that the settings can choose. */

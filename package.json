@@ -83,6 +83,7 @@
     "moment-duration-format": "2.3.2",
     "moment-timezone": "0.6.6",
     "physical-cpu-count": "2.0.0",
+    "utif2": "4.1.0",
     "uuid": "14.0.3"
   },
   "devDependencies": {

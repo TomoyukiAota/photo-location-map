@@ -294,18 +294,19 @@ export class PhotoInfoViewerComponent {
   }
 
   /**
-   * The photo's thumbnail. For a JPEG or PNG photo, the one in its EXIF data, unless the app makes one of it
+   * The photo's thumbnail. For a JPEG, PNG or TIFF photo, the one in its EXIF data, unless the app makes one of it
    * (needsMadeThumbnail), as it does of one whose EXIF thumbnail the page cannot decode (UndecodableThumbnailService)
    * or lies on its side against the photo (isExifThumbnailOnItsSide): then the one that JpegPngThumbnailService makes,
    * with its EXIF thumbnail shown until then, and shown instead where none can be made, or the photo itself where it has
-   * none that a place may show (hasUsableExifThumbnail), unless the page could not decode the photo either. For a HEIF
-   * photo, the one that HeifThumbnailService makes: the small thumbnail that the photo holds, shown until the one of the
-   * quality that the settings choose is made. A CR3 photo shows at High quality the one that JpegPngThumbnailService
-   * makes of the JPEG that the camera wrote in it, and at Fast, or where none can be made, that JPEG itself, read when it
-   * comes near the view (Cr3PreviewService). Another photo shows the one in its EXIF data where it has one that the page
-   * decodes, even on its side, as the app makes no other of it. A photo that has none of these shows the image that says
-   * that it has no thumbnail: a TIFF photo without a usable EXIF thumbnail, a CR3 photo without a usable JPEG, and a
-   * photo whose image could not be decoded.
+   * none that a place may show (hasUsableExifThumbnail), unless the page could not decode the photo either. A TIFF
+   * photo, which the page cannot show itself, shows its EXIF thumbnail then where the page decodes it, even on its side.
+   * For a HEIF photo, the one that HeifThumbnailService makes: the small thumbnail that the photo holds, shown until the
+   * one of the quality that the settings choose is made. A CR3 photo shows at High quality the one that
+   * JpegPngThumbnailService makes of the JPEG that the camera wrote in it, and at Fast, or where none can be made, that
+   * JPEG itself, read when it comes near the view (Cr3PreviewService). Another photo shows the one in its EXIF data where
+   * it has one that the page decodes, even on its side, as the app makes no other of it. A photo that has none of these
+   * shows the image that says that it has no thumbnail: a TIFF photo of which none can be made and without an EXIF
+   * thumbnail that the page decodes, a CR3 photo without a usable JPEG, and a photo whose image could not be decoded.
    */
   protected thumbnail(): Thumbnail {
     const photo = this.photo();
@@ -333,7 +334,8 @@ export class PhotoInfoViewerComponent {
           return unavailableThumbnail;
       }
     }
-    if (FilenameExtension.isDisplayableInBrowser(photo.filenameExtension)) {
+    // A JPEG or PNG photo, the most of them, is told by its first test.
+    if (FilenameExtension.isDisplayableInBrowser(photo.filenameExtension) || FilenameExtension.isTiff(photo.filenameExtension)) {
       // One that needs none made has an EXIF thumbnail that a place may show, as far as the page knows.
       if (!this.needsMadeThumbnail(photo))
         return thumbnailOfExif(photo);
@@ -347,12 +349,15 @@ export class PhotoInfoViewerComponent {
         case 'photoItself':
           if (hasExifThumbnail)
             return thumbnailOfExif(photo);
+          // The page cannot show a TIFF file itself.
+          if (FilenameExtension.isTiff(photo.filenameExtension))
+            return this.hasDecodableExifThumbnail(photo) ? thumbnailOfExif(photo) : unavailableThumbnail;
           return this.undecodableThumbnailService.isPhotoUndecodable(photo) ? unavailableThumbnail : thumbnailOfPhotoItself(photo);
         default:
           return hasExifThumbnail ? thumbnailOfExif(photo, true) : generatingThumbnail;
       }
     }
-    if (photo.exif?.thumbnail && !this.undecodableThumbnailService.isUndecodable(photo.exif.thumbnail))
+    if (this.hasDecodableExifThumbnail(photo))
       return thumbnailOfExif(photo);
     if (FilenameExtension.isThumbnailGenerationAvailable(photo.filenameExtension)) {
       const heifThumbnail = this.heifThumbnailService.stateOf(photo.path);
@@ -369,6 +374,11 @@ export class PhotoInfoViewerComponent {
       }
     }
     return unavailableThumbnail;
+  }
+
+  /** Whether the photo has a thumbnail in its EXIF data that the page decodes, as far as it knows, on its side or not. */
+  private hasDecodableExifThumbnail(photo: Photo): boolean {
+    return !!photo.exif?.thumbnail && !this.undecodableThumbnailService.isUndecodable(photo.exif.thumbnail);
   }
 
   /** Whether the app makes the photo's thumbnail at the quality and the size that the settings choose. */
@@ -424,12 +434,12 @@ export class PhotoInfoViewerComponent {
 
   /**
    * A thumbnail of the EXIF data that the page could not decode: from then on, the viewers show what they show for a
-   * photo without one, at either quality (UndecodableThumbnailService): for a JPEG or PNG photo, the thumbnail that the
-   * app makes of it, which the viewer asks for as it does for one without an EXIF thumbnail (JpegPngThumbnailService);
-   * for a HEIF photo, the one that HeifThumbnailService makes; for another photo, the image that says that there is
-   * none. A JPEG or PNG photo shown as itself, which the page could not decode either, as an empty or damaged file,
-   * shows that image too, rather than the browser's sign of a broken image; one whose path is too long for Windows
-   * keeps its text that says why. An image of another kind that does not load is left as it is.
+   * photo without one, at either quality (UndecodableThumbnailService): for a JPEG, PNG or TIFF photo, the thumbnail
+   * that the app makes of it, which the viewer asks for as it does for one without an EXIF thumbnail
+   * (JpegPngThumbnailService); for a HEIF photo, the one that HeifThumbnailService makes; for another photo, the image
+   * that says that there is none. A JPEG or PNG photo shown as itself, which the page could not decode either, as an
+   * empty or damaged file, shows that image too, rather than the browser's sign of a broken image; one whose path is too
+   * long for Windows keeps its text that says why. An image of another kind that does not load is left as it is.
    */
   protected onThumbnailError(url: string): void {
     const photo = this.photo();

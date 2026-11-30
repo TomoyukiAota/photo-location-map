@@ -15,6 +15,7 @@ import { jpegWithoutExifThumbnail } from '../test-util/jpeg-without-exif-thumbna
 import { jpegWithUndecodableExifThumbnail } from '../test-util/jpeg-with-undecodable-exif-thumbnail.mjs';
 import { jpegWithCutShortExifThumbnail } from '../test-util/jpeg-with-cut-short-exif-thumbnail.mjs';
 import { jpegWithSwappedExifSize } from '../test-util/jpeg-with-swapped-exif-size.mjs';
+import { jpegOfColor, tiffFile } from '../test-util/tiff-file.mjs';
 import { tiffWithDirectoriesAfterPixels } from '../test-util/tiff-with-directories-after-pixels.mjs';
 import { answerDatedLayers } from '../test-util/dated-layer-answers.mjs';
 const require = createRequire(import.meta.url);
@@ -5819,6 +5820,39 @@ test('a CR3 photo taken with HDR PQ, whose camera wrote HEVC rather than JPEGs, 
   await expect.poll(async () => (await shown())?.size, { timeout: 30000 }).toBe('320x214');
   expect((await shown()).src).toMatch(/^blob:/);
 });
+test('a TIFF photo shows a thumbnail that the app makes of its image, at High quality and at Fast, or at Fast Photoshop\'s thumbnail that it holds', async () => {
+  // Chromium decodes no TIFF: the main process makes a JPEG of the file's image in a utility process, which the page
+  // makes the thumbnail of and keeps in the cache, turned as the file says (src-main/tiff/). The portrait is written as
+  // ImageIO writes one: big-endian, LZW with the predictor, its directories after its pixels, turned by Orientation 6.
+  // The scan holds Photoshop's thumbnail, 160x120, which Fast shows as a JPEG photo's EXIF thumbnail.
+  const folder = path.join(profile, 'TIFF');
+  await mkdir(folder);
+  const halves = (width, left, right) => x => x < width / 2 ? left : right;
+  await writeFile(path.join(folder, 'portrait.tif'), tiffFile({ littleEndian: false, orientation: 6, dateTime: '2017:12:16 20:11:22',
+    location: { latitude: 34.688075, longitude: 135.195861 },
+    pages: [{ width: 600, height: 400, samples: halves(600, [220, 40, 40], [40, 60, 220]), compression: 'lzw', predictor: true, rowsPerStrip: 16 }] }));
+  await writeFile(path.join(folder, 'scan.tif'), tiffFile({ photoshopThumbnail: jpegOfColor(160, 120, [30, 200, 30]),
+    location: { latitude: 35.914803, longitude: 139.910872 },
+    pages: [{ width: 1200, height: 900, samples: halves(1200, [240, 240, 240], [20, 20, 20]), compression: 'deflate', tile: 256 }] }));
+  await dismissWelcome();
+  await openFolderWithPicker(folder);
+  const inTree = name => page.locator('mat-tree-node').filter({ hasText: name }).locator('.photo-info-viewer-thumbnail');
+  /** The image that the thumbnail shows, once it has loaded one: not the image that stands in for one being made. */
+  const shown = name => inTree(name).evaluate(image => image.complete && image.naturalWidth && !image.src.startsWith('data:')
+    ? { src: image.src, size: `${image.naturalWidth}x${image.naturalHeight}` } : null);
+
+  await expect.poll(async () => (await shown('portrait.tif'))?.size, { timeout: 30000 }).toBe('267x400');
+  expect((await shown('portrait.tif')).src).toMatch(/portrait\.tif\.plm\.jpg\?size=400$/);
+  await expect.poll(async () => (await shown('scan.tif'))?.size, { timeout: 30000 }).toBe('400x300');
+  expect((await shown('scan.tif')).src).toMatch(/scan\.tif\.plm\.jpg\?size=400$/);
+
+  await settings('Thumbnails');
+  await page.locator('app-thumbnail-settings').getByRole('radio', { name: /^Prefer app performance/ }).check();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect.poll(async () => (await shown('scan.tif'))?.size, { timeout: 30000 }).toBe('160x120');
+  expect((await shown('scan.tif')).src).toMatch(/scan\.tif\?exif-thumbnail=1&modified=/);
+  await expect.poll(async () => (await shown('portrait.tif'))?.size, { timeout: 30000 }).toBe('267x400');
+});
 test('Fast shows a thumbnail of 400 pixels that the app makes of a JPEG whose EXIF thumbnail the page cannot decode or is cut short, never the photo itself', async () => {
   // Fast shows a photo's EXIF thumbnail as it is, and makes no thumbnail of a photo that has one. The page finds that it
   // cannot decode one only once a place shows it, by the img element's error: the photo then gets the thumbnail that
@@ -5873,16 +5907,17 @@ test('Fast shows a thumbnail of 400 pixels that the app makes of a JPEG whose EX
   ]);
 });
 test('a photo of which the app can show no thumbnail says so in a glyph and a translated text, in its row, its cluster\'s tiles and its popup, rather than in English words or a broken image', async () => {
-  // Two TIFF files whose EXIF thumbnail exifr cannot extract (test/test-util/tiff-with-directories-after-pixels.mjs),
-  // taken at one place, an empty JPEG file, and a HEIF file cut short, which holds no small thumbnail and whose image
-  // neither the page nor the main process can decode. Each shows the crossed-out picture (IconDataUrl.noThumbnail), with
-  // the text under it that the box's ::after shows from the application's root (AppComponent), and the same text as
-  // the image's alt for screen readers. The TIFF files showed an image of English words, and the other two the
-  // browser's sign of a broken image (docs/tasks/20261201_no-thumbnail-indicator/STATUS.md).
+  // Two TIFF files taken at one place, which hold no thumbnail and whose image is in JPEG 2000, which the app does not
+  // decode (test/test-util/tiff-with-directories-after-pixels.mjs), an empty JPEG file, and a HEIF file cut short, which
+  // holds no small thumbnail and whose image neither the page nor the main process can decode. Each shows the
+  // crossed-out picture (IconDataUrl.noThumbnail), with the text under it that the box's ::after shows from the
+  // application's root (AppComponent), and the same text as the image's alt for screen readers. The TIFF files showed an
+  // image of English words, and the other two the browser's sign of a broken image
+  // (docs/tasks/20261201_no-thumbnail-indicator/STATUS.md).
   const folder = path.join(profile, 'No thumbnail');
   await mkdir(folder);
   for (const [name, minute] of [['Scan 1.tif', '30'], ['Scan 2.tif', '31']])
-    await writeFile(path.join(folder, name), tiffWithDirectoriesAfterPixels(34.688075, 135.195861, `2024:04:01 09:${minute}:00`));
+    await writeFile(path.join(folder, name), tiffWithDirectoriesAfterPixels(34.688075, 135.195861, `2024:04:01 09:${minute}:00`, { compression: 34712 }));
   await writeFile(path.join(folder, 'Empty.JPG'), Buffer.alloc(0));
   await writeFile(path.join(folder, 'Cut short.HEIC'), (await readFile(path.join(root, 'test/e2e/fixtures/demo.heic'))).subarray(0, 4096));
   await dismissWelcome();

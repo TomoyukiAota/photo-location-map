@@ -57,6 +57,9 @@ describe('JpegPngThumbnailService', () => {
   /** The CR3 photos whose camera's JPEG is read to be made, with the size that it is read for, and what that gives. */
   let readCr3: [string, number][];
   let readingCr3: Map<string, Promise<PhotoFileForThumbnail | null>>;
+  /** The TIFF photos whose JPEG is read or made to be made, with the size, and what that gives. */
+  let readTiff: [string, number][];
+  let readingTiff: Map<string, Promise<PhotoFileForThumbnail | null>>;
   /** What the decoder makes of each photo; a thumbnail unless a test says otherwise. */
   let decoding: Map<string, () => Promise<Blob>>;
   /** What is kept in the cache, as the main process was asked: the photo, its time and whether it has a thumbnail. */
@@ -78,6 +81,8 @@ describe('JpegPngThumbnailService', () => {
     reading = new Map();
     readCr3 = [];
     readingCr3 = new Map();
+    readTiff = [];
+    readingTiff = new Map();
     decoding = new Map();
     saved = [];
     saveFails = false;
@@ -109,6 +114,10 @@ describe('JpegPngThumbnailService', () => {
             readCr3.push([photoPath, longerSide]);
             return readingCr3.get(photoPath) ?? Promise.resolve({ bytes: new Uint8Array([4, 5, 6]), lastModified });
           },
+          readTiffJpeg: (photoPath: string, longerSide: number) => {
+            readTiff.push([photoPath, longerSide]);
+            return readingTiff.get(photoPath) ?? Promise.resolve({ bytes: new Uint8Array([7, 8, 9]), lastModified });
+          },
           makeThumbnail: (_bytes: Uint8Array, photoPath: string, longerSide: number) => {
             sizesMade.push(longerSide);
             return decoding.get(photoPath)?.() ?? Promise.resolve(new Blob(['jpeg']));
@@ -137,25 +146,28 @@ describe('JpegPngThumbnailService', () => {
   /** Lets what was started finish, the timers included. */
   const pass = (milliseconds = 0) => vi.advanceTimersByTimeAsync(milliseconds);
 
-  it('makes the thumbnails of the JPEG and PNG photos without one in their EXIF data, and at High quality of those whose EXIF thumbnail is smaller than the size', () => {
+  it('makes the thumbnails of the JPEG, PNG and TIFF photos without one in their EXIF data, and at High quality of those whose EXIF thumbnail is smaller than the size', () => {
     const undecodable = TestBed.inject(UndecodableThumbnailService);
     for (const quality of ['high', 'fast'] as const) {
       expect(needsMadeThumbnail(photoAt('/photos/a.jpg'), quality, 400, undecodable)).toBe(true);
       expect(needsMadeThumbnail(photoAt('/photos/b.PNG'), quality, 400, undecodable)).toBe(true);
       expect(needsMadeThumbnail(photoAt('/photos/c.jpeg', {} as Exif), quality, 400, undecodable)).toBe(true);
       expect(needsMadeThumbnail(photoAt('/photos/e.heic'), quality, 400, undecodable)).toBe(false);
-      expect(needsMadeThumbnail(photoAt('/photos/f.tif', exifWithThumbnail(160, 120)), quality, 400, undecodable)).toBe(false);
+      expect(needsMadeThumbnail(photoAt('/photos/h.TIFF'), quality, 400, undecodable)).toBe(true);
     }
-    // A camera's EXIF thumbnail is smaller than any size, which High quality does not show stretched.
-    expect(needsMadeThumbnail(photoAt('/photos/d.jpg', exifWithThumbnail(160, 120)), 'high', 400, undecodable)).toBe(true);
-    expect(needsMadeThumbnail(photoAt('/photos/d.jpg', exifWithThumbnail(160, 120)), 'fast', 400, undecodable)).toBe(false);
+    // A camera's EXIF thumbnail is smaller than any size, which High quality does not show stretched, nor Photoshop's
+    // in a TIFF file.
+    for (const photo of [photoAt('/photos/d.jpg', exifWithThumbnail(160, 120)), photoAt('/photos/f.tif', exifWithThumbnail(160, 120))]) {
+      expect(needsMadeThumbnail(photo, 'high', 400, undecodable)).toBe(true);
+      expect(needsMadeThumbnail(photo, 'fast', 400, undecodable)).toBe(false);
+    }
     // One as large as the size, on its longer side, is shown as it is, whichever side that is.
     expect(needsMadeThumbnail(photoAt('/photos/g.jpg', exifWithThumbnail(512, 384)), 'high', 500, undecodable)).toBe(false);
     expect(needsMadeThumbnail(photoAt('/photos/g.jpg', exifWithThumbnail(384, 512)), 'high', 500, undecodable)).toBe(false);
     expect(needsMadeThumbnail(photoAt('/photos/g.jpg', exifWithThumbnail(512, 384)), 'high', 600, undecodable)).toBe(true);
   });
 
-  it('makes the thumbnail of a JPEG or PNG photo whose EXIF thumbnail the page cannot decode at either quality, as of one without an EXIF thumbnail', () => {
+  it('makes the thumbnail of a JPEG, PNG or TIFF photo whose EXIF thumbnail the page cannot decode at either quality, as of one without an EXIF thumbnail', () => {
     const undecodable = TestBed.inject(UndecodableThumbnailService);
     const camera = photoAt('/photos/d.jpg', exifWithThumbnail(160, 120));
     const large = photoAt('/photos/g.png', exifWithThumbnail(512, 384));
@@ -165,12 +177,11 @@ describe('JpegPngThumbnailService', () => {
     for (const quality of ['high', 'fast'] as const) {
       expect(needsMadeThumbnail(camera, quality, 400, undecodable)).toBe(true);
       expect(needsMadeThumbnail(large, quality, 400, undecodable)).toBe(true);
-      // The page shows no TIFF file, which the app makes no thumbnail of.
-      expect(needsMadeThumbnail(scan, quality, 400, undecodable)).toBe(false);
+      expect(needsMadeThumbnail(scan, quality, 400, undecodable)).toBe(true);
     }
   });
 
-  it('makes the thumbnail of a JPEG or PNG photo whose EXIF thumbnail lies on its side against the photo at either quality, as of one without an EXIF thumbnail', () => {
+  it('makes the thumbnail of a JPEG, PNG or TIFF photo whose EXIF thumbnail lies on its side against the photo at either quality, as of one without an EXIF thumbnail', () => {
     const undecodable = TestBed.inject(UndecodableThumbnailService);
     const turned = photoAt('/photos/turned.jpg', exifWithThumbnailOnItsSide());
     const large = photoAt('/photos/turned.png', exifWithThumbnailOnItsSide(512, 384));
@@ -181,12 +192,11 @@ describe('JpegPngThumbnailService', () => {
     for (const quality of ['high', 'fast'] as const) {
       expect(needsMadeThumbnail(turned, quality, 400, undecodable)).toBe(true);
       expect(needsMadeThumbnail(large, quality, 400, undecodable)).toBe(true);
-      // The page shows no TIFF file, which the app makes no thumbnail of: its EXIF thumbnail is shown, even on its side.
-      expect(needsMadeThumbnail(scan, quality, 400, undecodable)).toBe(false);
+      expect(needsMadeThumbnail(scan, quality, 400, undecodable)).toBe(true);
     }
     expect(needsMadeThumbnail(portrait, 'high', 400, undecodable)).toBe(true);
     expect(needsMadeThumbnail(portrait, 'fast', 400, undecodable)).toBe(false);
-    expect([turned, large, portrait].map(photo => hasUsableExifThumbnail(photo, undecodable))).toEqual([false, false, true]);
+    expect([turned, large, scan, portrait].map(photo => hasUsableExifThumbnail(photo, undecodable))).toEqual([false, false, false, true]);
   });
 
   it('makes the thumbnail of a JPEG photo whose EXIF thumbnail lies on its side at Fast too, at 400 pixels, as one of the folder\'s', async () => {
@@ -230,6 +240,40 @@ describe('JpegPngThumbnailService', () => {
     service.startFolder();
     await pass(backgroundStartDelayMs);
     expect(readCr3).toEqual([]);
+  });
+
+  it('makes the thumbnail of a TIFF photo at either quality from the JPEG that the main process reads or makes for the size', async () => {
+    const photo = photoAt('/photos/band.tif');
+    size.set(2000);
+    await service.prepare([photo]);
+    service.watch(photo.path);
+    await pass();
+    expect(readTiff).toEqual([[photo.path, 2000]]);
+    expect(read).toEqual([]);
+    expect(sizesMade).toEqual([2000]);
+    expect(saved).toEqual([[photo.path, lastModified, true]]);
+    expect(service.stateOf(photo.path)).toEqual({ kind: 'cached', filePath: '/cache/photos/band.tif.plm.jpg', longerSide: 2000 });
+
+    // At Fast, at 400 pixels, as at High quality at 400, so that the cache's thumbnail serves both
+    // (sourceForThumbnail in src-main/tiff/tiff-file.ts).
+    service.reset();
+    readTiff = [];
+    quality.set('fast');
+    await service.prepare([photo]);
+    service.watch(photo.path);
+    await pass();
+    expect(readTiff).toEqual([[photo.path, 400]]);
+  });
+
+  it('shows a TIFF photo whose thumbnail cannot be made as one that the page cannot make, and keeps nothing of it', async () => {
+    const photo = photoAt('/photos/float.tif');
+    readingTiff.set(photo.path, Promise.resolve(null));
+    await service.prepare([photo]);
+    service.watch(photo.path);
+    await pass();
+    expect(service.stateOf(photo.path)).toEqual({ kind: 'photoItself' });
+    expect(sizesMade).toEqual([]);
+    expect(saved).toEqual([]);
   });
 
   it('shows a CR3 photo without a JPEG that the page decodes as it is, as one taken with HDR PQ, and keeps nothing of it', async () => {

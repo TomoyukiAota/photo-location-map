@@ -52,14 +52,16 @@ export function pageHasImageDecoder(): boolean {
 }
 
 /**
- * The bytes to make the thumbnail of a CR3 photo from, for makeThumbnailJpeg: the JPEG that the camera wrote in the
- * file, which the main process read (src-main/cr3/cr3-preview.ts), with an APP1 segment of the photo's orientation;
- * null for one that the page does not decode (orientedJpeg).
+ * The bytes to make the thumbnail of a CR3 or a TIFF photo from, for makeThumbnailJpeg: a JPEG that the main process
+ * read of the file, or made of it (src-main/cr3/cr3-preview.ts, src-main/tiff/tiff-thumbnail.ts), with an APP1 segment
+ * of the photo's orientation; null for one that the page does not decode (orientedJpeg).
  * TL;DR: ImageDecoder turns the frame as the segment says, as it does that of a JPEG photo.
- * Details: The camera's JPEGs hold no EXIF data, and their pixels lie as the sensor's do: the photo's orientation is in
- * the CR3 file's own metadata. The bytes are in a buffer of their own, which the decoder then takes rather than a copy.
+ * Details: A CR3 camera's JPEGs hold no EXIF data, and their pixels lie as the sensor's do: the photo's orientation is
+ * in the CR3 file's own metadata. A TIFF file's orientation is in its first directory, and its JPEGs, those that it
+ * holds and those that the main process makes of its images, lie as its pixels do. The bytes are in a buffer of their
+ * own, which the decoder then takes rather than a copy.
  */
-export function cr3JpegToDecode({ bytes, orientation }: { bytes: Uint8Array, orientation: number }): Uint8Array | null {
+export function orientedJpegToDecode({ bytes, orientation }: { bytes: Uint8Array, orientation: number }): Uint8Array | null {
   const oriented = orientedJpeg(bytes, orientation);
   if (!oriented)
     return null;

@@ -6,6 +6,8 @@ import { exifThumbnailJpeg, readExif } from '../../../src-main/exif/read-exif.js
 import { jpegWithCutShortExifThumbnail } from '../../test-util/jpeg-with-cut-short-exif-thumbnail.mjs';
 import { jpegWithSwappedExifSize } from '../../test-util/jpeg-with-swapped-exif-size.mjs';
 import { repositoryPath } from '../../test-util/repository.js';
+import { jpegOfColor, tiffFile } from '../../test-util/tiff-file.mjs';
+import { tiffWithDirectoriesAfterPixels } from '../../test-util/tiff-with-directories-after-pixels.mjs';
 
 const resources = repositoryPath('test', 'test-resources');
 const kobe = path.join(resources, 'actual-photos', 'Kobe', 'IMG_4676.JPG');
@@ -51,6 +53,35 @@ describe('readExif (in main process)', () => {
     assert.deepStrictEqual([...upright.subarray(0, 2)], [0xff, 0xd8]);
     assert.strictEqual(turned.length - upright.length, 36, 'The segment of the orientation is the only difference.');
     assert.strictEqual(await exifThumbnailJpeg(path.join(directory, 'missing.JPG'), 1), null);
+  });
+
+  it('gives the thumbnail that a TIFF file holds, as Photoshop writes one, and none, without an error, of one whose directories come after its pixels', async () => {
+    // exifr looked for a TIFF file's thumbnail in its first 64 KB, and threw for nearly every one (src-main/tiff/).
+    const scan = path.join(directory, 'scan.tif');
+    fs.writeFileSync(scan, tiffFile({ orientation: 6, location: { latitude: 34.688075, longitude: 135.195861 }, dateTime: '2024:04:01 09:30:00',
+      photoshopThumbnail: jpegOfColor(160, 120, [200, 30, 30]), pages: [{ width: 64, height: 48, samples: () => [1, 2, 3] }] }));
+    const result = await readExif(scan);
+    assert.strictEqual(result.parse, 'ok');
+    if (result.parse !== 'ok')
+      return;
+    assert.deepStrictEqual(result.thumbnail, { kind: 'jpeg', width: 120, height: 160 });
+    assert.strictEqual(result.thumbnailError, undefined);
+    assert.strictEqual(result.output.Orientation, 6);
+    const turned = await exifThumbnailJpeg(scan, 6);
+    assert.deepStrictEqual([...turned.subarray(0, 4)], [0xff, 0xd8, 0xff, 0xe1]);
+    assert.strictEqual(turned[31], 6);
+
+    const drone = path.join(directory, 'band.tif');
+    fs.writeFileSync(drone, tiffWithDirectoriesAfterPixels(34.688075, 135.195861, '2024:04:01 09:30:00'));
+    const band = await readExif(drone);
+    assert.deepStrictEqual(band.parse === 'ok' && [band.thumbnail, band.thumbnailError, Math.round(band.output.latitude * 1000)], [null, undefined, 34688]);
+    assert.strictEqual(await exifThumbnailJpeg(drone, 1), null);
+
+    // A JPEG named as a TIFF file keeps the thumbnail that exifr finds in it.
+    const named = path.join(directory, 'IMG_4676.tif');
+    fs.copyFileSync(kobe, named);
+    assert.deepStrictEqual((await readExif(named)).parse === 'ok' && (await readExif(named) as { thumbnail: unknown }).thumbnail,
+      { kind: 'jpeg', width: 160, height: 120 });
   });
 
   it('gives the rotation of a HEIC, and no size of a frame, which only a JPEG has', async () => {

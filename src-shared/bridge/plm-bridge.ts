@@ -42,6 +42,16 @@ export interface Cr3JpegForThumbnail extends PhotoFileForThumbnail {
 }
 
 /**
+ * A JPEG that a TIFF photo holds, or that the main process made of one of its images, read for the thumbnail that the
+ * page makes of the photo (readTiffJpegForThumbnail in src-main/tiff/tiff-thumbnail.ts): `lastModified` is the TIFF
+ * file's.
+ */
+export interface TiffJpegForThumbnail extends PhotoFileForThumbnail {
+  /** The TIFF file's Orientation, from 1 to 8, at which the JPEG is shown. */
+  orientation: number;
+}
+
+/**
  * What a path given to the app opens, as the main process found it: the path of `--open`, which the app opens after it
  * launches, or that of a folder or a file that the user dropped on the main window.
  */
@@ -106,6 +116,13 @@ export interface PlmBridge {
      * High quality; null when there is no usable JPEG.
      */
     jpegForThumbnail(filePath: string, longerSide: number): Promise<Cr3JpegForThumbnail | null>;
+  };
+  readonly tiff: {
+    /**
+     * The JPEG from which the page makes the photo's thumbnail of `longerSide` pixels on its longer side; null when
+     * none can be made.
+     */
+    jpegForThumbnail(filePath: string, longerSide: number): Promise<TiffJpegForThumbnail | null>;
   };
   /**
    * Whether the metadata of each photo marks a face, for the search for faces (src-main/face-search/): up to 100

@@ -1,0 +1,263 @@
+import assert from 'assert';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { exifThumbnailOf, isDecodable, readTiffStructure, sourceForThumbnail, tiffExifThumbnail, type TiffStructure }
+  from '../../../src-main/tiff/tiff-file.js';
+import { jpegOfColor, tiffFile } from '../../test-util/tiff-file.mjs';
+
+/** An image of one grey, as the test-util writes it, with what else `extra` says. */
+const grey = (width: number, height: number, extra: Record<string, unknown> = {}) =>
+  ({ width, height, samples: () => [128, 128, 128], ...extra });
+
+/** The entries of the first directory of a little-endian TIFF file, by tag, as where each entry is. */
+function firstDirectoryEntries(bytes: Buffer): { directory: number, entries: Map<number, number>, nextAt: number } {
+  const directory = bytes.readUInt32LE(4);
+  const count = bytes.readUInt16LE(directory);
+  const entries = new Map<number, number>();
+  for (let index = 0; index < count; index++)
+    entries.set(bytes.readUInt16LE(directory + 2 + 12 * index), directory + 2 + 12 * index);
+  return { directory, entries, nextAt: directory + 2 + 12 * count };
+}
+
+/** The file, with its first image's size in its directory said to be `width` × `height`, as a broken one could. */
+function withFirstImageSaidToBe(bytes: Buffer, width: number, height: number): Buffer {
+  const copy = Buffer.from(bytes);
+  const { entries } = firstDirectoryEntries(copy);
+  copy.writeUInt32LE(width, entries.get(256) + 8);
+  copy.writeUInt32LE(height, entries.get(257) + 8);
+  return copy;
+}
+
+describe('The structure of a TIFF file for its thumbnail (in main process)', () => {
+  let folder: string;
+  beforeEach(() => { folder = fs.mkdtempSync(path.join(os.tmpdir(), 'plm-tiff-file-')); });
+  afterEach(() => fs.rmSync(folder, { recursive: true, force: true }));
+
+  let files = 0;
+  const write = (bytes: Uint8Array) => {
+    const file = path.join(folder, `${files++}.tif`);
+    fs.writeFileSync(file, bytes);
+    return file;
+  };
+  async function structureOf(bytes: Uint8Array): Promise<TiffStructure | null> {
+    const handle = await fs.promises.open(write(bytes), 'r');
+    try {
+      return await readTiffStructure(handle);
+    } finally {
+      await handle.close();
+    }
+  }
+
+  it('reads the pages and the images of their SubIFDs, in their order, with the first page\'s orientation, in either byte order and in BigTIFF', async () => {
+    for (const layout of [{}, { littleEndian: false }, { bigTiff: true }]) {
+      const structure = await structureOf(tiffFile({
+        ...layout, orientation: 6,
+        pages: [grey(400, 300, { compression: 'lzw', predictor: true, rowsPerStrip: 7 }), grey(100, 75, { subfileType: 1, tile: 16 })],
+        subIfds: [grey(200, 150, { subfileType: 1, compression: 'deflate' })],
+      }));
+      assert.strictEqual(structure.littleEndian, layout.littleEndian ?? true);
+      assert.strictEqual(structure.orientation, 6);
+      assert.deepStrictEqual(structure.images.map(image => [image.kind, image.width, image.height, image.subfileType]),
+        [['first', 400, 300, 0], ['sub', 200, 150, 1], ['page', 100, 75, 1]]);
+      const [first, sub, page] = structure.images;
+      assert.deepStrictEqual([first.compression, first.predictor, first.tiled, first.blockHeight, first.offsets.length], [5, 2, false, 7, 43]);
+      assert.deepStrictEqual([sub.compression, sub.blockHeight, sub.offsets.length], [8, 150, 1]);
+      assert.deepStrictEqual([page.tiled, page.blockWidth, page.blockHeight, page.offsets.length], [true, 16, 16, 35]);
+    }
+  });
+
+  it('finds Photoshop\'s thumbnail and the JPEG that an IFD1 points to as EXIF puts one, and the JPEG that a place shows as the thumbnail that the file holds', async () => {
+    const photoshop = jpegOfColor(160, 120, [200, 30, 30]);
+    const withPhotoshop = await structureOf(tiffFile({ photoshopThumbnail: photoshop, pages: [grey(400, 300)] }));
+    assert.deepStrictEqual(withPhotoshop.jpegs.map(({ width, height, length, role }) => ({ width, height, length, role })),
+      [{ width: 160, height: 120, length: photoshop.length, role: 'thumbnail' }]);
+    assert.strictEqual(exifThumbnailOf(withPhotoshop), withPhotoshop.jpegs[0]);
+
+    const exif = jpegOfColor(160, 107, [30, 200, 30]);
+    const withExif = await structureOf(tiffFile({ exifThumbnail: exif, pages: [grey(600, 400)] }));
+    assert.deepStrictEqual(withExif.jpegs.map(({ width, height, role }) => ({ width, height, role })), [{ width: 160, height: 107, role: 'thumbnail' }]);
+    // The directory of the thumbnail describes no image.
+    assert.deepStrictEqual(withExif.images.map(image => image.kind), ['first']);
+
+    // A JPEG larger than a thumbnail, as a preview of 1,280 pixels, is not shown as the thumbnail that the file holds.
+    const large = await structureOf(tiffFile({ photoshopThumbnail: jpegOfColor(1280, 960, [0, 0, 0]), pages: [grey(400, 300)] }));
+    assert.strictEqual(large.jpegs.length, 1);
+    assert.strictEqual(exifThumbnailOf(large), undefined);
+    assert.strictEqual(exifThumbnailOf(await structureOf(tiffFile({ pages: [grey(400, 300)] }))), undefined);
+  });
+
+  it('reads the thumbnail that the file holds, and nothing of a file that is not TIFF, whatever its name', async () => {
+    const photoshop = jpegOfColor(160, 120, [200, 30, 30]);
+    assert.deepStrictEqual(await tiffExifThumbnail(write(tiffFile({ photoshopThumbnail: photoshop, pages: [grey(40, 30)] }))), photoshop);
+    assert.strictEqual(await tiffExifThumbnail(write(tiffFile({ pages: [grey(40, 30)] }))), undefined);
+    assert.strictEqual(await tiffExifThumbnail(write(jpegOfColor(40, 30, [0, 0, 0]))), null);
+  });
+
+  it('makes the thumbnail of the smallest image as large as it, a reduced copy where the file holds one, or else of the largest', async () => {
+    const structure = await structureOf(tiffFile({
+      pages: [grey(2000, 1500), grey(1000, 750, { subfileType: 1 }), grey(500, 375, { subfileType: 1 }), grey(250, 188, { subfileType: 1 })],
+    }));
+    const chosen = (longerSide: number) => {
+      const source = sourceForThumbnail(structure, longerSide);
+      return source.kind === 'image' ? `${source.image.width}x${source.image.height}` : source.kind;
+    };
+    assert.strictEqual(chosen(400), '500x375');
+    assert.strictEqual(chosen(600), '1000x750');
+    assert.strictEqual(chosen(2000), '2000x1500');
+    assert.strictEqual(chosen(3000), '2000x1500');
+
+    // The first page where no reduced copy is as large as the thumbnail, so that the cache's thumbnail of a size is
+    // the same at either quality.
+    const small = await structureOf(tiffFile({ pages: [grey(2000, 1500), grey(250, 188, { subfileType: 1 })] }));
+    assert.deepStrictEqual(sourceForThumbnail(small, 400), { kind: 'image', image: small.images[0] });
+
+    // Not a page of another shape, as of a document of pages, nor a page that is not said to be a reduced copy.
+    const pages = await structureOf(tiffFile({ pages: [grey(2000, 1500), grey(500, 500, { subfileType: 1 }), grey(500, 375)] }));
+    assert.deepStrictEqual(sourceForThumbnail(pages, 400), { kind: 'image', image: pages.images[0] });
+
+    // An image of the SubIFDs of the first page's shape is a reduced copy, whether or not NewSubfileType says so.
+    const subIfd = await structureOf(tiffFile({ pages: [grey(2000, 1500)], subIfds: [grey(600, 450)] }));
+    assert.deepStrictEqual(sourceForThumbnail(subIfd, 400), { kind: 'image', image: subIfd.images[1] });
+    // Not one of another page's SubIFDs, which shows that page, flagged as a reduced copy or not.
+    const ofAnotherPage = await structureOf(tiffFile({
+      pages: [grey(2000, 1500), grey(1200, 900, { subIfds: [grey(600, 450), grey(400, 300, { subfileType: 1 })] })],
+    }));
+    assert.deepStrictEqual(ofAnotherPage.images.map(image => [image.kind, image.width]),
+      [['first', 2000], ['page', 1200], ['subOfPage', 600], ['subOfPage', 400]]);
+    assert.deepStrictEqual(sourceForThumbnail(ofAnotherPage, 400), { kind: 'image', image: ofAnotherPage.images[0] });
+  });
+
+  it('leaves out the JPEG of another page, which shows another picture', async () => {
+    const structure = await structureOf(tiffFile({
+      pages: [grey(800, 600), grey(600, 450, { jpegInterchange: jpegOfColor(600, 450, [0, 0, 0]) })],
+    }));
+    assert.strictEqual(structure.jpegs.length, 1);
+    assert.strictEqual(exifThumbnailOf(structure), undefined);
+    assert.deepStrictEqual(sourceForThumbnail(structure, 400), { kind: 'image', image: structure.images[0] });
+
+    // Nor one of another page's SubIFDs, which shows that page, though its directory describes no image.
+    const ofSubIfd = await structureOf(tiffFile({
+      pages: [grey(2000, 1500), grey(1200, 900, { subIfds: [grey(600, 450, { withoutStrips: true, jpegInterchange: jpegOfColor(600, 450, [0, 0, 0]) })] })],
+    }));
+    assert.deepStrictEqual(ofSubIfd.jpegs, []);
+    assert.strictEqual(exifThumbnailOf(ofSubIfd), undefined);
+    assert.deepStrictEqual(sourceForThumbnail(ofSubIfd, 400), { kind: 'image', image: ofSubIfd.images[0] });
+    // One of the first page's SubIFDs is the file's, as one of an IFD1.
+    const ofFirstSubIfd = await structureOf(tiffFile({
+      pages: [grey(2000, 1500)], subIfds: [grey(160, 120, { withoutStrips: true, jpegInterchange: jpegOfColor(160, 120, [0, 0, 0]) })],
+    }));
+    assert.strictEqual(exifThumbnailOf(ofFirstSubIfd), ofFirstSubIfd.jpegs[0]);
+  });
+
+  it('takes no other image for the photo where the first directory describes none that can be read', async () => {
+    for (const file of [
+      { pages: [grey(2000, 1500, { withoutStrips: true }), grey(1000, 750, { subfileType: 1, jpegInterchange: jpegOfColor(160, 120, [0, 0, 0]) })] },
+      { pages: [grey(2000, 1500, { withoutStrips: true })], subIfds: [grey(1000, 750, { subfileType: 1 })] },
+    ]) {
+      const structure = await structureOf(tiffFile(file));
+      assert.deepStrictEqual(structure.images.map(image => image.kind), [file.subIfds ? 'sub' : 'page']);
+      assert.strictEqual(sourceForThumbnail(structure, 400), null);
+      assert.strictEqual(exifThumbnailOf(structure), undefined);
+    }
+  });
+
+  it('prefers a JPEG of the file to an image of its size, but not the one shown as the thumbnail that the file holds', async () => {
+    const structure = await structureOf(tiffFile({
+      photoshopThumbnail: jpegOfColor(160, 120, [200, 30, 30]),
+      exifThumbnail: jpegOfColor(640, 480, [30, 200, 30]),
+      pages: [grey(1600, 1200), grey(640, 480, { subfileType: 1 })],
+    }));
+    // The JPEG of 640 pixels is the thumbnail that the file holds: the page made one as it could not show that one.
+    assert.deepStrictEqual(exifThumbnailOf(structure), structure.jpegs.find(jpeg => jpeg.width === 640));
+    assert.deepStrictEqual(sourceForThumbnail(structure, 400), { kind: 'image', image: structure.images[1] });
+    assert.deepStrictEqual(sourceForThumbnail(structure, 100), { kind: 'jpeg', jpeg: structure.jpegs.find(jpeg => jpeg.width === 160) });
+
+    // A JPEG as large as the first page, larger than a thumbnail that the file holds, before the first page itself:
+    // where it is as large as the thumbnail, and where nothing is.
+    const tie = await structureOf(tiffFile({ photoshopThumbnail: jpegOfColor(1280, 960, [0, 0, 0]), pages: [grey(1280, 960)] }));
+    assert.strictEqual(exifThumbnailOf(tie), undefined);
+    for (const longerSide of [1000, 1600])
+      assert.deepStrictEqual(sourceForThumbnail(tie, longerSide), { kind: 'jpeg', jpeg: tie.jpegs[0] }, `${longerSide}`);
+  });
+
+  it('makes no thumbnail of an image larger than 500 megapixels without a reduced copy, nor of one that it does not decode', async () => {
+    // 16 x 16 pixels in strips of 16 rows, one strip as of 30,000 x 20,000 in strips as tall as they.
+    const huge = await structureOf(withFirstImageSaidToBe(tiffFile({ pages: [grey(16, 16, { rowsPerStrip: 20_000 })] }), 30_000, 20_000));
+    assert.strictEqual(huge.images[0].width, 30_000);
+    assert.strictEqual(sourceForThumbnail(huge, 400), null);
+    const withCopy = (copy: number[]) => tiffFile({ pages: [grey(16, 16, { rowsPerStrip: 20_000 }), grey(copy[0], copy[1], { subfileType: 1 })] });
+    const hugeWithCopy = await structureOf(withFirstImageSaidToBe(withCopy([600, 400]), 30_000, 20_000));
+    assert.deepStrictEqual(sourceForThumbnail(hugeWithCopy, 400), { kind: 'image', image: hugeWithCopy.images[1] });
+    // A reduced copy smaller than the thumbnail rather than none.
+    const hugeWithSmallCopy = await structureOf(withFirstImageSaidToBe(withCopy([300, 200]), 30_000, 20_000));
+    assert.deepStrictEqual(sourceForThumbnail(hugeWithSmallCopy, 400), { kind: 'image', image: hugeWithSmallCopy.images[1] });
+    // Nor of one in a strip larger than the decoding holds, 330 MB of Deflate as of 11,000 x 10,000 in one strip: its
+    // reduced copy, though smaller than the thumbnail. A strip without compression is read a part at a time.
+    const inOneStrip = (compression: string) => withFirstImageSaidToBe(tiffFile({
+      pages: [grey(16, 16, { rowsPerStrip: 20_000, compression }), grey(330, 300, { subfileType: 1 })],
+    }), 11_000, 10_000);
+    const deflated = await structureOf(inOneStrip('deflate'));
+    assert.strictEqual(isDecodable(deflated.images[0]), false);
+    assert.deepStrictEqual(sourceForThumbnail(deflated, 400), { kind: 'image', image: deflated.images[1] });
+    const uncompressed = await structureOf(inOneStrip('none'));
+    assert.deepStrictEqual(sourceForThumbnail(uncompressed, 400), { kind: 'image', image: uncompressed.images[0] });
+
+    const image = (await structureOf(tiffFile({ pages: [grey(16, 16)] }))).images[0];
+    assert.strictEqual(isDecodable(image), true);
+    for (const unsupported of [{ sampleFormat: 3 }, { compression: 4 }, { compression: 6 }, { photometric: 8 }, { predictor: 3 },
+      { bitsPerSample: 32 }, { photometric: 3, colorMap: undefined }, { sampleFormat: 2, photometric: 2 }, { fillOrder: 3 }])
+      assert.strictEqual(isDecodable({ ...image, ...unsupported }), false, JSON.stringify(unsupported));
+    const floats = await structureOf(tiffFile({ pages: [grey(16, 16, { samplesPerPixel: 1, bitsPerSample: 16, sampleFormat: 3, samples: () => [0] })] }));
+    assert.strictEqual(sourceForThumbnail(floats, 400), null);
+  });
+
+  it('gives null for a file that is not TIFF, one cut short, and reads no directory twice when they link in a loop', async () => {
+    assert.strictEqual(await structureOf(jpegOfColor(16, 16, [0, 0, 0])), null);
+    assert.strictEqual(await structureOf(Buffer.from('II*\0')), null);
+    // BigTIFF's header says that its offsets are of 8 bytes, then 0.
+    const bigTiff = tiffFile({ bigTiff: true, pages: [grey(16, 16)] });
+    assert.notStrictEqual(await structureOf(bigTiff), null);
+    for (const [at, value] of [[4, 4], [6, 1]]) {
+      const broken = Buffer.from(bigTiff);
+      broken.writeUInt16LE(value, at);
+      assert.strictEqual(await structureOf(broken), null, `${at}: ${value}`);
+    }
+    const bytes = tiffFile({ pages: [grey(64, 64)] });
+    // The directories come after the pixels.
+    assert.strictEqual(await structureOf(bytes.subarray(0, firstDirectoryEntries(bytes).directory + 20)), null);
+
+    const loop = Buffer.from(bytes);
+    const { directory, nextAt } = firstDirectoryEntries(loop);
+    loop.writeUInt32LE(directory, nextAt);
+    assert.deepStrictEqual((await structureOf(loop)).images.map(image => image.kind), ['first']);
+  });
+
+  it('reads at most 32 MB of the values of a file\'s directories, which several directories may share', async () => {
+    // Directories of 32,768 x 16,384 pixels in 2,097,152 tiles of 16 x 16, whose offsets and sizes, 8 MB each, are
+    // the same 8 MB of zeros of the file: 16 MB to read for each directory, though the file holds 8.
+    const tiles = 2048 * 1024;
+    const valuesAt = 8, directoriesAt = valuesAt + tiles * 4;
+    const fileOf = (directories: number) => {
+      const entries = [[256, 4, 1, 32_768], [257, 4, 1, 16_384], [322, 4, 1, 16], [323, 4, 1, 16], [324, 4, tiles, valuesAt], [325, 4, tiles, valuesAt]];
+      const directoryBytes = 2 + 12 * entries.length + 4;
+      const bytes = Buffer.alloc(directoriesAt + directories * directoryBytes);
+      bytes.write('II*\0', 0, 'latin1');
+      bytes.writeUInt32LE(directoriesAt, 4);
+      for (let index = 0; index < directories; index++) {
+        const at = directoriesAt + index * directoryBytes;
+        bytes.writeUInt16LE(entries.length, at);
+        entries.forEach(([tag, type, count, value], entry) => {
+          bytes.writeUInt16LE(tag, at + 2 + 12 * entry);
+          bytes.writeUInt16LE(type, at + 4 + 12 * entry);
+          bytes.writeUInt32LE(count, at + 6 + 12 * entry);
+          bytes.writeUInt32LE(value, at + 10 + 12 * entry);
+        });
+        bytes.writeUInt32LE(index + 1 < directories ? at + directoryBytes : 0, at + 2 + 12 * entries.length);
+      }
+      return bytes;
+    };
+    assert.strictEqual((await structureOf(fileOf(2))).images.length, 2);
+    assert.strictEqual(await structureOf(fileOf(3)), null);
+  });
+});
