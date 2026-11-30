@@ -321,7 +321,7 @@ export async function settings(context) {
     const userData = await app.evaluate(({ app }) => app.getPath('userData'));
 
     await openSettings(page, 'Appearance');
-    const checkbox = page.getByRole('checkbox', { name: 'Show Status Bar' });
+    const checkbox = page.getByRole('checkbox', { name: 'Show status bar' });
     const shown = await checkbox.isChecked();
     await checkbox.setChecked(!shown);
     // Timed in the page, at each frame: a wait of Playwright's own polls at intervals that grow to 100 ms and more,
@@ -332,7 +332,7 @@ export async function settings(context) {
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     const closedMs = await (await closed).jsonValue();
     const persistedMs = await waitFor(async () => (await readSetting(userData, 'ShowStatusBar')) === String(!shown) && Date.now(), 5000);
-    if (!persistedMs) throw new Error('Show Status Bar was not saved.');
+    if (!persistedMs) throw new Error('Show status bar was not saved.');
 
     await openSettings(page, 'Date & Time');
     await page.getByRole('combobox', { name: 'Date Format' }).click();

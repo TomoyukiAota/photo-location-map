@@ -139,6 +139,9 @@ npm run test:unit:ng
 - Names stay as they are: Photo Location Map, macOS, Windows, EXIF, DateTimeOriginal, JPEG,
   HEIF, TIFF, Live Photos, GitHub, Google Maps, Google Street View, Explorer
   (or the name that Windows gives it in your language).
+- Use sentence case for English checkbox labels, as in "Show status bar".
+  Keep the usual capitalization of proper nouns and acronyms such as macOS
+  and EXIF.
 - `language.title`, `settings.tabs.language` and `language.search` keep the
   English word in parentheses, as in `言語 (Language)` and `検索 (Search)`, so
   that someone who cannot read the current language still finds where to

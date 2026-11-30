@@ -8,7 +8,7 @@ describe('LoadedFilesStatusBarService', () => {
   beforeEach(() => TestBed.configureTestingModule({}));
   afterEach(() => currentUserSettings.showStatusBar = savedShowStatusBar);
 
-  it('starts from the Show Status Bar setting', () => {
+  it('starts from the Show status bar setting', () => {
     currentUserSettings.showStatusBar = 'false';
 
     expect(TestBed.inject(LoadedFilesStatusBarService).visible()).toBe(false);

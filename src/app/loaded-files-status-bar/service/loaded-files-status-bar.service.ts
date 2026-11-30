@@ -5,7 +5,7 @@ import { currentUserSettings } from '../../../../src-shared/user-settings/user-s
 @Service()
 export class LoadedFilesStatusBarService {
   private readonly visibleState = signal(LoadedFilesStatusBarService.readSetting());
-  /** Whether the status bar is shown: the "Show Status Bar" setting, or the value being tried in the settings dialog. */
+  /** Whether the status bar is shown: the "Show status bar" setting, or the value being tried in the settings dialog. */
   public readonly visible = this.visibleState.asReadonly();
 
   /** Shows or hides the status bar, as the settings dialog does while its checkbox is changed. */
@@ -13,7 +13,7 @@ export class LoadedFilesStatusBarService {
     this.visibleState.set(visible);
   }
 
-  /** Goes back to the "Show Status Bar" setting, as Cancel in the settings dialog does. */
+  /** Goes back to the "Show status bar" setting, as Cancel in the settings dialog does. */
   public restoreVisibilityToSettingValue() {
     this.setVisibility(LoadedFilesStatusBarService.readSetting());
   }
