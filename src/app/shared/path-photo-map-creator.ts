@@ -16,6 +16,7 @@ export class PathPhotoMapCreator {
 
   private static async updatePathPhotoMap(directoryTreeObject: DirectoryTree): Promise<void> {
     this.addPathPhotoMapElements(directoryTreeObject);
+    PathPhotoMapRecorder.recordFilesToRead(this.pathPhotoMap.size);
     await this.updatePhotosWithExif(directoryTreeObject);
     Logger.info(`Updated path-photo map: `, this.pathPhotoMap);
   }

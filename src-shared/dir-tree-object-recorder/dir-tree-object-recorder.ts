@@ -103,6 +103,17 @@ export class DirTreeObjectRecorder {
     return numberOf;
   }
 
+  /**
+   * How many photos of the format have a movie of Live Photos next to them: a file named as the photo, with `.MOV`,
+   * the whole path compared in upper case.
+   * TL;DR: The paths are looked up in a Set, so that the count takes a time in proportion to the files, not to their
+   * square.
+   * Details: Each photo's movie was looked for with Array.includes among all the paths. That took 121 s for 100,000
+   * photos and 17 minutes for 271,070, the folder of issue #543, on an Apple M5 in November 2026: the folder's tree
+   * was read and its photos too, but the page did not answer, with the loading dialog saying that it was generating the
+   * map, as this runs before the dialog closes. With the Set, 271,070 photos take 0.5 s
+   * (docs/tasks/20261130_metadata-cache/STATUS.md).
+   */
   private static getNumberOfLivePhotos(flattenedDirTree: DirectoryTree[], format: LivePhotosFormat): number {
     const filterByExtension = format === LivePhotosFormat.Jpeg
       ? element => FilenameExtension.isJpeg(element.extension)
@@ -115,11 +126,11 @@ export class DirTreeObjectRecorder {
       .map(path => `${path}.MOV`)
       .map(path => path.toUpperCase());
 
-    const allFilePaths = flattenedDirTree
+    const allFilePaths = new Set(flattenedDirTree
       .map(element => element.path)
-      .map(path => path.toUpperCase());
+      .map(path => path.toUpperCase()));
 
-    const livePhotos = possibleLivePhotoMovFilePaths.filter(path => allFilePaths.includes(path));
+    const livePhotos = possibleLivePhotoMovFilePaths.filter(path => allFilePaths.has(path));
     return livePhotos.length;
   }
 
