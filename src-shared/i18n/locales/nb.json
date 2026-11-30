@@ -95,6 +95,7 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Roter miniatyrbilde",
     "generatingThumbnail": "Lager miniatyrbilde...",
+    "noThumbnail": "Ingen miniatyrbilde tilgjengelig",
     "menu": {
       "show": "Vis",
       "revealInMap": "På kartet",

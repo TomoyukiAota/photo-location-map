@@ -95,6 +95,7 @@
     "livePhotos": "Live Photos",
     "rotateThumbnail": "Pagriezt sīktēlu",
     "generatingThumbnail": "Notiek sīktēla veidošana...",
+    "noThumbnail": "Sīktēls nav pieejams",
     "menu": {
       "show": "Rādīt",
       "revealInMap": "Kartē",

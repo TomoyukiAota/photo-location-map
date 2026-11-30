@@ -226,6 +226,8 @@ export class FaceSearchService {
       const thumbnailUrl = await this.heifThumbnailOf(photo, search);
       if (thumbnailUrl === undefined)
         return undefined;
+      if (thumbnailUrl === null)
+        return 'failed'; // As a thumbnail that could not be made, which was the address of a file that is not there.
       url = thumbnailUrl;
     } else {
       url = faceSearchImageUrlOf(photo, kind);
@@ -253,9 +255,9 @@ export class FaceSearchService {
   /**
    * The address of the thumbnail that the app makes of a HEIF photo, once it is made: of the quality that the settings
    * choose (HeifThumbnailService), or the cache's file, which is not there when the main process could not make it.
-   * Undefined when the search is canceled meanwhile.
+   * Null when none could be made at all, and undefined when the search is canceled meanwhile.
    */
-  private async heifThumbnailOf(photo: Photo, search: Search): Promise<string | undefined> {
+  private async heifThumbnailOf(photo: Photo, search: Search): Promise<string | null | undefined> {
     this.heifThumbnailService.watch(photo.path);
     let state = this.heifThumbnailService.stateOf(photo.path);
     while (state.kind === 'pending' && !search.canceled) {
@@ -264,6 +266,8 @@ export class FaceSearchService {
     }
     if (search.canceled || state.kind === 'pending')
       return undefined;
+    if (state.kind === 'failed')
+      return null;
     return state.kind === 'decoded' ? state.url : madeThumbnailUrl(state.filePath, state.longerSide);
   }
 
