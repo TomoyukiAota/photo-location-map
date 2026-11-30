@@ -59,14 +59,19 @@
     height: 10px;
     border: 2px solid #fff;
     border-radius: 50%;
-    background: #233c91;
-    box-shadow: 0 0 0 1px #233c91;
+    background: var(--plm-pin-fill, #233c91);
+    box-shadow: 0 0 0 1px var(--plm-pin-outline, #233c91);
   }
 
-  &:hover::after,
-  &:focus-visible::after,
-  &.plm-pin-popup-open::after {
-    background: #b53623;
-    box-shadow: 0 0 0 2px #552416;
+  &:focus-visible,
+  &.plm-pin-popup-open {
+    --plm-pin-fill: #b53623;
+    --plm-pin-outline: #552416;
+  }
+
+  &:hover,
+  &.plm-pin-tile-hovered {
+    --plm-pin-fill: #ffcc32;
+    --plm-pin-outline: #6b4c00;
   }
 }
