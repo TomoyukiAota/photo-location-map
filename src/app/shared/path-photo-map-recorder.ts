@@ -4,6 +4,19 @@ import { Logger } from '../../../src-shared/log/logger';
 import { Photo } from './model/photo.model';
 
 export class PathPhotoMapRecorder {
+  /**
+   * How many photos the folder has to be read, before they are read.
+   * TL;DR: So that analytics know the size of a folder whose opening was given up while its photos were read.
+   * Details: The counts of record() and of DirTreeObjectRecorder are sent once the photos are read: half a second for
+   * each thousand photos on an Apple M5 with an SSD, and about a seek for each photo on a hard disk, by estimate 20 to
+   * 80 minutes for 271,070. A folder that was closed before then left no number of photos at all
+   * (docs/tasks/20261130_metadata-cache/STATUS.md).
+   */
+  public static recordFilesToRead(numberOfFiles: number): void {
+    Logger.info(`Number of files to read: ${numberOfFiles}`);
+    Analytics.trackEvent('Opened Folder Info', 'Opened Folder: Files to Read', `Files to Read: ${numberOfFiles}`);
+  }
+
   public static record(pathPhotoMap: Map<string, Photo>): void {
     const photos = Array.from(pathPhotoMap.values());
 
