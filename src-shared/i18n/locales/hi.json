@@ -227,6 +227,7 @@
     "appearance": {
       "title": "दिखावट",
       "showStatusBar": "स्टेटस बार दिखाएँ",
+      "groupPhotoMarkers": "फ़ोटो के मार्कर समूहीकृत करें",
       "autoOpenSinglePhotoAfterZoomIn": "ज़ूम इन करने के बाद अगर सिर्फ़ एक फ़ोटो मार्कर है, तो फ़ोटो अपने आप दिखाएँ",
       "stickyFolders": {
         "title": "पिन किए गए फ़ोल्डर",
@@ -335,7 +336,6 @@
       "zoomOut": "ज़ूम आउट करें",
       "toggleFullScreen": "फ़ुल स्क्रीन टॉगल करें",
       "mapFullScreen": "मैप फ़ुल स्क्रीन में",
-      "groupPhotoMarkers": "फ़ोटो के मार्कर समूहीकृत करें",
       "showPrevious": "इससे पहले ली गई फ़ोटो दिखाएँ",
       "showNext": "इसके बाद ली गई फ़ोटो दिखाएँ"
     },

@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Išvaizda",
       "showStatusBar": "Rodyti būsenos juostą",
+      "groupPhotoMarkers": "Grupuoti nuotraukų žymeklius",
       "autoOpenSinglePhotoAfterZoomIn": "Priartinus automatiškai rodyti nuotrauką, jei yra tik vienas nuotraukos žymeklis",
       "stickyFolders": {
         "title": "Prisegti aplankai",
@@ -335,7 +336,6 @@
       "zoomOut": "Tolinti",
       "toggleFullScreen": "Įjungti arba išjungti viso ekrano režimą",
       "mapFullScreen": "Žemėlapis per visą ekraną",
-      "groupPhotoMarkers": "Grupuoti nuotraukų žymeklius",
       "showPrevious": "Rodyti prieš tai padarytą nuotrauką",
       "showNext": "Rodyti po to padarytą nuotrauką"
     },

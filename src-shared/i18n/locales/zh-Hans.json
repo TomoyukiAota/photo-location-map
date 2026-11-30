@@ -227,6 +227,7 @@
     "appearance": {
       "title": "外观",
       "showStatusBar": "显示状态栏",
+      "groupPhotoMarkers": "将照片标记分组",
       "autoOpenSinglePhotoAfterZoomIn": "放大地图后，如果只有一个照片标记，则自动显示该照片",
       "stickyFolders": {
         "title": "置顶文件夹",
@@ -335,7 +336,6 @@
       "zoomOut": "缩小",
       "toggleFullScreen": "切换全屏",
       "mapFullScreen": "地图全屏",
-      "groupPhotoMarkers": "将照片标记分组",
       "showPrevious": "显示前一张拍摄的照片",
       "showNext": "显示后一张拍摄的照片"
     },

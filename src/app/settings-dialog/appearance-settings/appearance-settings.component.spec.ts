@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { currentUserSettings } from '../../../../src-shared/user-settings/user-settings';
+import { PhotoMarkerGroupingService } from '../../map/leaflet-map/photo-marker-grouping.service';
 import { SettingsChangedService } from '../service/settings-changed.service';
 import { AppearanceSettingsChangedParameter } from './appearance-settings-changed-parameter';
 import { AppearanceSettingsComponent } from './appearance-settings.component';
@@ -18,13 +19,33 @@ describe('AppearanceSettingsComponent', () => {
     await fixture.whenStable();
   });
 
-  it('shows the automatic photo popup checkbox below Show status bar, unchecked by default', async () => {
+  it('shows Group photo markers below Show status bar, checked by default, and has the map follow it before Save', async () => {
     const checkboxes = [...element.querySelectorAll('mat-checkbox')];
     expect(checkboxes.map(checkbox => checkbox.textContent.trim())).toEqual([
       'Show status bar',
+      'Group photo markers',
       'Automatically show the photo after zooming in if there is only one photo pin',
     ]);
-    const zoomCheckbox = checkboxes[1].querySelector('input');
+    const groupingCheckbox = checkboxes[1].querySelector('input');
+    const grouping = TestBed.inject(PhotoMarkerGroupingService);
+    expect(groupingCheckbox.checked).toBe(true);
+    expect(grouping.grouped()).toBe(true);
+
+    groupingCheckbox.click();
+    await fixture.whenStable();
+    expect(grouping.grouped()).toBe(false);
+    expect(changes.at(-1)?.groupPhotoMarkers).toBe('false');
+    // Saved only by Save.
+    expect(currentUserSettings.groupPhotoMarkers).toBe('true');
+
+    groupingCheckbox.click();
+    await fixture.whenStable();
+    expect(grouping.grouped()).toBe(true);
+    expect(changes.at(-1)?.groupPhotoMarkers).toBe('true');
+  });
+
+  it('shows the automatic photo popup checkbox below Group photo markers, unchecked by default', async () => {
+    const zoomCheckbox = element.querySelectorAll('mat-checkbox')[2].querySelector('input');
     expect(zoomCheckbox.checked).toBe(false);
 
     zoomCheckbox.click();
@@ -63,6 +84,7 @@ describe('AppearanceSettingsComponent', () => {
     await fixture.whenStable();
     expect(changes.at(-1)).toEqual({
       showStatusBar: currentUserSettings.showStatusBar,
+      groupPhotoMarkers: currentUserSettings.groupPhotoMarkers,
       autoOpenSinglePhotoAfterZoomIn: currentUserSettings.autoOpenSinglePhotoAfterZoomIn,
       stickyFolderRowsMaximum: currentUserSettings.stickyFolderRowsMaximum,
       stickyFolderRowsLeftOut: 'nearPhotos',

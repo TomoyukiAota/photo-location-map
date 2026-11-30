@@ -227,6 +227,7 @@
     "appearance": {
       "title": "Görünüm",
       "showStatusBar": "Durum çubuğunu göster",
+      "groupPhotoMarkers": "Fotoğraf işaretçilerini grupla",
       "autoOpenSinglePhotoAfterZoomIn": "Yakınlaştırdıktan sonra yalnızca bir fotoğraf işaretçisi varsa fotoğrafı otomatik olarak göster",
       "stickyFolders": {
         "title": "Sabitlenen klasörler",
@@ -335,7 +336,6 @@
       "zoomOut": "Uzaklaştır",
       "toggleFullScreen": "Tam ekranı aç/kapat",
       "mapFullScreen": "Harita tam ekranda",
-      "groupPhotoMarkers": "Fotoğraf işaretçilerini grupla",
       "showPrevious": "Ondan önce çekilen fotoğrafı göster",
       "showNext": "Ondan sonra çekilen fotoğrafı göster"
     },
