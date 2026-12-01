@@ -191,7 +191,6 @@
     "processedWithErrors": "Оброблено файлів: {{processed}} із {{total}}, з помилками.",
     "seeFilesWithErrors": "Натисніть тут, щоб побачити файли з помилками.",
     "seeFilesWithErrorsTitle": "Показати файли з помилками",
-    "generationRequired": "Мініатюр, які потрібно створити: {{required}}. Це число отримано так: «файли HEIF ({{heif}}) − файли, для яких є кеш ({{cached}})».",
     "closeStatusBar": "Закрити рядок стану створення мініатюр",
     "errorDialog": {
       "message": "Не вдалося створити мініатюри для таких файлів (усього {{count}}):",

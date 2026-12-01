@@ -41,14 +41,12 @@ function assertFilesInUserChosenFolders(filePaths: unknown, operation: string): 
     throw new Error(`${operation} needs the paths of files in a folder that the user opened.`);
 }
 
-ipcMain.handle(IpcConstants.ThumbnailGenerationInMainProcess.Name, (event, allHeifFilePaths: unknown, heifFilePathsToGenerateThumbnail: unknown,
-                                                                     longerSide: unknown) => {
+ipcMain.handle(IpcConstants.ThumbnailGenerationInMainProcess.Name, (event, heifFilePathsToGenerateThumbnail: unknown, longerSide: unknown) => {
   logger.debug(`[IPC Main Received] ${IpcConstants.ThumbnailGenerationInMainProcess.Name}`);
   assertFromMainWindow(event, 'Making thumbnails');
-  assertFilesInUserChosenFolders(allHeifFilePaths, 'Making thumbnails');
   assertFilesInUserChosenFolders(heifFilePathsToGenerateThumbnail, 'Making thumbnails');
   assertThumbnailSize(longerSide, 'Making thumbnails');
-  handleThumbnailGenerationIpcRequest(allHeifFilePaths, heifFilePathsToGenerateThumbnail, longerSide);
+  handleThumbnailGenerationIpcRequest(heifFilePathsToGenerateThumbnail, longerSide);
 });
 
 ipcMain.handle(IpcConstants.ThumbnailGenerationInMainProcess.Cancel, event => {

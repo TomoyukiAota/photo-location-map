@@ -191,7 +191,6 @@
     "processedWithErrors": "Fail yang diproses: {{processed}} daripada {{total}}, dengan ralat.",
     "seeFilesWithErrors": "Klik di sini untuk melihat fail yang mempunyai ralat.",
     "seeFilesWithErrorsTitle": "Lihat fail yang mempunyai ralat",
-    "generationRequired": "Lakaran kecil yang perlu dijana: {{required}}. Bilangan ini dikira sebagai “fail HEIF ({{heif}}) − fail yang sudah ada dalam cache ({{cached}})”.",
     "closeStatusBar": "Tutup bar status penjanaan lakaran kecil",
     "errorDialog": {
       "message": "Lakaran kecil tidak dapat dijana untuk {{count}} fail berikut:",

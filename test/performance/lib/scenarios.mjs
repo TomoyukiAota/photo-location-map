@@ -105,7 +105,13 @@ async function measureOpenWith(context, app, page, pid, renderer, { first, thumb
   // Long tasks and frame gaps until the first frames after the photos are shown, which their rendering takes.
   await page.waitForTimeout(500);
   const responsiveness = await probes.stop();
-  const thumbnailsDone = thumbnails ? await waitForPageMark(page, 'thumbnails:status-done', { sinceMs: clickMs, timeout: 300000 }) : undefined;
+  // The HEIC thumbnails that the main process makes, once a generation started: a build before
+  // docs/tasks/20261201_high-quality-thumbnails/ made those of the whole folder from its opening where the page did not
+  // decode HEVC, and one since makes those of the photos shown only, of which the workload's collapsed folders show none.
+  const generationStarted = thumbnails && (await pageMarks(page))
+    .some(mark => mark.name === 'plm:thumbnails:generation-started' && mark.epochMs >= clickMs);
+  const thumbnailsDone = generationStarted
+    ? await waitForPageMark(page, 'thumbnails:status-done', { sinceMs: clickMs, timeout: 300000 }) : undefined;
   const peak = await sampler.stop();
   const peakRssKb = peakTreeRssKb(peak);
   await page.waitForTimeout(context.settleMs);

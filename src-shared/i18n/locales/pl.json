@@ -191,7 +191,6 @@
     "processedWithErrors": "Przetworzone pliki: {{processed}} z {{total}}, wystąpiły błędy.",
     "seeFilesWithErrors": "Kliknij tutaj, aby zobaczyć pliki z błędami.",
     "seeFilesWithErrorsTitle": "Zobacz pliki z błędami",
-    "generationRequired": "Miniaturki do utworzenia: {{required}}. Liczba ta wynika z działania „pliki HEIF ({{heif}}) − pliki dostępne w pamięci podręcznej ({{cached}})”.",
     "closeStatusBar": "Zamknij pasek stanu tworzenia miniaturek",
     "errorDialog": {
       "message": "Nie udało się utworzyć miniaturek następujących plików (łącznie {{count}}):",

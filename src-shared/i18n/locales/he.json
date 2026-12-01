@@ -191,7 +191,6 @@
     "processedWithErrors": "קבצים שעובדו: {{processed}} מתוך {{total}}, עם שגיאות.",
     "seeFilesWithErrors": "יש ללחוץ כאן כדי לראות את הקבצים שבהם אירעו שגיאות.",
     "seeFilesWithErrorsTitle": "הצגת הקבצים שבהם אירעו שגיאות",
-    "generationRequired": "תמונות ממוזערות שיש ליצור: {{required}}. המספר מחושב כך: ״קובצי HEIF ({{heif}}) − קבצים שכבר נמצאים במטמון ({{cached}})״.",
     "closeStatusBar": "סגירת שורת המצב של יצירת התמונות הממוזערות",
     "errorDialog": {
       "message": "לא ניתן היה ליצור תמונות ממוזערות לקבצים הבאים ({{count}} בסך הכול):",

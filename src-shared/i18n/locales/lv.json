@@ -191,7 +191,6 @@
     "processedWithErrors": "Apstrādāti faili: {{processed}} no {{total}}, ar kļūdām.",
     "seeFilesWithErrors": "Noklikšķiniet šeit, lai skatītu failus ar kļūdām.",
     "seeFilesWithErrorsTitle": "Skatīt failus ar kļūdām",
-    "generationRequired": "Jāizveido sīktēli: {{required}}. Šo skaitu iegūst šādi: “HEIF faili ({{heif}}) − faili, kas jau ir kešatmiņā ({{cached}})”.",
     "closeStatusBar": "Aizvērt sīktēlu veidošanas statusa joslu",
     "errorDialog": {
       "message": "Neizdevās izveidot sīktēlus šiem failiem (kopā {{count}}):",

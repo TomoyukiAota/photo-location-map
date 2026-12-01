@@ -191,7 +191,6 @@
     "processedWithErrors": "Käsiteltyjä tiedostoja: {{processed}} / {{total}}, virheitä ilmeni.",
     "seeFilesWithErrors": "Näytä virheelliset tiedostot klikkaamalla tästä.",
     "seeFilesWithErrorsTitle": "Näytä virheelliset tiedostot",
-    "generationRequired": "Luotavia pikkukuvia: {{required}}. Määrä saadaan laskemalla ”HEIF-tiedostot ({{heif}}) − välimuistissa olevat tiedostot ({{cached}})”.",
     "closeStatusBar": "Sulje pikkukuvien luonnin tilapalkki",
     "errorDialog": {
       "message": "Seuraavien tiedostojen pikkukuvia ei voitu luoda (yhteensä {{count}}):",

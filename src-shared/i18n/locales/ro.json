@@ -191,7 +191,6 @@
     "processedWithErrors": "Fișiere procesate: {{processed}} din {{total}}, cu erori.",
     "seeFilesWithErrors": "Faceți clic aici pentru a vedea fișierele cu erori.",
     "seeFilesWithErrorsTitle": "Vezi fișierele cu erori",
-    "generationRequired": "Miniaturi de creat: {{required}}. Numărul rezultă din „fișiere HEIF ({{heif}}) − fișiere disponibile în cache ({{cached}})”.",
     "closeStatusBar": "Închide bara de stare a creării miniaturilor",
     "errorDialog": {
       "message": "Nu s-au putut crea miniaturile următoarelor fișiere ({{count}} în total):",

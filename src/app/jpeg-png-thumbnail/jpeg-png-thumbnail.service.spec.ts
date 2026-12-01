@@ -10,7 +10,7 @@ import { Photo } from '../shared/model/photo.model';
 import { Thumbnail } from '../shared/model/thumbnail.model';
 import { ThumbnailSizeService } from '../shared/thumbnail-size/thumbnail-size.service';
 import { JpegPngImageSource } from './jpeg-png-image-source';
-import { backgroundStartDelayMs, hasUsableExifThumbnail, JpegPngThumbnailService, needsMadeThumbnail } from './jpeg-png-thumbnail.service';
+import { hasUsableExifThumbnail, JpegPngThumbnailService, needsMadeThumbnail } from './jpeg-png-thumbnail.service';
 
 /** A promise with its resolve, for a step that a test lets finish when it chooses. */
 function held<T>() {
@@ -51,6 +51,8 @@ describe('JpegPngThumbnailService', () => {
   let cacheStates: Map<string, Partial<ThumbnailState>>;
   /** What the main process waits for before it answers about the cache; nothing unless a test says otherwise. */
   let cacheAnswered: Promise<void>;
+  /** The photos of each request to the cache, in the order of the requests. */
+  let lookedUp: string[][];
   /** The order in which the photos are read to be made, and what the reading gives, by the photo's path. */
   let read: string[];
   let reading: Map<string, Promise<PhotoFileForThumbnail | null>>;
@@ -77,6 +79,7 @@ describe('JpegPngThumbnailService', () => {
     vi.useFakeTimers();
     cacheStates = new Map();
     cacheAnswered = Promise.resolve();
+    lookedUp = [];
     read = [];
     reading = new Map();
     readCr3 = [];
@@ -102,6 +105,7 @@ describe('JpegPngThumbnailService', () => {
           canMake: () => canMake,
           states: async (photoPaths: string[], longerSide: number) => {
             sizesAsked.push(longerSide);
+            lookedUp.push(photoPaths);
             await cacheAnswered;
             return photoPaths.map((photoPath): ThumbnailState => ({
               attemptFinished: false, cacheAvailable: false, thumbnailFilePath: cachePathOf(photoPath), ...cacheStates.get(photoPath) }));
@@ -199,16 +203,17 @@ describe('JpegPngThumbnailService', () => {
     expect([turned, large, scan, portrait].map(photo => hasUsableExifThumbnail(photo, undecodable))).toEqual([false, false, false, true]);
   });
 
-  it('makes the thumbnail of a JPEG photo whose EXIF thumbnail lies on its side at Fast too, at 400 pixels, as one of the folder\'s', async () => {
+  it('makes the thumbnail of a JPEG photo whose EXIF thumbnail lies on its side at Fast too, at 400 pixels, as a place shows it', async () => {
     quality.set('fast');
     const turned = photoAt('/photos/turned.jpg', exifWithThumbnailOnItsSide());
     const camera = photoAt('/photos/camera.jpg', exifWithThumbnail(160, 120));
-    await service.prepare([turned, camera]);
+    service.prepare([turned, camera]);
     expect(service.stateOf(turned.path)).toEqual({ kind: 'pending' });
 
-    // Made with the folder's other photos, as the folder took it when it was opened, though no place asked for it.
-    service.startFolder();
-    await pass(backgroundStartDelayMs);
+    // Taken when the folder was opened, and made once a place asks for it.
+    service.watch(turned.path);
+    await pass();
+    expect(lookedUp).toEqual([[turned.path]]);
     expect(read).toEqual([turned.path]);
     expect(sizesMade).toEqual([400]);
     expect(service.stateOf(turned.path)).toEqual({ kind: 'cached', filePath: '/cache/photos/turned.jpg.plm.jpg', longerSide: 400 });
@@ -222,7 +227,7 @@ describe('JpegPngThumbnailService', () => {
     expect(needsMadeThumbnail(photo, 'fast', 400, undecodable)).toBe(false);
 
     size.set(2000);
-    await service.prepare([photo]);
+    service.prepare([photo]);
     service.watch(photo.path);
     await pass();
     expect(readCr3).toEqual([[photo.path, 2000]]);
@@ -235,17 +240,16 @@ describe('JpegPngThumbnailService', () => {
     service.reset();
     readCr3 = [];
     quality.set('fast');
-    await service.prepare([photo]);
+    service.prepare([photo]);
     service.watch(photo.path);
-    service.startFolder();
-    await pass(backgroundStartDelayMs);
+    await pass();
     expect(readCr3).toEqual([]);
   });
 
   it('makes the thumbnail of a TIFF photo at either quality from the JPEG that the main process reads or makes for the size', async () => {
     const photo = photoAt('/photos/band.tif');
     size.set(2000);
-    await service.prepare([photo]);
+    service.prepare([photo]);
     service.watch(photo.path);
     await pass();
     expect(readTiff).toEqual([[photo.path, 2000]]);
@@ -259,7 +263,7 @@ describe('JpegPngThumbnailService', () => {
     service.reset();
     readTiff = [];
     quality.set('fast');
-    await service.prepare([photo]);
+    service.prepare([photo]);
     service.watch(photo.path);
     await pass();
     expect(readTiff).toEqual([[photo.path, 400]]);
@@ -268,7 +272,7 @@ describe('JpegPngThumbnailService', () => {
   it('shows a TIFF photo whose thumbnail cannot be made as one that the page cannot make, and keeps nothing of it', async () => {
     const photo = photoAt('/photos/float.tif');
     readingTiff.set(photo.path, Promise.resolve(null));
-    await service.prepare([photo]);
+    service.prepare([photo]);
     service.watch(photo.path);
     await pass();
     expect(service.stateOf(photo.path)).toEqual({ kind: 'photoItself' });
@@ -279,7 +283,7 @@ describe('JpegPngThumbnailService', () => {
   it('shows a CR3 photo without a JPEG that the page decodes as it is, as one taken with HDR PQ, and keeps nothing of it', async () => {
     const photo = photoAt('/photos/HDR-PQ.CR3');
     readingCr3.set(photo.path, Promise.resolve(null));
-    await service.prepare([photo]);
+    service.prepare([photo]);
     service.watch(photo.path);
     await pass();
     expect(service.stateOf(photo.path)).toEqual({ kind: 'photoItself' });
@@ -289,7 +293,7 @@ describe('JpegPngThumbnailService', () => {
 
   it('makes the thumbnail of a JPEG photo whose EXIF thumbnail is smaller than the size, at High quality only', async () => {
     const photo = photoAt('/photos/camera.jpg', exifWithThumbnail(160, 120));
-    await service.prepare([photo]);
+    service.prepare([photo]);
     service.watch(photo.path);
     await pass();
     expect(service.stateOf(photo.path)).toEqual({ kind: 'cached', filePath: '/cache/photos/camera.jpg.plm.jpg', longerSide: 400 });
@@ -297,16 +301,15 @@ describe('JpegPngThumbnailService', () => {
     service.reset();
     read = [];
     quality.set('fast');
-    await service.prepare([photo]);
+    service.prepare([photo]);
     service.watch(photo.path);
-    service.startFolder();
-    await pass(backgroundStartDelayMs);
+    await pass();
     expect(read).toEqual([]);
   });
 
   it('asks the cache about the thumbnails at the size that the settings choose, and makes and keeps them at it', async () => {
     size.set(800);
-    await service.prepare([photoAt('/photos/a.jpg')]);
+    service.prepare([photoAt('/photos/a.jpg')]);
     service.watch('/photos/a.jpg');
     await pass();
 
@@ -318,19 +321,23 @@ describe('JpegPngThumbnailService', () => {
   it('makes the folder\'s thumbnails again at new settings, and the places that read a photo\'s state read its new one', async () => {
     const photo = photoAt('/photos/a.jpg');
     cacheStates.set(photo.path, { attemptFinished: true, cacheAvailable: true });
-    await service.prepare([photo]);
+    service.prepare([photo]);
     const shown = computed(() => service.stateOf(photo.path).kind);
+    service.watch(photo.path);
+    await pass();
     expect(shown()).toBe('cached');
 
     // At the new size, the cache has none.
     size.set(600);
     cacheStates.clear();
-    await service.applySettings();
+    service.applySettings();
     expect(shown()).toBe('pending');
-    expect(sizesAsked).toEqual([400, 600]);
+    expect(sizesAsked).toEqual([400]);
 
-    // The folder's photos are made again, as they were when it was opened.
-    await pass(backgroundStartDelayMs);
+    // The places that show the photo ask for it again, as its state is a new one.
+    service.watch(photo.path);
+    await pass();
+    expect(sizesAsked).toEqual([400, 600]);
     expect(read).toEqual([photo.path]);
     expect(sizesMade).toEqual([600]);
     expect(shown()).toBe('cached');
@@ -338,17 +345,66 @@ describe('JpegPngThumbnailService', () => {
 
   it('shows the thumbnail of the cache of a photo that has one, and makes none', async () => {
     cacheStates.set('/photos/a.jpg', { attemptFinished: true, cacheAvailable: true });
-    await service.prepare([photoAt('/photos/a.jpg')]);
+    service.prepare([photoAt('/photos/a.jpg')]);
+    // Not looked up until a place shows it.
+    expect(service.stateOf('/photos/a.jpg')).toEqual({ kind: 'pending' });
+    expect(lookedUp).toEqual([]);
 
-    expect(service.stateOf('/photos/a.jpg')).toEqual({ kind: 'cached', filePath: '/cache/photos/a.jpg.plm.jpg', longerSide: 400 });
     service.watch('/photos/a.jpg');
-    service.startFolder();
-    await pass(backgroundStartDelayMs);
+    await pass();
+    expect(service.stateOf('/photos/a.jpg')).toEqual({ kind: 'cached', filePath: '/cache/photos/a.jpg.plm.jpg', longerSide: 400 });
     expect(read).toEqual([]);
   });
 
+  it('looks up the photos asked for in a turn in one request, each once however many places show it, and no other photo of the folder', async () => {
+    const paths = ['/a.jpg', '/b.jpg', '/c.jpg', '/d.jpg'];
+    cacheStates.set('/a.jpg', { attemptFinished: true, cacheAvailable: true });
+    service.prepare(paths.map(path => photoAt(path)));
+
+    // A row and a popup of the same photo.
+    ['/a.jpg', '/b.jpg', '/a.jpg'].forEach(path => service.watch(path));
+    await pass();
+    expect(lookedUp).toEqual([['/a.jpg', '/b.jpg']]);
+    expect(read).toEqual(['/b.jpg']);
+
+    // Asked for again, once shown from the cache or made.
+    ['/a.jpg', '/b.jpg', '/c.jpg'].forEach(path => service.watch(path));
+    await pass();
+    expect(lookedUp).toEqual([['/a.jpg', '/b.jpg'], ['/c.jpg']]);
+    expect(read).toEqual(['/b.jpg', '/c.jpg']);
+  });
+
+  it('makes a photo asked for while it is looked up once, as the look-up answers', async () => {
+    const answered = held<void>();
+    cacheAnswered = answered.promise;
+    service.prepare([photoAt('/a.jpg')]);
+    service.watch('/a.jpg');
+    await pass();
+    service.watch('/a.jpg');
+    await pass();
+    expect(read).toEqual([]);
+
+    answered.resolve();
+    await pass();
+    expect(lookedUp).toEqual([['/a.jpg']]);
+    expect(read).toEqual(['/a.jpg']);
+  });
+
+  it('shows the photos that the cache could not be asked about as themselves', async () => {
+    service.prepare([photoAt('/a.jpg'), photoAt('/b.jpg')]);
+    cacheAnswered = Promise.reject(new Error('The main process did not answer.'));
+    cacheAnswered.catch(() => {});
+    const error = vi.spyOn(Logger, 'error').mockImplementation(() => {});
+    service.watch('/a.jpg');
+    service.watch('/b.jpg');
+    await pass();
+    expect(['/a.jpg', '/b.jpg'].map(path => service.stateOf(path))).toEqual([{ kind: 'photoItself' }, { kind: 'photoItself' }]);
+    expect(read).toEqual([]);
+    expect(error).toHaveBeenCalledOnce();
+  });
+
   it('makes a photo\'s thumbnail as a place asks for it, keeps it in the cache with the time of the photo that was read, and shows it from there', async () => {
-    await service.prepare([photoAt('/photos/a.jpg')]);
+    service.prepare([photoAt('/photos/a.jpg')]);
     expect(service.stateOf('/photos/a.jpg')).toEqual({ kind: 'pending' });
 
     service.watch('/photos/a.jpg');
@@ -363,7 +419,7 @@ describe('JpegPngThumbnailService', () => {
     const paths = ['/a.jpg', '/b.jpg', '/c.jpg', '/d.jpg', '/e.jpg', '/f.jpg'];
     const files = new Map(paths.map(path => [path, held<PhotoFileForThumbnail | null>()]));
     files.forEach((file, path) => reading.set(path, file.promise));
-    await service.prepare(paths.map(path => photoAt(path)));
+    service.prepare(paths.map(path => photoAt(path)));
 
     // The rows of a folder expanded, the first first.
     ['/a.jpg', '/b.jpg', '/c.jpg'].forEach(path => service.watch(path));
@@ -382,11 +438,12 @@ describe('JpegPngThumbnailService', () => {
     files.get('/d.jpg').resolve({ bytes: new Uint8Array([1]), lastModified });
     await pass();
     expect(read).toEqual(['/a.jpg', '/b.jpg', '/d.jpg', '/e.jpg', '/c.jpg']);
-    // A photo asked for again, or made already, is not made again; one that no place asks for waits for the folder.
+    // A photo asked for again, or made already, is not made again; one that no place asks for is not made.
     service.watch('/a.jpg');
     service.watch('/e.jpg');
-    await pass();
+    await pass(60_000);
     expect(read).toHaveLength(5);
+    expect(lookedUp).toEqual([['/a.jpg', '/b.jpg', '/c.jpg'], ['/d.jpg', '/e.jpg']]);
   });
 
   it('makes the photos asked for in a turn nearest first, then in the order that they asked', async () => {
@@ -394,7 +451,7 @@ describe('JpegPngThumbnailService', () => {
     // The first is read at once, as a lane is free: held, so that the others wait, and are taken by their order.
     const first = held<PhotoFileForThumbnail | null>();
     reading.set('/in-view-1.jpg', first.promise);
-    await service.prepare(paths.map(path => photoAt(path)));
+    service.prepare(paths.map(path => photoAt(path)));
 
     // Rows that a jump brought near, in their order in the tree, each with how far it was from the window's middle.
     service.watch('/above-2.jpg', 900);
@@ -409,36 +466,24 @@ describe('JpegPngThumbnailService', () => {
     expect(read).toEqual(['/in-view-1.jpg', '/in-view-2.jpg', '/below-1.jpg', '/above-1.jpg', '/above-2.jpg']);
   });
 
-  it('makes the folder\'s other photos in its order, one at a time, once its tree has shown its first', async () => {
+  it('looks up and makes no photo of the folder that no place shows, however long the folder stays open', async () => {
     const paths = ['/a.png', '/b.png', '/c.png'];
-    const files = new Map(paths.map(path => [path, held<PhotoFileForThumbnail | null>()]));
-    files.forEach((file, path) => reading.set(path, file.promise));
-    await service.prepare(paths.map(path => photoAt(path)));
-
-    service.startFolder();
-    await pass(backgroundStartDelayMs - 1);
+    service.prepare(paths.map(path => photoAt(path)));
+    await pass(60_000);
+    expect(lookedUp).toEqual([]);
     expect(read).toEqual([]);
-    await pass(1);
-    expect(read).toEqual(['/a.png']);
 
-    // One that a place asks for takes the other lane at once.
     service.watch('/c.png');
-    await pass();
-    expect(read).toEqual(['/a.png', '/c.png']);
-
-    files.get('/a.png').resolve({ bytes: new Uint8Array([1]), lastModified });
-    await pass();
-    expect(read).toEqual(['/a.png', '/c.png', '/b.png']);
-    files.get('/b.png').resolve({ bytes: new Uint8Array([1]), lastModified });
-    files.get('/c.png').resolve({ bytes: new Uint8Array([1]), lastModified });
-    await pass();
-    expect(paths.map(path => service.stateOf(path).kind)).toEqual(['cached', 'cached', 'cached']);
+    await pass(60_000);
+    expect(lookedUp).toEqual([['/c.png']]);
+    expect(read).toEqual(['/c.png']);
+    expect(paths.map(path => service.stateOf(path).kind)).toEqual(['pending', 'pending', 'cached']);
   });
 
   it('shows the photo itself for a photo whose file the decoder refuses, and keeps that in the cache, so that it is not tried again', async () => {
     decoding.set('/photos/cut-short.jpg', () => Promise.reject(new DOMException('Failed to decode frame at index 0', 'EncodingError')));
     decoding.set('/photos/slow.jpg', () => Promise.reject(new Error('The decoding took too long.')));
-    await service.prepare([photoAt('/photos/cut-short.jpg'), photoAt('/photos/slow.jpg')]);
+    service.prepare([photoAt('/photos/cut-short.jpg'), photoAt('/photos/slow.jpg')]);
 
     service.watch('/photos/cut-short.jpg');
     service.watch('/photos/slow.jpg');
@@ -452,30 +497,33 @@ describe('JpegPngThumbnailService', () => {
 
   it('shows the photo itself for a photo whose attempt failed before, without trying again', async () => {
     cacheStates.set('/photos/a.jpg', { attemptFinished: true, cacheAvailable: false });
-    await service.prepare([photoAt('/photos/a.jpg')]);
+    service.prepare([photoAt('/photos/a.jpg')]);
 
-    expect(service.stateOf('/photos/a.jpg')).toEqual({ kind: 'photoItself' });
     service.watch('/photos/a.jpg');
     await pass();
+    expect(service.stateOf('/photos/a.jpg')).toEqual({ kind: 'photoItself' });
     expect(read).toEqual([]);
   });
 
   it('shows the photo itself for a photo that cannot be read, and where the page has no decoder', async () => {
     reading.set('/photos/gone.jpg', Promise.resolve(null));
-    await service.prepare([photoAt('/photos/gone.jpg')]);
+    service.prepare([photoAt('/photos/gone.jpg')]);
     service.watch('/photos/gone.jpg');
     await pass();
     expect(service.stateOf('/photos/gone.jpg')).toEqual({ kind: 'photoItself' });
 
     service.reset();
     canMake = false;
-    await service.prepare([photoAt('/photos/a.jpg')]);
+    service.prepare([photoAt('/photos/a.jpg')]);
     expect(service.stateOf('/photos/a.jpg')).toEqual({ kind: 'photoItself' });
+    service.watch('/photos/a.jpg');
+    await pass();
+    expect(lookedUp).toEqual([['/photos/gone.jpg']]);
   });
 
   it('shows the thumbnail that was made until another folder opens, when the cache cannot be written', async () => {
     saveFails = true;
-    await service.prepare([photoAt('/photos/a.jpg')]);
+    service.prepare([photoAt('/photos/a.jpg')]);
     service.watch('/photos/a.jpg');
     await pass();
 
@@ -497,11 +545,10 @@ describe('JpegPngThumbnailService', () => {
 
     it('is made as a place asks for it, kept in the cache and shown from there, as one without an EXIF thumbnail is', async () => {
       const photo = cameraPhoto();
-      await service.prepare([photo]);
+      service.prepare([photo]);
       // Not while its EXIF thumbnail is one to show.
       service.watch(photo.path);
-      service.startFolder();
-      await pass(backgroundStartDelayMs);
+      await pass();
       expect(sizesAsked).toEqual([]);
       expect(read).toEqual([]);
 
@@ -519,7 +566,7 @@ describe('JpegPngThumbnailService', () => {
     it('is made at High quality too, where its EXIF thumbnail was as large as the size', async () => {
       quality.set('high');
       const photo = photoAt('/photos/large.jpg', exifWithThumbnail(512, 384, 'blob:exif-of-large'));
-      await service.prepare([photo]);
+      service.prepare([photo]);
       undecodable.add(photo.exif.thumbnail);
       service.watch(photo.path);
       await pass();
@@ -528,12 +575,12 @@ describe('JpegPngThumbnailService', () => {
       expect(service.stateOf(photo.path)).toEqual({ kind: 'cached', filePath: '/cache/photos/large.jpg.plm.jpg', longerSide: 400 });
     });
 
-    it('shows the thumbnail of the cache, or the photo itself where none can be made, asking the cache once', async () => {
+    it('shows the thumbnail of the cache, or the photo itself where none can be made, asking the cache once for the turn', async () => {
       const cached = cameraPhoto('/photos/cached.jpg');
       const refused = cameraPhoto('/photos/refused.jpg');
       cacheStates.set(cached.path, { attemptFinished: true, cacheAvailable: true });
       cacheStates.set(refused.path, { attemptFinished: true, cacheAvailable: false });
-      await service.prepare([cached, refused]);
+      service.prepare([cached, refused]);
       for (const photo of [cached, refused]) {
         undecodable.add(photo.exif.thumbnail);
         // Asked for by a row and by a popup.
@@ -542,45 +589,43 @@ describe('JpegPngThumbnailService', () => {
       }
       await pass();
 
-      expect(sizesAsked).toEqual([400, 400]);
+      expect(lookedUp).toEqual([[cached.path, refused.path]]);
       expect(service.stateOf(cached.path)).toEqual({ kind: 'cached', filePath: '/cache/photos/cached.jpg.plm.jpg', longerSide: 400 });
       expect(service.stateOf(refused.path)).toEqual({ kind: 'photoItself' });
       expect(read).toEqual([]);
     });
 
-    it('is made before the folder\'s others, which the log alone counts', async () => {
-      const info = vi.spyOn(Logger, 'info');
-      const files = new Map(['/photos/a.jpg', '/photos/b.jpg'].map(path => [path, held<PhotoFileForThumbnail | null>()]));
-      files.forEach((file, path) => reading.set(path, file.promise));
+    it('is made before the photos asked for in earlier turns, as a photo that the folder took is', async () => {
       const photo = cameraPhoto();
-      await service.prepare([photoAt('/photos/a.jpg'), photoAt('/photos/b.jpg'), photo]);
-      service.startFolder();
-      await pass(backgroundStartDelayMs);
-      expect(read).toEqual(['/photos/a.jpg']);
+      const files = new Map(['/photos/a.jpg', '/photos/b.jpg', photo.path].map(path => [path, held<PhotoFileForThumbnail | null>()]));
+      files.forEach((file, path) => reading.set(path, file.promise));
+      service.prepare([photoAt('/photos/a.jpg'), photoAt('/photos/b.jpg'), photoAt('/photos/c.jpg'), photo]);
+      ['/photos/a.jpg', '/photos/b.jpg', '/photos/c.jpg'].forEach(path => service.watch(path));
+      await pass();
+      expect(read).toEqual(['/photos/a.jpg', '/photos/b.jpg']);
 
       undecodable.add(photo.exif.thumbnail);
       service.watch(photo.path);
       await pass();
-      expect(read).toEqual(['/photos/a.jpg', photo.path]);
-
-      const madeTheFolder = () => info.mock.calls.filter(([message]) => String(message).includes('Made the thumbnails of the folder'));
       files.get('/photos/a.jpg').resolve({ bytes: new Uint8Array([1]), lastModified });
       await pass();
-      expect(read).toEqual(['/photos/a.jpg', photo.path, '/photos/b.jpg']);
-      expect(madeTheFolder()).toEqual([]);
+      expect(read).toEqual(['/photos/a.jpg', '/photos/b.jpg', photo.path]);
       files.get('/photos/b.jpg').resolve({ bytes: new Uint8Array([1]), lastModified });
       await pass();
-      expect(madeTheFolder()).toHaveLength(1);
+      expect(read).toEqual(['/photos/a.jpg', '/photos/b.jpg', photo.path, '/photos/c.jpg']);
     });
 
     it('is taken by the folder itself once the settings are applied again', async () => {
       const photo = cameraPhoto();
-      await service.prepare([photo]);
+      service.prepare([photo]);
       undecodable.add(photo.exif.thumbnail);
 
-      await service.applySettings();
+      service.applySettings();
       expect(service.stateOf(photo.path)).toEqual({ kind: 'pending' });
-      await pass(backgroundStartDelayMs);
+      await pass(60_000);
+      expect(read).toEqual([]);
+      service.watch(photo.path);
+      await pass();
       expect(read).toEqual([photo.path]);
     });
 
@@ -589,7 +634,7 @@ describe('JpegPngThumbnailService', () => {
       // too, with an EXIF thumbnail of its own, as the folder's EXIF data are read again.
       const previous = [cameraPhoto('/photos/camera.jpg', 'blob:previous-1'), cameraPhoto('/old/photo.jpg', 'blob:previous-2')];
       previous.forEach(photo => undecodable.add(photo.exif.thumbnail));
-      await service.prepare([cameraPhoto('/photos/camera.jpg', 'blob:next-1')]);
+      service.prepare([cameraPhoto('/photos/camera.jpg', 'blob:next-1')]);
       previous.forEach(photo => service.watch(photo.path));
       await pass();
 
@@ -600,15 +645,15 @@ describe('JpegPngThumbnailService', () => {
     it('drops the answer of the cache that comes after another folder opens', async () => {
       const answered = held<void>();
       const photo = cameraPhoto('/old/camera.jpg');
-      await service.prepare([photo]);
+      service.prepare([photo]);
       cacheAnswered = answered.promise;
       undecodable.add(photo.exif.thumbnail);
       service.watch(photo.path);
 
       service.reset();
-      await service.prepare([cameraPhoto('/new/b.jpg')]);
+      service.prepare([cameraPhoto('/new/b.jpg')]);
       answered.resolve();
-      await pass(backgroundStartDelayMs);
+      await pass();
 
       expect(read).toEqual([]);
       expect(service.stateOf(photo.path)).toEqual({ kind: 'pending' });
@@ -618,17 +663,16 @@ describe('JpegPngThumbnailService', () => {
   it('drops what was being made for the previous folder, and changes nothing of the next one with it', async () => {
     const file = held<PhotoFileForThumbnail | null>();
     reading.set('/old/a.jpg', file.promise);
-    await service.prepare([photoAt('/old/a.jpg')]);
+    service.prepare([photoAt('/old/a.jpg')]);
     service.watch('/old/a.jpg');
-    service.startFolder();
     await pass();
 
     service.reset();
-    await service.prepare([photoAt('/new/b.jpg')]);
+    service.prepare([photoAt('/new/b.jpg')]);
     file.resolve({ bytes: new Uint8Array([1]), lastModified });
-    await pass(backgroundStartDelayMs);
+    await pass();
 
-    // The previous folder's photo is neither kept nor shown, and its folder's timer makes nothing.
+    // The previous folder's photo is neither kept nor shown.
     expect(saved).toEqual([]);
     expect(service.stateOf('/old/a.jpg')).toEqual({ kind: 'pending' });
     expect(read).toEqual(['/old/a.jpg']);

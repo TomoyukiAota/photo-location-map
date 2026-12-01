@@ -191,7 +191,6 @@
     "processedWithErrors": "파일 {{total}}개 중 {{processed}}개를 처리했지만 오류가 있었습니다.",
     "seeFilesWithErrors": "오류가 발생한 파일을 보려면 여기를 클릭하세요.",
     "seeFilesWithErrorsTitle": "오류가 발생한 파일 보기",
-    "generationRequired": "생성해야 하는 썸네일: {{required}}개. “HEIF 파일({{heif}}개) − 캐시가 있는 파일({{cached}}개)”로 계산한 수입니다.",
     "closeStatusBar": "썸네일 생성 상태 표시줄 닫기",
     "errorDialog": {
       "message": "다음 파일 {{count}}개의 썸네일을 생성하지 못했습니다:",

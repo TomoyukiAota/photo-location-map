@@ -4,7 +4,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { ThumbnailFileGenerationArg } from '../../../src-main/thumbnail-generation/generate-thumbnail-file-arg-and-result.js';
 import { ThumbnailFailures } from '../../../src-main/thumbnail-generation/thumbnail-failures.js';
-import { generateThumbnailAndLog, generateThumbnailInProcess } from '../../../src-main/thumbnail-generation/thumbnail-generation.js';
+import { generateThumbnailAndLog, generateThumbnailInProcess, putFirst } from '../../../src-main/thumbnail-generation/thumbnail-generation.js';
 
 describe('generateThumbnailInProcess (in main process)', () => {
   const arg = { srcFilePath: '/photos/IMG_0001.HEIC', outputFileDir: '/cache', outputFilePath: '/cache/IMG_0001.jpg' };
@@ -88,5 +88,24 @@ describe('generateThumbnailInProcess (in main process)', () => {
       /exited with code 3 without sending a result/);
     await assert.rejects(generateThumbnailInProcess(arg as never, path.join(folder, 'silent-worker.mjs')),
       /exited with code 0 without sending a result/);
+  });
+});
+
+describe('putFirst (in main process)', () => {
+  it('puts the thumbnails of the last request before those that wait, in their order', () => {
+    const waiting = ['c', 'd'];
+    putFirst(waiting, ['a', 'b']);
+    assert.deepStrictEqual(waiting, ['a', 'b', 'c', 'd']);
+    putFirst(waiting, []);
+    assert.deepStrictEqual(waiting, ['a', 'b', 'c', 'd']);
+  });
+
+  it('takes a request of more files than a call takes arguments', () => {
+    const asked = Array.from({ length: 300_000 }, (_, index) => index);
+    const waiting = [-1];
+    putFirst(waiting, asked);
+    assert.strictEqual(waiting.length, 300_001);
+    assert.strictEqual(waiting[0], 0);
+    assert.strictEqual(waiting.at(-1), -1);
   });
 });

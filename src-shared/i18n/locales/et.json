@@ -191,7 +191,6 @@
     "processedWithErrors": "Töödeldud faile: {{processed}} / {{total}}, vigadega.",
     "seeFilesWithErrors": "Vigadega failide nägemiseks klõpsake siin.",
     "seeFilesWithErrorsTitle": "Kuva vigadega failid",
-    "generationRequired": "Loodavaid pisipilte: {{required}}. See arv saadakse nii: „HEIF-failid ({{heif}}) − vahemälus juba olemas olevad failid ({{cached}})“.",
     "closeStatusBar": "Sulge pisipiltide loomise olekuriba",
     "errorDialog": {
       "message": "Järgmiste failide pisipilte ei õnnestunud luua (kokku {{count}}):",

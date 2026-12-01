@@ -191,7 +191,6 @@
     "processedWithErrors": "已处理 {{processed}} / {{total}} 个文件，但出现了错误。",
     "seeFilesWithErrors": "点击此处查看出错的文件。",
     "seeFilesWithErrorsTitle": "查看出错的文件",
-    "generationRequired": "需要生成 {{required}} 个缩略图。该数量的计算方式为“HEIF 文件（{{heif}} 个）− 已有缓存的文件（{{cached}} 个）”。",
     "closeStatusBar": "关闭缩略图生成状态栏",
     "errorDialog": {
       "message": "无法为以下 {{count}} 个文件生成缩略图：",
