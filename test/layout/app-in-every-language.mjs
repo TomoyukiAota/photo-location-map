@@ -615,7 +615,9 @@ for (const code of codes) {
      */
     const indicatorScreens = async (name, generating) => {
       await untilIndicators('#home-sidebar-lower-pane', generating, 3);
-      await screen(`${name}-tree`, '#home-sidebar-lower-pane', '#home-sidebar-lower-pane');
+      // The thumbnails' boxes only: the rows' other texts go on below the window, in the pane that scrolls, where
+      // the last row's shooting time was cut in some languages and, being wider, at the pane's side in English.
+      await screen(`${name}-tree`, '#home-sidebar-lower-pane .photo-info-viewer-thumbnail-container', '#home-sidebar-lower-pane');
       for (const [where, marker, count] of [['popup', '.plm-leaflet-map-div-icon', 1], ['cluster', '.marker-cluster', 3]]) {
         // Clicked in the page, as the popup's step clicks a marker.
         await page.locator(marker).first().dispatchEvent('click');
