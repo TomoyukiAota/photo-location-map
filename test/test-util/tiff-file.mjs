@@ -31,8 +31,17 @@ import { writeDegreesMinutesSeconds } from './jpeg-with-location-and-date.mjs';
  * @property {TiffImageSpec[]} [subIfds] Of a page after the first, images that its SubIFDs point to.
  */
 
-const types = { BYTE: 1, ASCII: 2, SHORT: 3, LONG: 4, RATIONAL: 5, UNDEFINED: 7, LONG8: 16 };
-const typeSizes = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 16: 8 };
+/**
+ * @typedef {object} GeoTiffSpec GeoTIFF's tags of the first page, which place its image.
+ * @property {number[]} [pixelScale] ModelPixelScale: the size of a pixel in X, Y and Z.
+ * @property {number[]} [tiepoints] ModelTiepoint: I, J, K, X, Y and Z of each tiepoint.
+ * @property {number[]} [transformation] ModelTransformation: the 16 values of its matrix, row by row.
+ * @property {[number, number | string | number[]][]} keys The GeoKeys, by their IDs: a number is a SHORT in the key
+ *   directory, a text goes in GeoAsciiParams, and numbers in GeoDoubleParams, as [6378137] does for one of them.
+ */
+
+const types = { BYTE: 1, ASCII: 2, SHORT: 3, LONG: 4, RATIONAL: 5, UNDEFINED: 7, DOUBLE: 12, LONG8: 16 };
+const typeSizes = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 12: 8, 16: 8 };
 
 /** The codes of TIFF's LZW, as libtiff writes them: 9 to 12 bits, a code wider once the next entry needs it. */
 export function lzwEncode(bytes) {
@@ -217,6 +226,8 @@ function withDefaults(spec) {
  * @param {{ latitude: number, longitude: number }} [file.location]
  * @param {Uint8Array} [file.photoshopThumbnail] A JPEG.
  * @param {Uint8Array} [file.exifThumbnail] A JPEG.
+ * @param {GeoTiffSpec} [file.geoTiff] GeoTIFF's tags, which place the first page's image, as geoTiffAsGdalWrites()
+ *   makes them.
  * @returns {Buffer}
  */
 export function tiffFile(file) {
@@ -274,6 +285,7 @@ export function tiffFile(file) {
         if (entry.type === types.SHORT) u16(bytes, value, k * 2);
         else if (entry.type === types.LONG) u32(bytes, value, k * 4);
         else if (entry.type === types.LONG8) u64(bytes, value, k * 8);
+        else if (entry.type === types.DOUBLE) littleEndian ? bytes.writeDoubleLE(value, k * 8) : bytes.writeDoubleBE(value, k * 8);
         else if (entry.type === types.RATIONAL) { u32(bytes, value[0], k * 8); u32(bytes, value[1], k * 8 + 4); }
         else bytes[k] = value;
       });
@@ -372,6 +384,7 @@ export function tiffFile(file) {
     ]);
     firstExtras.push({ tag: 0x8825, type: offsetType, values: [gps.start] });
   }
+  if (file.geoTiff) firstExtras.push(...geoTiffEntries(file.geoTiff));
   const pageSubEntries = index => pageSubStarts[index].length ? [{ tag: 330, type: offsetType, values: pageSubStarts[index] }] : [];
   const directories = pages.map((image, index) => writeDirectory([...imageEntries(image, pagePixels[index]), ...jpegEntries(image, pageJpegsAt[index]),
     ...pageSubEntries(index), ...(index === 0 ? firstExtras : [])]));
@@ -388,6 +401,64 @@ export function tiffFile(file) {
   link(big ? 8 : 4, directories[0].start);
   directories.forEach((directory, index) => link(directory.nextAt, index + 1 < directories.length ? directories[index + 1].start : 0));
   return bytes;
+}
+
+/**
+ * GeoTIFF's key directory of `keys`, in ascending order of their IDs, with their values in GeoDoubleParams and
+ * GeoAsciiParams, a text ended by '|' as GDAL writes it: the values of the tags 34735, 34736 and 34737.
+ * @param {GeoTiffSpec['keys']} keys
+ * @returns {{ keyDirectory: number[], doubleParams: number[], asciiParams: string }}
+ */
+export function geoKeyDirectoryOf(keys) {
+  const keyDirectory = [1, 1, 0, keys.length], doubleParams = [];
+  let asciiParams = '';
+  for (const [id, value] of [...keys].sort((a, b) => a[0] - b[0])) {
+    if (typeof value === 'number') {
+      keyDirectory.push(id, 0, 1, value);
+    } else if (typeof value === 'string') {
+      keyDirectory.push(id, 34737, value.length + 1, asciiParams.length);
+      asciiParams += `${value}|`;
+    } else {
+      keyDirectory.push(id, 34736, value.length, doubleParams.length);
+      doubleParams.push(...value);
+    }
+  }
+  return { keyDirectory, doubleParams, asciiParams };
+}
+
+/**
+ * The entries of GeoTIFF's tags of `geoTiff`.
+ * @param {GeoTiffSpec} geoTiff
+ */
+function geoTiffEntries(geoTiff) {
+  const { keyDirectory, doubleParams, asciiParams } = geoKeyDirectoryOf(geoTiff.keys);
+  const entries = [{ tag: 34735, type: types.SHORT, values: keyDirectory }];
+  if (geoTiff.pixelScale) entries.push({ tag: 33550, type: types.DOUBLE, values: geoTiff.pixelScale });
+  if (geoTiff.tiepoints) entries.push({ tag: 33922, type: types.DOUBLE, values: geoTiff.tiepoints });
+  if (geoTiff.transformation) entries.push({ tag: 34264, type: types.DOUBLE, values: geoTiff.transformation });
+  if (doubleParams.length) entries.push({ tag: 34736, type: types.DOUBLE, values: doubleParams });
+  if (asciiParams) entries.push({ tag: 34737, type: types.ASCII, value: asciiParams });
+  return entries;
+}
+
+/**
+ * GeoTIFF's tags of an image as GDAL 3.9 writes them for EPSG's coordinate system `epsg`: projected, as UTM, unless
+ * `geographic`, in degrees, with the semi-major axis and the inverse flattening of WGS 84; the image's upper-left corner
+ * at `x`, `y` of it, and its pixels `pixelSize` of it wide and high, of PixelIsArea.
+ * @param {object} spec
+ * @param {number} spec.epsg
+ * @param {boolean} [spec.geographic]
+ * @param {number} spec.x
+ * @param {number} spec.y
+ * @param {number} spec.pixelSize
+ * @param {string} [spec.citation] The name of the coordinate system, as "WGS 84 / UTM zone 53N".
+ * @returns {GeoTiffSpec}
+ */
+export function geoTiffAsGdalWrites({ epsg, geographic = false, x, y, pixelSize, citation = 'WGS 84' }) {
+  const keys = geographic
+    ? [[1024, 2], [1025, 1], [2048, epsg], [2049, citation], [2054, 9102], [2057, [6378137]], [2059, [298.257223563]]]
+    : [[1024, 1], [1025, 1], [1026, citation], [2049, citation.split(' / ')[0]], [2054, 9102], [3072, epsg], [3076, 9001]];
+  return { pixelScale: [pixelSize, pixelSize, 0], tiepoints: [0, 0, 0, x, y, 0], keys };
 }
 
 /** Photoshop's image resources, as tag 34377 holds them: one of no use here, then its thumbnail, resource 1036. */
