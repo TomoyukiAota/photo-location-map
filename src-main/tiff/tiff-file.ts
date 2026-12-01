@@ -4,7 +4,8 @@ import { isBrowserDecodableFrame, jpegFrameSize } from '../../src-shared/jpeg/jp
 
 // TL;DR: Reads what the thumbnail of a TIFF file is made from: the images that its directories describe, its pages and
 // the images of their SubIFDs, at their sizes, and the JPEGs in it that the page decodes, with as little of the file
-// as they need. tiff-decoding.ts decodes such an image in a utility process.
+// as they need. tiff-decoding.ts decodes such an image in a utility process. Reads too the texts of its EXIF data that
+// exifr leaves out (tiffExifTexts).
 // Details:
 // - A TIFF file's directories may be anywhere in it, after the pixels as libtiff and ImageIO write them, so each is read
 //   where the one before it, or the header, says. Only the tags that a thumbnail needs are read of each.
@@ -48,6 +49,14 @@ const tiffTag = {
   jpegInterchangeFormatLength: 514, photoshop: 34377,
 } as const;
 const neededTags: ReadonlySet<number> = new Set(Object.values(tiffTag));
+
+/** The tags of the texts that tiffExifTexts reads: Make of the first page, and DateTimeOriginal of its EXIF directory. */
+const exifTag = { make: 0x010f, exifIfd: 0x8769, dateTimeOriginal: 0x9003 } as const;
+const exifTags: ReadonlySet<number> = new Set(Object.values(exifTag));
+/** The most bytes of a text that is read: far more than a camera's make or a date has. */
+const maxTextBytes = 1024;
+/** UTF-8, as exifr decodes a text. */
+const utf8 = new TextDecoder('utf-8');
 
 /** The size in bytes of one value of each type of TIFF and BigTIFF. */
 const typeSizes: Readonly<Record<number, number>> = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8, 11: 4, 12: 8, 13: 4, 16: 8, 17: 8, 18: 8 };
@@ -198,8 +207,8 @@ class TiffReader {
     return Number(value);
   }
 
-  /** The entries of the tags that the thumbnail needs, of the directory at `offset`, and where the next one is. */
-  public async directory(offset: number): Promise<{ entries: Map<number, Entry>, next: number }> {
+  /** The entries of `tags`, those that the thumbnail needs by default, of the directory at `offset`, and where the next one is. */
+  public async directory(offset: number, tags = neededTags): Promise<{ entries: Map<number, Entry>, next: number }> {
     const countBytes = this.big ? 8 : 2, entryBytes = this.big ? 20 : 12, inlineBytes = this.big ? 8 : 4;
     const count = this.big ? this.u64(await this.read(offset, 8), 0) : this.u16(await this.read(offset, 2), 0);
     if (count > maxEntriesPerDirectory)
@@ -209,7 +218,7 @@ class TiffReader {
     for (let index = 0; index < count; index++) {
       const at = index * entryBytes;
       const tag = this.u16(body, at), type = this.u16(body, at + 2);
-      if (!neededTags.has(tag) || !typeSizes[type])
+      if (!tags.has(tag) || !typeSizes[type])
         continue;
       const valueCount = this.big ? this.u64(body, at + 4) : this.u32(body, at + 4);
       const field = at + (this.big ? 12 : 8);
@@ -249,6 +258,20 @@ class TiffReader {
       }
     }
     return values;
+  }
+
+  /**
+   * The text of an entry of ASCII, as exifr gives one: its bytes as UTF-8, without the NULs that end it and the spaces
+   * around it. Undefined for an empty one, and for one of more than maxTextBytes or not in the file, as of a broken
+   * entry, so that another text of the file is still read.
+   */
+  public async text(entry: Entry | undefined): Promise<string | undefined> {
+    if (!entry || entry.type !== 2 || entry.count > maxTextBytes)
+      return undefined;
+    if (!entry.inline && entry.valueOffset + entry.count > this.fileSize)
+      return undefined;
+    const bytes = entry.inline?.subarray(0, entry.count) ?? await this.read(entry.valueOffset, entry.count);
+    return utf8.decode(bytes).replace(/\0+$/, '').trim() || undefined;
   }
 
   /** The bytes of an entry of BYTE or UNDEFINED, such as JPEGTables. */
@@ -551,5 +574,39 @@ export async function tiffExifThumbnail(filePath: string, opened?: FileHandle): 
   } finally {
     if (!opened)
       await handle.close();
+  }
+}
+
+/** Texts of a TIFF file's EXIF data, as exifr gives a text (TiffReader.text). */
+export interface TiffExifTexts {
+  /** Make, the camera's maker, of the first page's directory. */
+  readonly make?: string;
+  /** DateTimeOriginal, of the first page's EXIF directory, as EXIF writes it: "YYYY:MM:DD HH:MM:SS". */
+  readonly dateTimeOriginal?: string;
+}
+
+/**
+ * Make and DateTimeOriginal of the TIFF file at `filePath`, which readExif() takes where exifr left them out
+ * (withTiffExifTexts in src-main/exif/read-exif.ts); null for a file that is not a TIFF file, whatever its name says,
+ * or whose directories cannot be read. Only the first page's directory and its EXIF directory are read, and the two
+ * texts. The photo data cache keeps what readExif() gives: bump readerVersion (src-main/exif/photo-data-cache.ts) when
+ * this changes.
+ */
+export async function tiffExifTexts(filePath: string): Promise<TiffExifTexts | null> {
+  const handle = await open(filePath, 'r');
+  try {
+    const reader = await TiffReader.open(handle);
+    if (!reader)
+      return null;
+    const { entries } = await reader.directory(await reader.firstDirectory(), exifTags);
+    const [exifDirectory] = await reader.numbers(entries.get(exifTag.exifIfd), 1) ?? [];
+    const exifEntries = exifDirectory ? (await reader.directory(exifDirectory, exifTags)).entries : undefined;
+    return { make: await reader.text(entries.get(exifTag.make)), dateTimeOriginal: await reader.text(exifEntries?.get(exifTag.dateTimeOriginal)) };
+  } catch (error) {
+    if (error instanceof TiffFormatError || error instanceof RangeError)
+      return null;
+    throw error;
+  } finally {
+    await handle.close();
   }
 }

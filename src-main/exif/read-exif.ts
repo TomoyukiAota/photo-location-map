@@ -11,7 +11,7 @@ import { managedExifr } from '../../electron-util/managed-exifr.js';
 import { readCr3Container } from '../cr3/cr3-container.js';
 import { readCr3Metadata } from '../cr3/cr3-metadata.js';
 import type { ShowableFile } from '../file-server/showable-file.js';
-import { tiffExifThumbnail } from '../tiff/tiff-file.js';
+import { tiffExifTexts, tiffExifThumbnail } from '../tiff/tiff-file.js';
 import { exifrOptions } from './exifr-options.js';
 
 /** An error as one line for the log: its name and message, or what was thrown as a string. */
@@ -60,6 +60,43 @@ async function exifThumbnailBytes(filePath: string, handle?: FileHandle): Promis
 }
 
 /**
+ * What exifr gave of the TIFF file at `filePath`, with the Make and DateTimeOriginal that exifr left out, read by the
+ * app's own reader (tiffExifTexts in src-main/tiff/tiff-file.ts). The photo data cache keeps what this gives: bump
+ * readerVersion (src-main/exif/photo-data-cache.ts) when it changes.
+ * TL;DR: exifr 7.1.3 gives no value that a TIFF file holds right before its directory, as MicaSense's cameras write
+ * them, so that their photos had a location but no date, and were left out of the chart and of the order by date.
+ * Details:
+ * - exifr reads a TIFF file in parts: its first 64 KB, then each directory from its start, and gives a value that is
+ *   outside them as empty, without an error. MicaSense's cameras (RedEdge, Altum) write each directory's values right
+ *   before it, after the pixels: exifr gave their bands of 2 to 19 MB no date nor make, but a location, whose values
+ *   come right after the EXIF directory, which exifr reads with it, and an orientation, which is in its directory. A
+ *   band small enough to be read whole, the thermal one of 160 × 120 pixels, had them all.
+ * - exifr's `chunked: false` gives them too, but reads every TIFF file whole, megabytes for each photo.
+ * - DateTimeOriginal is made a Date as exifr makes it, with its own reviver of the tag: the date and the time of the
+ *   text in the local time zone, or the text itself where it is not a date.
+ * - Throws where the file cannot be read, so that the photo fails as one that exifr cannot read, which the photo data
+ *   cache does not keep, rather than be kept without its date. A file whose directories cannot be read keeps what
+ *   exifr gave.
+ */
+async function withTiffExifTexts(filePath: string, output: Record<string, unknown> | undefined): Promise<Record<string, unknown> | undefined> {
+  if (output?.DateTimeOriginal !== undefined && output.Make !== undefined)
+    return output;
+  const texts = await tiffExifTexts(filePath);
+  const filled = { ...output };
+  if (filled.DateTimeOriginal === undefined && texts?.dateTimeOriginal !== undefined) {
+    // exifr's reviver of the EXIF directory's tag 0x9003, DateTimeOriginal.
+    const revive = managedExifr.tagRevivers.get('exif')?.get(0x9003);
+    filled.DateTimeOriginal = revive ? revive(texts.dateTimeOriginal) : texts.dateTimeOriginal;
+  }
+  if (filled.Make === undefined && texts?.make !== undefined)
+    filled.Make = texts.make;
+  // A file that exifr found nothing in has EXIF data where a text was found.
+  if (!output && !Object.keys(filled).length)
+    return undefined;
+  return filled;
+}
+
+/**
  * Reads the EXIF of a photo and, when it has EXIF, its embedded thumbnail and, for a JPEG, the size of its frame, in
  * the main process.
  * TL;DR: exifr runs here, not in the renderer.
@@ -70,19 +107,24 @@ async function exifThumbnailBytes(filePath: string, handle?: FileHandle): Promis
  * - The frame's size is read through the file that exifr opened for the parse, which `parseMs` counts too
  *   (managedExifr.parseWithRead()): the size of the pixels for certain, against which the renderer checks the
  *   thumbnail's shape (isExifThumbnailOnItsSide in src/app/shared/exif-thumbnail-on-its-side.ts).
+ * - Of a TIFF file, the texts that exifr left out are read with the app's own reader, which `parseMs` counts too
+ *   (withTiffExifTexts).
  * - The photo data cache keeps what this gives (src-main/exif/photo-data-cache.ts): bump readerVersion there when it
  *   changes, here or in what this calls. test/src-main/exif/read-exif-pinned.spec.em.main.ts pins what it gives of
  *   the test photos with readerVersion, and fails when it changes; it does not bump readerVersion, but what its
  *   failure prints to pin passes only with readerVersion bumped.
  */
 export async function readExif(filePath: string): Promise<ExifReadResult> {
-  if (FilenameExtension.isCr3(extname(filePath).toLowerCase()))
+  const extension = extname(filePath).toLowerCase();
+  if (FilenameExtension.isCr3(extension))
     return readCr3Exif(filePath);
   const parseStart = performance.now();
   let output: Record<string, unknown> | undefined;
   let frame: FrameSize | null;
   try {
     ({ output, read: frame } = await managedExifr.parseWithRead(filePath, exifrOptions, frameSizeOf));
+    if (FilenameExtension.isTiff(extension))
+      output = await withTiffExifTexts(filePath, output);
   } catch (error) {
     return { parse: 'failed', error: describe(error) };
   }

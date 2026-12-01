@@ -1,6 +1,7 @@
-// TIFF files made for the tests of the thumbnails of TIFF photos (src-main/tiff/), so that none has to be committed:
-// every layout that the app decodes, as cameras of drones, photo apps, scanners and GIS write them. The directories
-// come after the pixels, as libtiff and ImageIO write them, past the first 64 KB of a file of any size.
+// TIFF files made for the tests of TIFF photos (src-main/tiff/), so that none has to be committed: every layout that
+// the app decodes, as cameras of drones, photo apps, scanners and GIS write them. The directories come after the
+// pixels, as libtiff and ImageIO write them, past the first 64 KB of a file of any size; each directory's values that
+// do not fit in it come right after it, or right before it, as MicaSense's cameras write them (valuesBeforeDirectories).
 import { deflateSync } from 'node:zlib';
 import jpegJs from 'jpeg-js';
 import { writeDegreesMinutesSeconds } from './jpeg-with-location-and-date.mjs';
@@ -198,15 +199,20 @@ function withDefaults(spec) {
 
 /**
  * A TIFF file of `pages`, the first page and the others after it, and of `subIfds`, images that the first page's
- * SubIFDs point to, with what the first page's directory says of the photo: its orientation, the date and the place
- * where it was taken (EXIF's DateTimeOriginal and GPS), Photoshop's thumbnail (image resource 1036), and a thumbnail as
- * EXIF puts one in the IFD1 of a TIFF file, a directory of compression 6 that points to a JPEG and describes no strips.
+ * SubIFDs point to, with what the first page's directory says of the photo: its orientation, the camera's make, the
+ * date and the place where it was taken (EXIF's DateTimeOriginal and GPS), Photoshop's thumbnail (image resource 1036),
+ * and a thumbnail as EXIF puts one in the IFD1 of a TIFF file, a directory of compression 6 that points to a JPEG and
+ * describes no strips.
  * @param {object} file
  * @param {TiffImageSpec[]} file.pages
  * @param {TiffImageSpec[]} [file.subIfds]
  * @param {boolean} [file.littleEndian] true by default; big-endian ("MM") as ImageIO writes.
  * @param {boolean} [file.bigTiff]
+ * @param {boolean} [file.valuesBeforeDirectories] Each directory's values that do not fit in it right before it, rather
+ *   than right after it, as MicaSense's cameras write them, whose directories come in the order written here too: the
+ *   EXIF directory, the GPS directory, then the first page's, after the pixels.
  * @param {number} [file.orientation]
+ * @param {string} [file.make] Make, the camera's maker.
  * @param {string} [file.dateTime] As EXIF writes it, "YYYY:MM:DD HH:MM:SS".
  * @param {{ latitude: number, longitude: number }} [file.location]
  * @param {Uint8Array} [file.photoshopThumbnail] A JPEG.
@@ -252,19 +258,15 @@ export function tiffFile(file) {
   const photoshop = file.photoshopThumbnail && photoshopResources(file.photoshopThumbnail);
   const exifThumbnailAt = file.exifThumbnail && append(file.exifThumbnail);
 
-  /** Writes a directory of `entries`, after what is written; its values that do not fit right after it. */
+  /**
+   * Writes a directory of `entries`, after what is written, with its values that do not fit in it: right after it, or
+   * right before it (file.valuesBeforeDirectories).
+   */
   const writeDirectory = entries => {
     entries.sort((a, b) => a.tag - b.tag);
     const countBytes = big ? 8 : 2, entryBytes = big ? 20 : 12, inline = big ? 8 : 4, nextBytes = big ? 8 : 4;
     const size = countBytes + entries.length * entryBytes + nextBytes;
-    pad();
-    const start = position;
-    const directory = Buffer.alloc(size);
-    if (big) u64(directory, entries.length, 0); else u16(directory, entries.length, 0);
-    const values = [];
-    let valuesAt = start + size;
-    entries.forEach((entry, index) => {
-      const at = countBytes + index * entryBytes;
+    const encoded = entries.map(entry => {
       const count = entry.type === types.ASCII ? entry.value.length + 1 : entry.values.length;
       const bytes = Buffer.alloc(Math.max(1, count * typeSizes[entry.type]));
       if (entry.type === types.ASCII) bytes.write(entry.value, 0, 'latin1');
@@ -275,23 +277,38 @@ export function tiffFile(file) {
         else if (entry.type === types.RATIONAL) { u32(bytes, value[0], k * 8); u32(bytes, value[1], k * 8 + 4); }
         else bytes[k] = value;
       });
+      return { entry, count, bytes, fits: count * typeSizes[entry.type] <= inline };
+    });
+    /** Where each value that does not fit in the directory is. */
+    const valuesAt = new Map();
+    if (file.valuesBeforeDirectories)
+      for (const value of encoded.filter(value => !value.fits)) valuesAt.set(value, append(value.bytes));
+    pad();
+    const start = position;
+    const after = file.valuesBeforeDirectories ? [] : encoded.filter(value => !value.fits);
+    let nextValueAt = start + size;
+    for (const value of after) {
+      nextValueAt += (alignment - nextValueAt % alignment) % alignment;
+      valuesAt.set(value, nextValueAt);
+      nextValueAt += value.bytes.length;
+    }
+    const directory = Buffer.alloc(size);
+    if (big) u64(directory, entries.length, 0); else u16(directory, entries.length, 0);
+    encoded.forEach((value, index) => {
+      const { entry, count, bytes, fits } = value;
+      const at = countBytes + index * entryBytes;
       u16(directory, entry.tag, at);
       u16(directory, entry.type, at + 2);
       if (big) u64(directory, count, at + 4); else u32(directory, count, at + 4);
       const field = at + 4 + (big ? 8 : 4);
-      if (count * typeSizes[entry.type] <= inline) {
-        bytes.copy(directory, field, 0, count * typeSizes[entry.type]);
-      } else {
-        valuesAt += (alignment - valuesAt % alignment) % alignment;
-        if (big) u64(directory, valuesAt, field); else u32(directory, valuesAt, field);
-        values.push({ at: valuesAt, bytes });
-        valuesAt += bytes.length;
-      }
+      if (fits) bytes.copy(directory, field, 0, count * typeSizes[entry.type]);
+      else if (big) u64(directory, valuesAt.get(value), field);
+      else u32(directory, valuesAt.get(value), field);
     });
     chunks.push(directory);
     position += size;
-    for (const value of values) {
-      while (position < value.at) { chunks.push(Buffer.alloc(1)); position++; }
+    for (const value of after) {
+      while (position < valuesAt.get(value)) { chunks.push(Buffer.alloc(1)); position++; }
       chunks.push(value.bytes);
       position += value.bytes.length;
     }
@@ -333,6 +350,7 @@ export function tiffFile(file) {
     writeDirectory([...imageEntries(image, pageSubPixels[page][index]), ...jpegEntries(image, pageSubJpegsAt[page][index])]).start));
   const firstExtras = [];
   if (file.orientation) firstExtras.push({ tag: 274, type: types.SHORT, values: [file.orientation] });
+  if (file.make) firstExtras.push({ tag: 0x010f, type: types.ASCII, value: file.make });
   if (photoshop) firstExtras.push({ tag: 34377, type: types.UNDEFINED, values: [...photoshop] });
   if (subStarts.length) firstExtras.push({ tag: 330, type: offsetType, values: subStarts });
   if (file.dateTime) {
@@ -405,6 +423,15 @@ function jpegFrameSizeOf(jpeg) {
       return { height: bytes.readUInt16BE(at + 5), width: bytes.readUInt16BE(at + 7) };
   }
   throw new Error('The JPEG has no start of frame.');
+}
+
+/**
+ * An image as a band of a multispectral camera of a drone, smaller than MicaSense's of 1280 × 960: grey of 16 bits, of
+ * 150 KB, so that the directories after it are past the first 64 KB of the file, which exifr reads first.
+ * @returns {TiffImageSpec}
+ */
+export function multispectralBand() {
+  return { width: 320, height: 240, samplesPerPixel: 1, bitsPerSample: 16, rowsPerStrip: 24, samples: (x, y) => [(x * 97 + y * 31) & 0xffff] };
 }
 
 /** A JPEG of `width` × `height` of one color, as a thumbnail that a TIFF file holds. */
