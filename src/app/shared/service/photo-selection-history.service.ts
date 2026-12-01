@@ -4,6 +4,7 @@ import { IpcParams } from '../../../../src-shared/ipc/ipc-params';
 import { Logger } from '../../../../src-shared/log/logger';
 import { DirectoryTreeViewSelectionService } from '../../directory-tree-view/directory-tree-view-selection.service';
 import { Photo } from '../model/photo.model';
+import { haveSamePaths } from './same-photos';
 
 @Service()
 export class PhotoSelectionHistoryService {
@@ -19,11 +20,19 @@ export class PhotoSelectionHistoryService {
     this.updateUndoRedoMenus();
   }
 
+  /**
+   * Adds the photos as the latest state, unless they are at the paths of the latest state, in any order, as when Select
+   * Only This is repeated. After a reset, the first photos are a state whatever their paths: a folder opened again
+   * selects the paths selected before, which Undo goes back to.
+   */
   public add(photos: Photo[]) {
     if (this.isUndoRedoInProgress) {
       this.isUndoRedoInProgress = false;
       return;
     }
+    const latest = this.history.at(-1);
+    if (latest && haveSamePaths(latest, photos))
+      return;
     this.history.push(photos);
     this.redoableStates.length = 0;
     this.updateUndoRedoMenus();
