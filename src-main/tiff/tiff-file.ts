@@ -810,11 +810,12 @@ async function exifDirectoryExif(reader: TiffReader, offset: number): Promise<Ti
 
 /**
  * The degrees of a latitude or a longitude of GPS data, as exifr gave them (ConvertDMSToDD in its
- * src/segment-parsers/tiff-exif.mjs): its degrees, minutes and seconds, negative where `reference` is S or W.
- * Undefined but for three values, of which exifr made NaN or threw.
+ * src/segment-parsers/tiff-exif.mjs): its degrees, minutes and seconds, the first three values of its entry, negative
+ * where `reference` is S or W. Undefined for fewer values, of which exifr made NaN or threw. Of more values, as of a
+ * broken entry, exifr took the fourth for the reference.
  */
 function degreesOf(values: number[] | undefined, reference: string | undefined): number | undefined {
-  if (values?.length !== 3)
+  if (!values || values.length < 3)
     return undefined;
   const [degrees, minutes, seconds] = values;
   const value = degrees + (minutes / 60) + (seconds / (60 * 60));
@@ -824,12 +825,9 @@ function degreesOf(values: number[] | undefined, reference: string | undefined):
 /** The location of the GPS directory at `offset`, where it has both its latitude and its longitude, as exifr gave one. */
 async function gpsDirectoryExif(reader: TiffReader, offset: number): Promise<TiffExif> {
   const { entries } = await reader.directory(offset, gpsTags);
-  if (!entries.has(gpsTag.latitude) || !entries.has(gpsTag.longitude))
-    return {};
-  return {
-    latitude: degreesOf(await reader.rationals(entries.get(gpsTag.latitude)), await reader.text(entries.get(gpsTag.latitudeRef))),
-    longitude: degreesOf(await reader.rationals(entries.get(gpsTag.longitude)), await reader.text(entries.get(gpsTag.longitudeRef))),
-  };
+  const latitude = degreesOf(await reader.rationals(entries.get(gpsTag.latitude), 3), await reader.text(entries.get(gpsTag.latitudeRef)));
+  const longitude = degreesOf(await reader.rationals(entries.get(gpsTag.longitude), 3), await reader.text(entries.get(gpsTag.longitudeRef)));
+  return latitude !== undefined && longitude !== undefined ? { latitude, longitude } : {};
 }
 
 /**
