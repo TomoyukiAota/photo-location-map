@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "Åbn mappe",
-    "cannotOpenWhileGeneratingThumbnails": "Der kan ikke åbnes en mappe, mens der oprettes miniaturer.",
     "openFolderToSeePhotos": "Åbn en mappe for at se, hvor billederne er taget.",
     "sort": {
       "title": "Sorter",
@@ -180,26 +179,6 @@
     "loaded": "Indlæste filer: {{count}}.",
     "withLocationData": "Filer med lokalitetsdata: {{count}}.",
     "total": "I alt"
-  },
-  "thumbnailGeneration": {
-    "generating": "Opretter miniaturer til HEIF-filer...",
-    "fasterInSettings": "For at vise dem hurtigere skal du <settingsLink>vælge “Prioritér appens ydeevne” i indstillingerne</settingsLink>.",
-    "completed": "Miniaturerne til HEIF-filer er oprettet.",
-    "finishedWithErrors": "Oprettelsen af miniaturer til HEIF-filer blev afsluttet med fejl.",
-    "showDetails": "Vis detaljer",
-    "processed": "Behandlede filer: {{processed}} af {{total}}.",
-    "processedWithErrors": "Behandlede filer: {{processed}} af {{total}}, med fejl.",
-    "seeFilesWithErrors": "Klik her for at se filerne med fejl.",
-    "seeFilesWithErrorsTitle": "Se filerne med fejl",
-    "closeStatusBar": "Luk statuslinjen for oprettelse af miniaturer",
-    "errorDialog": {
-      "message": "Der kunne ikke oprettes miniaturer til følgende filer ({{count}} i alt):",
-      "filter": "Filtrer",
-      "number": "Nr.",
-      "file": "Fil",
-      "openFile": "Åbn fil",
-      "openFolder": "Åbn mappe"
-    }
   },
   "faceSearch": {
     "looking": "Registrerer ansigter...",

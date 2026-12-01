@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "Mở thư mục",
-    "cannotOpenWhileGeneratingThumbnails": "Không thể mở thư mục trong khi đang tạo hình thu nhỏ.",
     "openFolderToSeePhotos": "Mở một thư mục để xem ảnh được chụp ở đâu.",
     "sort": {
       "title": "Sắp xếp",
@@ -180,26 +179,6 @@
     "loaded": "Số tệp đã tải: {{count}}.",
     "withLocationData": "Số tệp có dữ liệu vị trí: {{count}}.",
     "total": "Tổng"
-  },
-  "thumbnailGeneration": {
-    "generating": "Đang tạo hình thu nhỏ cho các tệp HEIF...",
-    "fasterInSettings": "Để hiển thị sớm hơn, <settingsLink>hãy chọn “Ưu tiên hiệu năng ứng dụng” trong Cài đặt</settingsLink>.",
-    "completed": "Đã tạo xong hình thu nhỏ cho các tệp HEIF.",
-    "finishedWithErrors": "Việc tạo hình thu nhỏ cho các tệp HEIF đã kết thúc nhưng có lỗi.",
-    "showDetails": "Hiển thị chi tiết",
-    "processed": "Số tệp đã xử lý: {{processed}} / {{total}}.",
-    "processedWithErrors": "Số tệp đã xử lý: {{processed}} / {{total}}, có lỗi.",
-    "seeFilesWithErrors": "Bấm vào đây để xem các tệp bị lỗi.",
-    "seeFilesWithErrorsTitle": "Xem các tệp bị lỗi",
-    "closeStatusBar": "Đóng thanh trạng thái tạo hình thu nhỏ",
-    "errorDialog": {
-      "message": "Không thể tạo hình thu nhỏ cho {{count}} tệp sau:",
-      "filter": "Lọc",
-      "number": "STT",
-      "file": "Tệp",
-      "openFile": "Mở tệp",
-      "openFolder": "Mở thư mục"
-    }
   },
   "faceSearch": {
     "looking": "Đang phát hiện khuôn mặt...",

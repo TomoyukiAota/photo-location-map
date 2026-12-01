@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "Odpri mapo",
-    "cannotOpenWhileGeneratingThumbnails": "Med ustvarjanjem sličic mape ni mogoče odpreti.",
     "openFolderToSeePhotos": "Odprite mapo, da vidite, kje so bile fotografije posnete.",
     "sort": {
       "title": "Razvrsti",
@@ -180,26 +179,6 @@
     "loaded": "Naložene datoteke: {{count}}.",
     "withLocationData": "Datoteke s podatki o lokaciji: {{count}}.",
     "total": "Skupaj"
-  },
-  "thumbnailGeneration": {
-    "generating": "Ustvarjanje sličic za datoteke HEIF...",
-    "fasterInSettings": "Če jih želite prikazati prej, <settingsLink>v nastavitvah izberite »Prednost zmogljivosti aplikacije«</settingsLink>.",
-    "completed": "Sličice za datoteke HEIF so ustvarjene.",
-    "finishedWithErrors": "Ustvarjanje sličic za datoteke HEIF se je končalo z napakami.",
-    "showDetails": "Prikaži podrobnosti",
-    "processed": "Obdelane datoteke: {{processed}} od {{total}}.",
-    "processedWithErrors": "Obdelane datoteke: {{processed}} od {{total}}, z napakami.",
-    "seeFilesWithErrors": "Kliknite tukaj, če si želite ogledati datoteke z napakami.",
-    "seeFilesWithErrorsTitle": "Prikaži datoteke z napakami",
-    "closeStatusBar": "Zapri vrstico stanja ustvarjanja sličic",
-    "errorDialog": {
-      "message": "Za naslednje datoteke ni bilo mogoče ustvariti sličic (skupaj {{count}}):",
-      "filter": "Filtriraj",
-      "number": "Št.",
-      "file": "Datoteka",
-      "openFile": "Odpri datoteko",
-      "openFolder": "Odpri mapo"
-    }
   },
   "faceSearch": {
     "looking": "Zaznavanje obrazov...",

@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "Otevřít složku",
-    "cannotOpenWhileGeneratingThumbnails": "Během vytváření miniatur nelze otevřít složku.",
     "openFolderToSeePhotos": "Otevřete složku a uvidíte, kde byly fotky pořízeny.",
     "sort": {
       "title": "Seřadit",
@@ -180,26 +179,6 @@
     "loaded": "Načtené soubory: {{count}}.",
     "withLocationData": "Soubory s údaji o poloze: {{count}}.",
     "total": "Celkem"
-  },
-  "thumbnailGeneration": {
-    "generating": "Vytvářejí se miniatury souborů HEIF...",
-    "fasterInSettings": "Chcete-li je zobrazit dříve, <settingsLink>zvolte v nastavení „Upřednostnit výkon aplikace“</settingsLink>.",
-    "completed": "Miniatury souborů HEIF byly vytvořeny.",
-    "finishedWithErrors": "Vytváření miniatur souborů HEIF skončilo s chybami.",
-    "showDetails": "Zobrazit podrobnosti",
-    "processed": "Zpracované soubory: {{processed}} z {{total}}.",
-    "processedWithErrors": "Zpracované soubory: {{processed}} z {{total}}, s chybami.",
-    "seeFilesWithErrors": "Kliknutím sem zobrazíte soubory s chybami.",
-    "seeFilesWithErrorsTitle": "Zobrazit soubory s chybami",
-    "closeStatusBar": "Zavřít stavový řádek vytváření miniatur",
-    "errorDialog": {
-      "message": "Miniatury následujících souborů se nepodařilo vytvořit (celkem {{count}}):",
-      "filter": "Filtrovat",
-      "number": "Č.",
-      "file": "Soubor",
-      "openFile": "Otevřít soubor",
-      "openFolder": "Otevřít složku"
-    }
   },
   "faceSearch": {
     "looking": "Detekují se obličeje...",

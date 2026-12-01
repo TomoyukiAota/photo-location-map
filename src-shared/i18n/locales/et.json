@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "Ava kaust",
-    "cannotOpenWhileGeneratingThumbnails": "Pisipiltide loomise ajal ei saa kausta avada.",
     "openFolderToSeePhotos": "Avage kaust, et näha, kus fotod on tehtud.",
     "sort": {
       "title": "Sordi",
@@ -180,26 +179,6 @@
     "loaded": "Laaditud faile: {{count}}.",
     "withLocationData": "Asukohaandmetega faile: {{count}}.",
     "total": "Kokku"
-  },
-  "thumbnailGeneration": {
-    "generating": "HEIF-failide pisipiltide loomine...",
-    "fasterInSettings": "Et neid varem kuvada, <settingsLink>valige seadetes „Eelista rakenduse jõudlust“</settingsLink>.",
-    "completed": "HEIF-failide pisipildid on loodud.",
-    "finishedWithErrors": "HEIF-failide pisipiltide loomine lõppes vigadega.",
-    "showDetails": "Kuva üksikasjad",
-    "processed": "Töödeldud faile: {{processed}} / {{total}}.",
-    "processedWithErrors": "Töödeldud faile: {{processed}} / {{total}}, vigadega.",
-    "seeFilesWithErrors": "Vigadega failide nägemiseks klõpsake siin.",
-    "seeFilesWithErrorsTitle": "Kuva vigadega failid",
-    "closeStatusBar": "Sulge pisipiltide loomise olekuriba",
-    "errorDialog": {
-      "message": "Järgmiste failide pisipilte ei õnnestunud luua (kokku {{count}}):",
-      "filter": "Filtreeri",
-      "number": "Nr",
-      "file": "Fail",
-      "openFile": "Ava fail",
-      "openFolder": "Ava kaust"
-    }
   },
   "faceSearch": {
     "looking": "Tuvastatakse nägusid...",

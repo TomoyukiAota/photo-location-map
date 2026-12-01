@@ -409,7 +409,7 @@ describe('SettingsDialogComponent', () => {
     expect((host.querySelector('app-cache-tab') as HTMLElement).style.display).toBe('none');
   });
 
-  it('opens on the tab that it is opened with, as the Thumbnails tab from the status bar of thumbnails', async () => {
+  it('opens on the tab that it is opened with, as the Thumbnails tab', async () => {
     await createDialog({ initialTab: 'thumbnails' });
     expect(tab('Thumbnails').classList).toContain('selected-tab');
     expect((fixture.nativeElement.querySelector('app-thumbnail-settings') as HTMLElement).style.display).toBe('block');

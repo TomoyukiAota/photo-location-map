@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "Otwórz folder",
-    "cannotOpenWhileGeneratingThumbnails": "Nie można otworzyć folderu podczas tworzenia miniaturek.",
     "openFolderToSeePhotos": "Otwórz folder, aby zobaczyć, gdzie zrobiono zdjęcia.",
     "sort": {
       "title": "Sortuj",
@@ -180,26 +179,6 @@
     "loaded": "Wczytane pliki: {{count}}.",
     "withLocationData": "Pliki z danymi o położeniu: {{count}}.",
     "total": "Razem"
-  },
-  "thumbnailGeneration": {
-    "generating": "Tworzenie miniaturek plików HEIF...",
-    "fasterInSettings": "Aby wyświetlić je wcześniej, <settingsLink>wybierz „Stawiaj na wydajność aplikacji” w ustawieniach</settingsLink>.",
-    "completed": "Zakończono tworzenie miniaturek plików HEIF.",
-    "finishedWithErrors": "Tworzenie miniaturek plików HEIF zakończyło się z błędami.",
-    "showDetails": "Pokaż szczegóły",
-    "processed": "Przetworzone pliki: {{processed}} z {{total}}.",
-    "processedWithErrors": "Przetworzone pliki: {{processed}} z {{total}}, wystąpiły błędy.",
-    "seeFilesWithErrors": "Kliknij tutaj, aby zobaczyć pliki z błędami.",
-    "seeFilesWithErrorsTitle": "Zobacz pliki z błędami",
-    "closeStatusBar": "Zamknij pasek stanu tworzenia miniaturek",
-    "errorDialog": {
-      "message": "Nie udało się utworzyć miniaturek następujących plików (łącznie {{count}}):",
-      "filter": "Filtruj",
-      "number": "Nr",
-      "file": "Plik",
-      "openFile": "Otwórz plik",
-      "openFolder": "Otwórz folder"
-    }
   },
   "faceSearch": {
     "looking": "Wykrywanie twarzy...",

@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "Отваряне на папка",
-    "cannotOpenWhileGeneratingThumbnails": "Не може да се отвори папка, докато се създават миниатюри.",
     "openFolderToSeePhotos": "Отворете папка, за да видите къде са направени снимките.",
     "sort": {
       "title": "Сортиране",
@@ -180,26 +179,6 @@
     "loaded": "Заредени файлове: {{count}}.",
     "withLocationData": "Файлове с данни за местоположение: {{count}}.",
     "total": "Общо"
-  },
-  "thumbnailGeneration": {
-    "generating": "Създаване на миниатюри за файловете HEIF...",
-    "fasterInSettings": "За да се показват по-рано, <settingsLink>изберете „Предпочитане на производителността на приложението“ в настройките</settingsLink>.",
-    "completed": "Миниатюрите за файловете HEIF са създадени.",
-    "finishedWithErrors": "Създаването на миниатюри за файловете HEIF завърши с грешки.",
-    "showDetails": "Показване на подробности",
-    "processed": "Обработени файлове: {{processed}} от {{total}}.",
-    "processedWithErrors": "Обработени файлове: {{processed}} от {{total}}, с грешки.",
-    "seeFilesWithErrors": "Щракнете тук, за да видите файловете с грешки.",
-    "seeFilesWithErrorsTitle": "Преглед на файловете с грешки",
-    "closeStatusBar": "Затваряне на лентата на състоянието за създаването на миниатюри",
-    "errorDialog": {
-      "message": "Не можаха да се създадат миниатюри за следните файлове (общо {{count}}):",
-      "filter": "Филтър",
-      "number": "№",
-      "file": "Файл",
-      "openFile": "Отваряне на файла",
-      "openFolder": "Отваряне на папката"
-    }
   },
   "faceSearch": {
     "looking": "Откриване на лица...",

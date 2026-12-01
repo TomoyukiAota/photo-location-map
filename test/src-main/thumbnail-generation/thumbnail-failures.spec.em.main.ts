@@ -27,6 +27,17 @@ describe('ThumbnailFailures', () => {
     assert(!reason.includes('Family trip'));
   });
 
+  it('should keep the files that failed, for the log, apart from the reasons, which are recorded without them', () => {
+    const photo = path.join(os.homedir(), 'Pictures', 'IMG_0001.HEIC');
+    const failures = new ThumbnailFailures();
+    failures.addFile(photo, 'failed-in-heic-convert', 'Error: ERR_LIBHEIF format not supported');
+    failures.addFile('/photos/IMG_0002.HEIC', 'worker-failed', new Error('The process exited with code 3'));
+
+    assert.deepStrictEqual(failures.filePaths, [photo, '/photos/IMG_0002.HEIC']);
+    assert.deepStrictEqual(failures.reasons.map(({ reason }) => reason),
+      ['failed-in-heic-convert: Error: ERR_LIBHEIF format not supported', 'worker-failed: Error: The process exited with code 3']);
+  });
+
   it('should give the status alone when the worker sent no error', () => {
     const failures = new ThumbnailFailures();
     failures.add('success');

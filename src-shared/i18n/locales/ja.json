@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "フォルダーを開く",
-    "cannotOpenWhileGeneratingThumbnails": "サムネイルの生成中はフォルダーを開けません。",
     "openFolderToSeePhotos": "フォルダーを開くと、写真の撮影場所が表示されます。",
     "sort": {
       "title": "並べ替え",
@@ -180,26 +179,6 @@
     "loaded": "{{count}} 個のファイルを読み込みました。",
     "withLocationData": "{{count}} 個のファイルに位置情報があります。",
     "total": "合計"
-  },
-  "thumbnailGeneration": {
-    "generating": "HEIF ファイルのサムネイルを生成中です...",
-    "fasterInSettings": "早く表示するには、<settingsLink>設定で「アプリのパフォーマンスを優先」を選んでください</settingsLink>。",
-    "completed": "HEIF ファイルのサムネイルの生成が完了しました。",
-    "finishedWithErrors": "HEIF ファイルのサムネイルの生成が終了しましたが、エラーがありました。",
-    "showDetails": "詳細を表示",
-    "processed": "{{total}} 個中 {{processed}} 個のファイルを処理しました。",
-    "processedWithErrors": "{{total}} 個中 {{processed}} 個のファイルを処理しましたが、エラーがありました。",
-    "seeFilesWithErrors": "エラーのあったファイルを見るには、ここをクリックしてください。",
-    "seeFilesWithErrorsTitle": "エラーのあったファイルを見る",
-    "closeStatusBar": "サムネイル生成のステータスバーを閉じる",
-    "errorDialog": {
-      "message": "以下の {{count}} 個のファイルのサムネイルを生成できませんでした:",
-      "filter": "絞り込み",
-      "number": "No.",
-      "file": "ファイル",
-      "openFile": "ファイルを開く",
-      "openFolder": "フォルダーを開く"
-    }
   },
   "faceSearch": {
     "looking": "顔検出が進行中...",

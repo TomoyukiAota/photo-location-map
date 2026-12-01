@@ -46,24 +46,12 @@ const codes = ['en', ...(await readdir(locales)).filter(file => file.endsWith('.
   .filter(code => !only || code === 'en' || only.includes(code));
 await mkdir(output, { recursive: true });
 
-// The folders that the application opens: photos with location data and a HEIF file, whose thumbnail is made; two
-// HEIF files that cannot be read, with a photo that has location data; and a photo without location data.
+// The folders that the application opens: photos with location data and a HEIF file, whose thumbnail is made; and a
+// photo without location data.
 const folders = await mkdtemp(path.join(tmpdir(), 'plm-layout-folders-'));
 const photos = path.join(folders, 'Photos');
 await cp(path.join(root, 'test/test-resources/actual-photos'), photos, { recursive: true });
 await copyFile(path.join(root, 'test/e2e/fixtures/demo.heic'), path.join(photos, 'demo.heic'));
-const broken = path.join(folders, 'Broken');
-await mkdir(broken);
-for (const name of ['A broken.HEIC', 'B broken.HEIC'])
-  await copyFile(path.join(root, 'test/test-resources/unsupported-files/Invalid Photo.JPG'), path.join(broken, name));
-await copyFile(path.join(root, 'test/test-resources/actual-photos/Kobe/IMG_4676.JPG'), path.join(broken, 'Kobe.JPG'));
-// Many HEIF files, whose thumbnails take long enough to be made for the status bar to be measured while it offers the
-// fast thumbnails.
-const generating = path.join(folders, 'Generating');
-await mkdir(generating);
-for (let index = 1; index <= 20; index++)
-  await copyFile(path.join(root, 'test/e2e/fixtures/demo.heic'), path.join(generating, `demo ${index}.heic`));
-await copyFile(path.join(root, 'test/test-resources/actual-photos/Kobe/IMG_4676.JPG'), path.join(generating, 'Kobe.JPG'));
 const nowhere = path.join(folders, 'Nowhere');
 await mkdir(nowhere);
 await copyFile(path.join(root, 'test/test-resources/unsupported-files/Invalid Photo.JPG'), path.join(nowhere, 'Invalid Photo.JPG'));
@@ -215,8 +203,9 @@ const failures = [];
 for (const code of codes) {
   const profile = await mkdtemp(path.join(tmpdir(), 'plm-layout-profile-'));
   // The application takes PLM_TEST_SYSTEM_LANGUAGES as the operating system's languages in a test profile.
-  // The page decodes no HEVC, so that the main process makes the thumbnails of the HEIF files, whose status bar is
-  // measured, as on a computer without a decoder for HEVC (src/app/heif-thumbnail/).
+  // The page decodes no HEVC, so that the main process makes the thumbnails of the HEIF files, as on a computer without a
+  // decoder for HEVC (src/app/heif-thumbnail/): the search for faces waits for one, which keeps its dialog open while it
+  // is measured.
   const env = { ...process.env, PLM_TEST_ROOT: profile, PLM_E2E: '1', PLM_TEST_HEADLESS: process.platform === 'linux' ? '0' : '1',
     PLM_TEST_SYSTEM_LANGUAGES: `${code},en-US`, PLM_TEST_HEVC_IN_PAGE: 'off' };
   for (const key of ['PLM_EM_MAIN', 'PLM_EM_RENDERER', 'ELECTRON_RUN_AS_NODE', 'NODE_OPTIONS']) delete env[key];
@@ -342,15 +331,13 @@ for (const code of codes) {
       const loading = await page.waitForSelector('app-loading-folder-dialog', { timeout: 5000 }).catch(() => null);
       if (loading) results[code].loading = await page.evaluate(measure, [dialog, dialog]).catch(() => undefined);
       await page.waitForFunction(() => document.querySelectorAll('.plm-leaflet-map-div-icon, .marker-cluster').length > 0);
-      // The status bar of the thumbnails, once they are made, with its details opened.
-      const statusBar = page.locator('app-thumbnail-generation-status-bar');
-      await statusBar.locator('.close-button.fade-in-close-button').waitFor({ timeout: 40000 });
-      await statusBar.locator('.progress-bar-with-details').click();
+      // The thumbnail of the HEIF file, once the main process has made it.
+      await page.waitForSelector('mat-tree-node:has-text("demo.heic") .photo-info-viewer-thumbnail[src*="demo.heic.plm.jpg"]', { timeout: 40000 });
       await page.waitForTimeout(400);
       await screen('home-loaded', 'app-root');
-      // A small window, in which the two status bars and the sidebar have little room.
+      // A small window, in which the status bar and the sidebar have little room.
       await resize(800, 600);
-      await screen('home-small', 'app-thumbnail-generation-status-bar, app-loaded-files-status-bar, app-sidebar-upper-pane');
+      await screen('home-small', 'app-loaded-files-status-bar, app-sidebar-upper-pane');
       await resize(1200, 800);
     });
     await step('popup-menu', async () => {
@@ -539,33 +526,6 @@ for (const code of codes) {
       await page.keyboard.press('Escape');
       await page.waitForSelector('app-about-box', { state: 'detached' });
     });
-    await step('home-generating', async () => {
-      // The status bar while the thumbnails are made, which offers the fast thumbnails in the Settings dialog. After
-      // the steps of the map: once this folder of many photos had been open, a marker of the next folder sometimes
-      // opened no popup for the popup's step, with the application before this step was added too.
-      await openFolder(generating);
-      await page.locator('app-thumbnail-generation-status-bar .faster-in-settings').waitFor({ timeout: 40000 });
-      await screen('home-generating', 'app-thumbnail-generation-status-bar, app-loaded-files-status-bar', 'app-root');
-      // Open Folder is disabled until the app has seen that the thumbnails are made, which it checks every 5 seconds.
-      await page.waitForSelector('.open-folder-button button:enabled', { timeout: 60000 });
-    });
-    await step('error-dialog', async () => {
-      await openFolder(broken);
-      const statusBar = page.locator('app-thumbnail-generation-status-bar');
-      // The link of the details to the files with errors, once the generation has finished: while it runs, the
-      // status bar has another, to the fast thumbnails.
-      const filesWithErrors = statusBar.locator('.details .anchor-tag-like-text');
-      await filesWithErrors.waitFor({ state: 'attached', timeout: 40000 });
-      const details = statusBar.locator('.progress-bar-with-details');
-      if (!await details.evaluate(element => element.classList.contains('expanded-progress-bar-with-details'))) await details.click();
-      await page.waitForTimeout(400);
-      await screen('home-errors', 'app-thumbnail-generation-status-bar, app-loaded-files-status-bar', 'app-root');
-      await filesWithErrors.click();
-      await page.waitForSelector('app-thumbnail-generation-error-dialog tr[mat-row]');
-      await screen('error-dialog', dialog, dialog);
-      await page.locator('app-thumbnail-generation-error-dialog .close-button').first().click();
-      await page.waitForSelector('app-thumbnail-generation-error-dialog', { state: 'detached' });
-    });
     const narrowDownToPhotosWithFaces = () => app.evaluate(({ Menu }) =>
       Menu.getApplicationMenu().getMenuItemById('photo-selection-narrow-down-to-photos-with-faces').click());
     await step('face-search', async () => {
@@ -576,8 +536,6 @@ for (const code of codes) {
       await page.waitForSelector('app-face-search-dialog .state.shown mat-progress-bar');
       await screen('face-search', dialog, dialog);
       await page.waitForSelector('app-face-search-dialog', { state: 'detached', timeout: 40000 });
-      // Open Folder is disabled until the app has seen that the thumbnail is made, which it checks every 5 seconds.
-      await page.waitForSelector('.open-folder-button button:enabled', { timeout: 40000 });
     });
     await step('face-search-none-found', async () => {
       // The photos of the folder have no faces.

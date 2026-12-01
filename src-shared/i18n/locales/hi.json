@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "फ़ोल्डर खोलें",
-    "cannotOpenWhileGeneratingThumbnails": "थंबनेल बनाए जाने के दौरान फ़ोल्डर नहीं खोला जा सकता।",
     "openFolderToSeePhotos": "फ़ोटो कहाँ ली गईं, यह देखने के लिए कोई फ़ोल्डर खोलें।",
     "sort": {
       "title": "क्रमबद्ध करें",
@@ -180,26 +179,6 @@
     "loaded": "लोड की गई फ़ाइलें: {{count}}।",
     "withLocationData": "जगह की जानकारी वाली फ़ाइलें: {{count}}।",
     "total": "कुल"
-  },
-  "thumbnailGeneration": {
-    "generating": "HEIF फ़ाइलों के थंबनेल बनाए जा रहे हैं...",
-    "fasterInSettings": "उन्हें जल्दी दिखाने के लिए, <settingsLink>सेटिंग में “ऐप के प्रदर्शन को प्राथमिकता” चुनें</settingsLink>।",
-    "completed": "HEIF फ़ाइलों के थंबनेल बना दिए गए।",
-    "finishedWithErrors": "HEIF फ़ाइलों के थंबनेल बनाने का काम गड़बड़ियों के साथ खत्म हुआ।",
-    "showDetails": "विवरण दिखाएँ",
-    "processed": "प्रोसेस की गई फ़ाइलें: {{processed}} / {{total}}।",
-    "processedWithErrors": "प्रोसेस की गई फ़ाइलें: {{processed}} / {{total}}, गड़बड़ियों के साथ।",
-    "seeFilesWithErrors": "गड़बड़ी वाली फ़ाइलें देखने के लिए यहाँ क्लिक करें।",
-    "seeFilesWithErrorsTitle": "गड़बड़ी वाली फ़ाइलें देखें",
-    "closeStatusBar": "थंबनेल बनाने का स्टेटस बार बंद करें",
-    "errorDialog": {
-      "message": "इन फ़ाइलों के थंबनेल नहीं बनाए जा सके (कुल {{count}}):",
-      "filter": "फ़िल्टर",
-      "number": "क्रमांक",
-      "file": "फ़ाइल",
-      "openFile": "फ़ाइल खोलें",
-      "openFolder": "फ़ोल्डर खोलें"
-    }
   },
   "faceSearch": {
     "looking": "चेहरों का पता लगाया जा रहा है...",
