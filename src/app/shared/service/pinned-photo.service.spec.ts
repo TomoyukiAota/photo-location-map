@@ -51,4 +51,24 @@ describe('PinnedPhotoService', () => {
 
     expect(service.pinnedPhotos()).toBe(pinned);
   });
+
+  it('keeps the photos that it has when a folder opened again pins its photos with the same data', () => {
+    selectedPhotoService.setSelectedPhotos([photo('a.jpg', '2013-05-01T10:00:00'), photo('b.jpg', '2019-05-01T10:00:00')]);
+    const pinned = service.pinnedPhotos();
+
+    selectedPhotoService.setSelectedPhotos([photo('a.jpg', '2013-05-01T10:00:00'), photo('b.jpg', '2019-05-01T10:00:00')]);
+
+    expect(service.pinnedPhotos()).toBe(pinned);
+  });
+
+  it('pins the photos of a folder opened again when the date of one of them changed, so that the map shows it', () => {
+    selectedPhotoService.setSelectedPhotos([photo('a.jpg', '2013-05-01T10:00:00'), photo('b.jpg', '2019-05-01T10:00:00')]);
+    service.pinnedPhotos();
+
+    const openedAgain = [photo('a.jpg', '2013-05-01T10:00:00'), photo('b.jpg', '2020-05-01T10:00:00')];
+    selectedPhotoService.setSelectedPhotos(openedAgain);
+
+    expect(service.pinnedPhotos()).toEqual(openedAgain);
+    expect(service.pinnedPhotos()[1]).toBe(openedAgain[1]);
+  });
 });
