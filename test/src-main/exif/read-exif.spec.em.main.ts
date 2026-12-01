@@ -7,6 +7,8 @@ import { managedExifr } from '../../../electron-util/managed-exifr.js';
 import { exifrOptions } from '../../../src-main/exif/exifr-options.js';
 import { exifThumbnailJpeg, readExif } from '../../../src-main/exif/read-exif.js';
 import { readShowableIn } from '../../../src-main/file-server/showable-file.js';
+import type { ExifReadResult } from '../../../src-shared/exif/exif-read-result.js';
+import { heicWithLongerFtyp } from '../../test-util/heic-with-longer-ftyp.mjs';
 import { jpegWithCutShortExifThumbnail } from '../../test-util/jpeg-with-cut-short-exif-thumbnail.mjs';
 import { jpegWithSwappedExifSize } from '../../test-util/jpeg-with-swapped-exif-size.mjs';
 import { repositoryPath } from '../../test-util/repository.js';
@@ -168,6 +170,19 @@ describe('readExif (in main process)', () => {
     assert.strictEqual(result.parse, 'ok');
     if (result.parse === 'ok') assert.strictEqual(result.output.Orientation, 6);
     if (result.parse === 'ok') assert.strictEqual(result.frame, null);
+  });
+
+  it('reads a HEIC whose ftyp box is longer than 50 bytes, as an iPhone 17 writes it, as it reads one of the fixtures', async () => {
+    // exifr 7.1.3 alone threw "Unknown file format" for it (electron-util/managed-exifr.js).
+    const demo = repositoryPath('test', 'e2e', 'fixtures', 'demo.heic');
+    const heic = heicWithLongerFtyp(fs.readFileSync(demo));
+    assert.strictEqual(heic.readUInt32BE(0), 52);
+    const file = path.join(directory, 'IMG_0001.HEIC');
+    fs.writeFileSync(file, heic);
+    const withoutTimes = (result: ExifReadResult) => result.parse === 'ok' ? { ...result, parseMs: 0, thumbnailMs: 0 } : result;
+    const [result, ofDemo] = (await Promise.all([readExif(file), readExif(demo)])).map(withoutTimes);
+    assert.strictEqual(result.parse, 'ok', JSON.stringify(result));
+    assert.deepStrictEqual(result, ofDemo);
   });
 
   // An app that turns a photo's pixels may leave the size in its EXIF data as it was. Windows Photo Viewer wrote it
