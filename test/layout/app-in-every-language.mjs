@@ -599,9 +599,9 @@ for (const code of codes) {
     });
     /**
      * Waits until every thumbnail within `within` shows the picture that stands in for one that is being made
-     * (`generating`), or for one that the app cannot show, with its text, `count` of them or more. Both fade in after
-     * 500 ms where a thumbnail is being made (photo-info-viewer.component.scss), whenever their element is put in the
-     * page, as a popup's is when it opens.
+     * (`generating`), or for one that the app cannot show, with its text, `count` of them or more. Both fade in where a
+     * thumbnail is being made, from 1 s to 2 s after their element is put in the page, as a popup's is when it opens
+     * (photo-info-viewer.component.scss).
      */
     const untilIndicators = (within, generating, count) => page.waitForFunction(([within, generating, count]) => {
       const images = [...document.querySelectorAll(`${within} .photo-info-viewer-thumbnail-container > .photo-info-viewer-thumbnail`)];

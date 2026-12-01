@@ -61,18 +61,18 @@ const unavailableThumbnail: Thumbnail = { kind: 'unavailable', src: IconDataUrl.
 const fadeInAfterGenerationMs = 800;
 
 /**
- * How long a thumbnail is waited for before the image that says that it is being made shows, and its text, as their
- * style waits too (.photo-info-viewer-generating-thumbnail). A thumbnail that comes sooner is shown at once, without
- * fading in.
+ * How long a thumbnail is waited for before the image that says that it is being made starts to show, and its text,
+ * as their style waits too (.photo-info-viewer-generating-thumbnail), which then fades them in over 1 s more. A
+ * thumbnail that comes sooner is shown at once, without fading in; one that comes later fades in.
  * TL;DR: Most thumbnails that are made come within a fraction of a second, and the image shown only for that looked
- * like a flicker.
+ * like a flicker. 1 s, as the owner chose (docs/tasks/20261201_generating-thumbnail-indicator/STATUS.md).
  * Details: On a Mac that decodes HEVC in the page, a HEIF photo's small thumbnail came 1 to 3 frames after its row was
  * shown in the tree, and 100 to 220 ms after it among the rows of a folder just opened; a thumbnail in the cache comes
  * after one request to the main process. The image showed for that time, and the thumbnail then faded in for 2 seconds.
  * Those that take longer are those that the main process makes, 0.6 to 2 seconds each, and those that wait behind
  * many others.
  */
-const generatingThumbnailDelayMs = 500;
+const generatingThumbnailDelayMs = 1000;
 
 /** The icons of the buttons, by what each button does. */
 const buttonIcons = {

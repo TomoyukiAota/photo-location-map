@@ -106,3 +106,30 @@ What was left when this was merged, and is done:
   it gives `failed`, and the viewer shows "No thumbnail available".
 - `test/layout/app-in-every-language.mjs` measured the texts of the DOM, not the text of `::after`. Since #921, it
   measures the texts under both indicators in every language.
+
+## Changed the same day: after 1 s, faded in over 1 s
+
+Later on 2026-12-01, the owner changed the timing: the picture and its text start to show once the thumbnail has been
+waited for 1 s (`generatingThumbnailDelayMs`), and fade in over 1 s more, so that they are fully shown 2 s after the
+wait began. A thumbnail that comes within 1 s is shown at once, without fading in. The thumbnail's own fade-in (0.3 s)
+and the picture of no thumbnail, shown at once, are as they were. What is above was decided and measured with 500 ms
+and 0.3 s, and is left as it was.
+
+The fade is the one motion, once for each picture, and it now lasts 1 s rather than 0.3 s. Measured as above, in
+Electron 45.3.2 with 2,000 rows, with the component's compiled styles of `main` before the change and after it, and of
+the change without the fade: the main thread's work more than without the fade, over the 3 s after the rows started
+to wait, or over the scroll and the 2.2 s after it; and the frames a second while the fades ran. Medians of 5, on a
+computer that other work kept busy.
+
+| Rows that start to wait | After 0.5 s, over 0.3 s | After 1 s, over 1 s |
+| --- | --- | --- |
+| 20 at once | +34 ms, 60 frames a second | +107 ms, 60 |
+| 200 at once | +149 ms, 60 | +354 ms, 60 |
+| 500 at once | +272 ms, 60 | +770 ms, 60 |
+| 2,000 at once | +674 ms, 47 for 0.3 s | +1,471 ms, 34 for 1 s |
+| 110, as the tree scrolls by 100 pixels a frame | +31 ms, 60 | +518 ms, 60 |
+| 515, as it scrolls by 500 pixels a frame | +269 ms, 60 | +924 ms, 60 |
+
+The work grows with the length of the fade, two to three times. Frames drop only where 2,000 start to wait at the same
+moment, as in the popup of a cluster of that many photos taken at one place whose thumbnails are being made: to 34 a
+second for the second of the fade, from 47 for 0.3 s. A scroll makes its rows wait a few at a time, and keeps 60.

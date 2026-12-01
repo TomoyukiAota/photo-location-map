@@ -560,6 +560,10 @@ describe('PhotoInfoViewerComponent', () => {
         // What a screen reader says of the picture: the text that the box shows under it, from its style.
         expect(thumbnail().getAttribute('alt')).toBe('Generating thumbnail...');
 
+        // Made once the picture has shown, which it starts to after 1 s, and has faded in after 2 s
+        // (generatingThumbnailDelayMs).
+        await pass(2000);
+        expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.generatingThumbnail);
         finished = true;
         await pass(thumbnailCheckIntervalMs);
         expect(thumbnail().getAttribute('src')).toBe(madeAddress('/cache/photos/IMG_0002.HEIC.plm.jpg'));
@@ -587,13 +591,14 @@ describe('PhotoInfoViewerComponent', () => {
       });
 
       it('is the thumbnail without fading in, when it comes before the image that says that it is being made shows', async () => {
-        // The main process answers 499 ms after it is asked, with the thumbnail made: as the image that says that it is
-        // being made shows only after 500 ms, which its style waits (generatingThumbnailDelayMs), it was never seen.
+        // The main process answers 999 ms after it is asked, with the thumbnail made: as the image that says that it is
+        // being made starts to show only after 1 s, which its style waits (generatingThumbnailDelayMs), it was never
+        // seen.
         vi.mocked(window.plm.thumbnails.state).mockImplementation(photoPaths => new Promise(resolve => setTimeout(() =>
           resolve(photoPaths.map((photoPath): ThumbnailState =>
-            ({ attemptFinished: true, cacheAvailable: true, thumbnailFilePath: `/cache${photoPath}.plm.jpg` }))), 499)));
+            ({ attemptFinished: true, cacheAvailable: true, thumbnailFilePath: `/cache${photoPath}.plm.jpg` }))), 999)));
         await showHeifPhoto();
-        await pass(498);
+        await pass(998);
         expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.generatingThumbnail);
         expect(thumbnail().classList.contains('photo-info-viewer-generating-thumbnail')).toBe(true);
 
@@ -757,7 +762,7 @@ describe('PhotoInfoViewerComponent', () => {
       fixture.componentRef.setInput('place', 'dir-tree-view');
       element = fixture.nativeElement;
       fixture.detectChanges();
-      // The image that says so is in the page, which its style hides for 500 ms (generatingThumbnailDelayMs).
+      // The image that says so is in the page, which its style hides for 1 s (generatingThumbnailDelayMs).
       expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.generatingThumbnail);
 
       // The small thumbnail comes within a few milliseconds, with no time passing here.
