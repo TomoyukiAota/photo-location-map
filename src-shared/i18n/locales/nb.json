@@ -207,8 +207,8 @@
     "appearance": {
       "title": "Utseende",
       "showStatusBar": "Vis statuslinjen",
-      "groupPhotoMarkers": "Grupper bildemarkører",
-      "autoOpenSinglePhotoAfterZoomIn": "Vis bildet automatisk etter innzooming hvis det bare er én bildemarkør",
+      "groupPhotoMarkers": "Grupper bildeknappenåler",
+      "autoOpenSinglePhotoAfterZoomIn": "Vis bildet automatisk etter innzooming hvis det bare er én bildeknappenål",
       "stickyFolders": {
         "title": "Festede mapper",
         "description": "Innstillinger for visning av overordnede mapper mens mappetreet rulles.",

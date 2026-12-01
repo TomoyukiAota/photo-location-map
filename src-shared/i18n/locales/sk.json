@@ -207,8 +207,8 @@
     "appearance": {
       "title": "Vzhľad",
       "showStatusBar": "Zobraziť stavový riadok",
-      "groupPhotoMarkers": "Zoskupovať značky fotografií",
-      "autoOpenSinglePhotoAfterZoomIn": "Po priblížení automaticky zobraziť fotografiu, ak je na mape iba jedna značka fotografie",
+      "groupPhotoMarkers": "Zoskupovať špendlíky fotografií",
+      "autoOpenSinglePhotoAfterZoomIn": "Po priblížení automaticky zobraziť fotografiu, ak je na mape iba jeden špendlík fotografie",
       "stickyFolders": {
         "title": "Pripnuté priečinky",
         "description": "Nastavenia zobrazenia nadradených priečinkov pri posúvaní stromu priečinkov.",

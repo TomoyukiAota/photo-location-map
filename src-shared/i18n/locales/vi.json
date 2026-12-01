@@ -207,8 +207,8 @@
     "appearance": {
       "title": "Giao diện",
       "showStatusBar": "Hiển thị thanh trạng thái",
-      "groupPhotoMarkers": "Nhóm các điểm đánh dấu ảnh",
-      "autoOpenSinglePhotoAfterZoomIn": "Tự động hiển thị ảnh sau khi phóng to nếu chỉ có một điểm đánh dấu ảnh",
+      "groupPhotoMarkers": "Nhóm các ghim ảnh",
+      "autoOpenSinglePhotoAfterZoomIn": "Tự động hiển thị ảnh sau khi phóng to nếu chỉ có một ghim ảnh",
       "stickyFolders": {
         "title": "Thư mục ghim",
         "description": "Cài đặt hiển thị các thư mục cha khi cuộn cây thư mục.",

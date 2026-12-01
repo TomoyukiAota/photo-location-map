@@ -199,6 +199,14 @@ npm run test:unit:ng
   menu with, which may be the Selection menu's: Japanese has 選択 for both.
   The third has the items that open Google's sites, and is the company's
   name.
+- `settings.appearance.groupPhotoMarkers` and `autoOpenSinglePhotoAfterZoomIn`
+  name the marker of a photo on the map with the word that Google Maps has for
+  a pin in your language: pin in English, ピン in Japanese, Markierung in
+  German, repère in French. Its help in your language has the word, in the
+  menu item that its article
+  [Fix a missing address or wrong pin location](https://support.google.com/maps/answer/10010575?hl=en&co=GENIE.Platform%3DDesktop)
+  quotes (your language's code in `hl`). Where that help is not in your
+  language, say in the pull request which word you chose, and why.
 - `menu.selection.narrowDownToPhotosWithFaces` is an item of the Selection
   menu that keeps selected only the selected photos in which a face is found,
   and deselects the others. The texts under `faceSearch` are those of its

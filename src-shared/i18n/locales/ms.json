@@ -207,8 +207,8 @@
     "appearance": {
       "title": "Penampilan",
       "showStatusBar": "Tunjukkan bar status",
-      "groupPhotoMarkers": "Kumpulkan penanda foto",
-      "autoOpenSinglePhotoAfterZoomIn": "Paparkan foto secara automatik selepas mengezum masuk jika hanya ada satu penanda foto",
+      "groupPhotoMarkers": "Kumpulkan pin foto",
+      "autoOpenSinglePhotoAfterZoomIn": "Paparkan foto secara automatik selepas mengezum masuk jika hanya ada satu pin foto",
       "stickyFolders": {
         "title": "Folder yang disematkan",
         "description": "Tetapan untuk menunjukkan folder induk semasa pepohon folder ditatal.",

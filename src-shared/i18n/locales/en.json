@@ -207,7 +207,7 @@
     "appearance": {
       "title": "Appearance",
       "showStatusBar": "Show status bar",
-      "groupPhotoMarkers": "Group photo markers",
+      "groupPhotoMarkers": "Group photo pins",
       "autoOpenSinglePhotoAfterZoomIn": "Automatically show the photo after zooming in if there is only one photo pin",
       "stickyFolders": {
         "title": "Sticky Folders",

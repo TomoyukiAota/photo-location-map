@@ -207,8 +207,8 @@
     "appearance": {
       "title": "Aparência",
       "showStatusBar": "Mostrar a barra de status",
-      "groupPhotoMarkers": "Agrupar marcadores de fotos",
-      "autoOpenSinglePhotoAfterZoomIn": "Mostrar a foto automaticamente após ampliar o mapa se houver apenas um marcador de foto",
+      "groupPhotoMarkers": "Agrupar alfinetes de fotos",
+      "autoOpenSinglePhotoAfterZoomIn": "Mostrar a foto automaticamente após ampliar o mapa se houver apenas um alfinete de foto",
       "stickyFolders": {
         "title": "Pastas fixas",
         "description": "Configurações para mostrar as pastas superiores ao rolar a árvore de pastas.",

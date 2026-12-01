@@ -474,10 +474,10 @@ async function settings(tab) {
   await expect(page.locator('app-settings-dialog').getByRole('option').first()).toBeVisible();
   if (tab) await page.locator('app-settings-dialog mat-list-item').filter({ hasText: tab }).click();
 }
-/** Turns Group photo markers, in the Appearance settings, on or off, and saves it. */
+/** Turns Group photo pins, in the Appearance settings, on or off, and saves it. */
 async function saveGroupPhotoMarkers(grouped) {
   await settings('Appearance');
-  await page.getByRole('checkbox', { name: 'Group photo markers' }).setChecked(grouped);
+  await page.getByRole('checkbox', { name: 'Group photo pins' }).setChecked(grouped);
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.locator('app-settings-dialog')).toHaveCount(0);
 }
@@ -3554,7 +3554,7 @@ test('Show in Map opens the popup of a cluster of photos taken at one place with
   await expect(rowOf('Kobe 2.JPG')).toHaveAttribute('data-reveal-highlight', /^(lit|fading)$/);
   await expect(page.locator('.leaflet-popup')).toHaveCount(1);
 });
-test('Group photo markers can be turned off in the settings, keeps coincident photos accessible, and persists across a restart', async () => {
+test('Group photo pins can be turned off in the settings, keeps coincident photos accessible, and persists across a restart', async () => {
   const folder = path.join(profile, 'ungrouped photos taken at one place');
   await mkdir(folder);
   for (const name of ['Kobe 1.JPG', 'Kobe 2.JPG']) await copyFile(path.join(photoFolder, 'Kobe/IMG_4676.JPG'), path.join(folder, name));
@@ -3564,7 +3564,7 @@ test('Group photo markers can be turned off in the settings, keeps coincident ph
   await expect(page.locator('app-loaded-files-status-bar')).toContainText('2 files have location data.');
 
   // Functions, as the case launches the application again, with a page of its own.
-  const groupPhotoMarkers = () => page.getByRole('checkbox', { name: 'Group photo markers' });
+  const groupPhotoMarkers = () => page.getByRole('checkbox', { name: 'Group photo pins' });
   const settingsDialog = () => page.locator('app-settings-dialog');
   const markers = () => page.locator('.plm-leaflet-map-ungrouped-icon');
   const clusters = () => page.locator('.marker-cluster');
