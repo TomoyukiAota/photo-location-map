@@ -639,6 +639,25 @@ function osOpenCommand(filePath, { containingFolder = false } = {}) {
   if (process.platform === 'darwin') return { file: 'open', args: containingFolder ? ['-R', filePath] : [filePath] };
   return { file: containingFolder ? 'nautilus' : 'xdg-open', args: [filePath] };
 }
+/**
+ * What Chromium's accessibility tree, which screen readers read, has for the element of `locator`: its role and name, or
+ * null when the tree leaves it out. Read through CDP rather than with Playwright's getByRole() or ariaSnapshot(), which
+ * work the roles and names out themselves and keep what Chromium leaves out, as an img with alt="" and no listener of
+ * its own, or what is inert.
+ */
+async function accessibilityOf(locator) {
+  await locator.evaluate(element => element.setAttribute('data-e2e-accessibility', ''));
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    await cdp.send('Accessibility.enable');
+    const { result } = await cdp.send('Runtime.evaluate', { expression: 'document.querySelector("[data-e2e-accessibility]")' });
+    const { nodes: [node] } = await cdp.send('Accessibility.getPartialAXTree', { objectId: result.objectId, fetchRelatives: false });
+    return node.ignored ? null : { role: node.role.value, name: node.name?.value ?? '' };
+  } finally {
+    await cdp.detach();
+    await locator.evaluate(element => element.removeAttribute('data-e2e-accessibility'));
+  }
+}
 test.beforeEach(async () => {
   if (packagedExecutable) test.setTimeout(120000);
   if (process.env.PLM_REQUIRE_ORIGINAL_STACK === '1' && test.info().config.updateSnapshots !== 'none') {
@@ -2875,6 +2894,10 @@ test('a cluster of photos taken at one place opens a popup with each of them', a
   await expect(tiles.nth(1)).not.toHaveClass(/selected-tile/);
   await expect(shownName).toHaveText(/^Kobe [12]\.JPG$/);
   const firstName = await shownName.textContent();
+  // A tile shows no name of its photo, so its thumbnail tells a screen reader the photo's file name; that of the photo
+  // beside the tiles tells nothing, with the photo's name under it.
+  await expect.poll(() => accessibilityOf(tiles.first().locator('.photo-info-viewer-thumbnail'))).toEqual({ role: 'image', name: firstName });
+  await expect.poll(() => accessibilityOf(page.locator('.photo-cluster-viewer-right-pane .photo-info-viewer-thumbnail'))).toBeNull();
   await tiles.nth(1).click();
   await expect(tiles.nth(1)).toHaveClass(/selected-tile/);
   await expect(tiles.first()).not.toHaveClass(/selected-tile/);
@@ -3735,6 +3758,23 @@ test('a photo\'s information, in the tree and in a popup of the map, opens the p
   await expect(inTree.locator('.photo-info-viewer-lower-div')).toHaveCSS('opacity', '0');
   await thumbnailInTree.hover();
   await expect(inTree.locator('.photo-info-viewer-lower-div')).toHaveCSS('opacity', '1');
+  // A screen reader is told nothing of the thumbnail, as the photo's name is beside it and the Open File button opens
+  // the photo too: Chromium leaves the image out of its tree. Only a click on the image opens the photo, not one on the
+  // room around it in its box, whose listener the image's click reaches (onThumbnailClick()), which the commands below
+  // tell. The thumbnail made of the photo, unlike the photo's own small one shown until then, is not as large as the box.
+  expect(await accessibilityOf(thumbnailInTree)).toBeNull();
+  await expect.poll(() => thumbnailInTree.evaluate(image => image.complete && image.naturalWidth > 0
+    && !image.classList.contains('photo-info-viewer-provisional-thumbnail')), { timeout: 30000 }).toBe(true);
+  const roomAroundThumbnail = await thumbnailInTree.evaluate(image => {
+    const shown = image.getBoundingClientRect();
+    const box = image.parentElement.getBoundingClientRect();
+    const [below, above, after, before] = [box.bottom - shown.bottom, shown.top - box.top, box.right - shown.right, shown.left - box.left];
+    if (Math.max(below, above) >= 4) return { x: box.width / 2, y: below >= above ? box.height - below / 2 : above / 2 };
+    if (Math.max(after, before) >= 4) return { x: after >= before ? box.width - after / 2 : before / 2, y: box.height / 2 };
+    return null;
+  });
+  expect(roomAroundThumbnail).not.toBeNull();
+  await thumbnailInTree.locator('..').click({ position: roomAroundThumbnail });
   await inTree.getByRole('button', { name: 'Rotate Thumbnail' }).click();
   await expect(thumbnailInTree).toHaveAttribute('style', turned(90));
   await inTree.getByRole('button', { name: 'Open File' }).click();
@@ -3783,12 +3823,14 @@ test('a photo\'s information, in the tree and in a popup of the map, opens the p
   await folderToggle.click();
   await expect(thumbnailInTree).toHaveAttribute('style', turned(90));
 
-  // The popup of the only photo on the map, which opens by itself: the photo's name too, and a turn of its own.
+  // The popup of the only photo on the map, which opens by itself: the photo's name too, and a turn of its own. Its
+  // thumbnail tells a screen reader nothing either, with the photo's name under it.
   const popup = page.locator('.leaflet-popup');
   const inPopup = popup.locator('app-photo-info-viewer');
   const thumbnailInPopup = inPopup.locator('.photo-info-viewer-thumbnail');
   await expect(inPopup.locator('.photo-info-viewer-name')).toHaveText('IMG_4676.JPG');
   await expect(inPopup.locator('.photo-info-viewer-date-time-taken')).toHaveText('2017-12-16 Sat 20:11:22');
+  expect(await accessibilityOf(thumbnailInPopup)).toBeNull();
   await expect(thumbnailInPopup).toHaveCSS('transform', 'none');
   await inPopup.getByRole('button', { name: 'Rotate Thumbnail' }).click();
   await inPopup.getByRole('button', { name: 'Rotate Thumbnail' }).click();
@@ -5936,6 +5978,11 @@ test('a photo of which the app can show no thumbnail says so in a glyph and a tr
   for (const thumbnail of [popup.locator('.photo-cluster-viewer-tile .photo-info-viewer-thumbnail').last(),
     popup.locator('.photo-cluster-viewer-right-pane .photo-info-viewer-thumbnail')])
     await expect.poll(() => shown(thumbnail)).toEqual(noThumbnail);
+  // A screen reader is told so in every place, by Chromium's tree, where the thumbnail of a photo tells it nothing in a
+  // row or a popup (alt="").
+  for (const thumbnail of [scan.locator('.photo-info-viewer-thumbnail'), popup.locator('.photo-cluster-viewer-tile .photo-info-viewer-thumbnail').last(),
+    popup.locator('.photo-cluster-viewer-right-pane .photo-info-viewer-thumbnail')])
+    expect(await accessibilityOf(thumbnail)).toEqual({ role: 'image', name: 'No thumbnail available' });
 });
 test('a JPEG whose EXIF thumbnail lies on its side against the photo shows the thumbnail that the app makes of the photo, upright, at High quality and at Fast', async () => {
   // Windows Photo Viewer of Windows 7 turned the pixels of Unga's photo to portrait, 2448 x 3264, at the orientation 1,
