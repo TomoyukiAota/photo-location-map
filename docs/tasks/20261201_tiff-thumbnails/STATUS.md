@@ -113,7 +113,11 @@ time / the most memory of the process.
 
 - The colors of a TIFF file's ICC profile are not applied: a photo exported in ProPhoto RGB shows a little greyer, and
   CMYK a little more cyan. The page's ImageDecoder could apply the profile if the JPEG carried it.
-- exifr reads the location of MicaSense's TIFF files, but not their DateTimeOriginal, which exiftool reads.
+- exifr reads the location of MicaSense's TIFF files, but not their DateTimeOriginal, which exiftool reads. Done
+  since: the app reads it, and their Make, itself where exifr leaves them out (`withTiffExifTexts` in
+  `src-main/exif/read-exif.ts`).
+- exifr reads nothing of a BigTIFF file's EXIF data. The app reads its DateTimeOriginal and Make itself, as of
+  MicaSense's files, but not its location: BigTIFF is for files above 4 GB, as of GIS, whose location is in GeoKeys.
 - The search for faces looks at a TIFF photo's EXIF thumbnail only, not at the thumbnail that the app now makes.
 - A GeoTIFF's location is in its GeoKeys, which the app does not read, so it is not on the map.
 - The main process checks the real path of a photo (`showablePathIn()`), then opens the file by that path, as it does

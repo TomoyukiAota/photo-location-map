@@ -10,7 +10,7 @@ import { jpegWithCutShortExifThumbnail } from '../../test-util/jpeg-with-cut-sho
 import { jpegWithSwappedExifSize } from '../../test-util/jpeg-with-swapped-exif-size.mjs';
 import { jpegWithoutExifThumbnail } from '../../test-util/jpeg-without-exif-thumbnail.mjs';
 import { repositoryPath } from '../../test-util/repository.js';
-import { jpegOfColor, tiffFile } from '../../test-util/tiff-file.mjs';
+import { jpegOfColor, multispectralBand, tiffFile } from '../../test-util/tiff-file.mjs';
 import { tiffWithDirectoriesAfterPixels } from '../../test-util/tiff-with-directories-after-pixels.mjs';
 
 // TL;DR: What readExif() gives of the test photos, pinned with readerVersion of the photo data cache, so that a change
@@ -54,6 +54,9 @@ const madeTiffs: Record<string, () => Uint8Array> = {
   'A TIFF file with Photoshop\'s thumbnail, turned by its orientation': () => tiffFile({ orientation: 6, dateTime: '2024:04:01 09:30:00',
     location: { latitude: 35.91480277777778, longitude: 139.91087222222222 }, photoshopThumbnail: jpegOfColor(160, 120, [200, 30, 30]),
     pages: [{ width: 64, height: 48, samples: () => [1, 2, 3], compression: 'lzw' }] }),
+  'A TIFF file whose values come right before their directories, as MicaSense\'s cameras write them': () => tiffFile({
+    valuesBeforeDirectories: true, make: 'MicaSense', dateTime: '2022:04:06 18:50:25', orientation: 1,
+    location: { latitude: 47.7036143, longitude: -122.1414373 }, pages: [multispectralBand()] }),
 };
 
 const twoDigits = (value: number) => String(value).padStart(2, '0');
@@ -97,7 +100,7 @@ function pinnableResult(result: ExifReadResult): unknown {
  * with the readerVersion here as it was, would pass without the bump.
  */
 const pinned = {
-  readerVersion: 2,
+  readerVersion: 3,
   results: {
     'test/test-resources/actual-photos/Apple Park/IMG_5769.JPG': {
       parse: 'ok',
@@ -241,6 +244,15 @@ const pinned = {
       },
       frame: null,
       thumbnail: { kind: 'jpeg', width: 120, height: 160 },
+    },
+    'A TIFF file whose values come right before their directories, as MicaSense\'s cameras write them': {
+      parse: 'ok',
+      output: {
+        DateTimeOriginal: { localClock: '2022-04-06 18:50:25.000' }, latitude: 47.70361388888889, longitude: -122.14143611111112,
+        Orientation: 1, Make: 'MicaSense',
+      },
+      frame: null,
+      thumbnail: null,
     },
   },
 };

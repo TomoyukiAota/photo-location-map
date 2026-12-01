@@ -1,12 +1,15 @@
 import assert from 'assert';
 import * as fs from 'fs';
+import { syncBuiltinESMExports } from 'module';
 import * as os from 'os';
 import * as path from 'path';
+import { managedExifr } from '../../../electron-util/managed-exifr.js';
+import { exifrOptions } from '../../../src-main/exif/exifr-options.js';
 import { exifThumbnailJpeg, readExif } from '../../../src-main/exif/read-exif.js';
 import { jpegWithCutShortExifThumbnail } from '../../test-util/jpeg-with-cut-short-exif-thumbnail.mjs';
 import { jpegWithSwappedExifSize } from '../../test-util/jpeg-with-swapped-exif-size.mjs';
 import { repositoryPath } from '../../test-util/repository.js';
-import { jpegOfColor, tiffFile } from '../../test-util/tiff-file.mjs';
+import { jpegOfColor, multispectralBand, tiffFile } from '../../test-util/tiff-file.mjs';
 import { tiffWithDirectoriesAfterPixels } from '../../test-util/tiff-with-directories-after-pixels.mjs';
 
 const resources = repositoryPath('test', 'test-resources');
@@ -82,6 +85,77 @@ describe('readExif (in main process)', () => {
     fs.copyFileSync(kobe, named);
     assert.deepStrictEqual((await readExif(named)).parse === 'ok' && (await readExif(named) as { thumbnail: unknown }).thumbnail,
       { kind: 'jpeg', width: 160, height: 120 });
+  });
+
+  it('gives the date and the make of a TIFF file whose values come right before their directories, as MicaSense\'s cameras write them', async () => {
+    const file = path.join(directory, 'IMG_0001_1.tif');
+    fs.writeFileSync(file, tiffFile({ valuesBeforeDirectories: true, make: 'MicaSense', dateTime: '2022:04:06 18:50:25', orientation: 1,
+      location: { latitude: 47.7036143, longitude: -122.1414373 }, pages: [multispectralBand()] }));
+    // exifr 7.1.3 reads the location, whose values come right after the EXIF directory, which it reads, but neither text.
+    // When this fails, an upgrade of exifr reads them, and readExif() need not read them itself (withTiffExifTexts).
+    const byExifr = await managedExifr.parse(file, exifrOptions);
+    assert.deepStrictEqual([byExifr.DateTimeOriginal, byExifr.Make, Math.round(byExifr.latitude * 1000)], [undefined, undefined, 47704]);
+
+    const result = await readExif(file);
+    assert.strictEqual(result.parse, 'ok');
+    if (result.parse !== 'ok')
+      return;
+    const { DateTimeOriginal, ...rest } = result.output;
+    // In the local time zone, as exifr makes the date of the text of EXIF data.
+    assert(DateTimeOriginal instanceof Date);
+    assert.strictEqual(DateTimeOriginal.getTime(), new Date(2022, 3, 6, 18, 50, 25).getTime());
+    assert.deepStrictEqual({ ...rest, latitude: Math.round(rest.latitude * 1000), longitude: Math.round(rest.longitude * 1000) },
+      { Make: 'MicaSense', Orientation: 1, latitude: 47704, longitude: -122141 });
+    assert.deepStrictEqual([result.frame, result.thumbnail, result.thumbnailError], [null, null, undefined]);
+  });
+
+  it('gives the texts of a TIFF file whose values come before their directories as exifr gives them where it reads them', async () => {
+    const cases: [string, string, boolean][] = [
+      ['MicaSense', '2022:04:06 18:50:25', true],
+      // exifr finds nothing else in the file, which has no location.
+      ['MicaSense', '2022:04:06 18:50:25', false],
+      // Without the NULs that end a text and the spaces around it; the text where it is not a date and a time.
+      [' MicaSense\0 \0', ' 2022:04:06 ', true],
+      ['DJI', 'unknown', true],
+      [' ', '\0', true],
+      [' ', '\0', false],
+    ];
+    for (const [make, dateTime, located] of cases) {
+      const results = [];
+      for (const valuesBeforeDirectories of [false, true]) {
+        const file = path.join(directory, `${valuesBeforeDirectories}.tif`);
+        fs.writeFileSync(file, tiffFile({ valuesBeforeDirectories, make, dateTime, pages: [multispectralBand()],
+          ...located ? { location: { latitude: 47.7036143, longitude: -122.1414373 } } : {} }));
+        const result = await readExif(file);
+        results.push(result.parse === 'ok' ? result.output : result);
+      }
+      // Values right after their directories, which exifr reads, and right before them, which it does not.
+      assert.deepStrictEqual(results[1], results[0], JSON.stringify([make, dateTime, located]));
+    }
+  });
+
+  it('reports a TIFF file that cannot be read for its texts as failed, as one that exifr cannot read, so that the photo is not kept without its date', async () => {
+    const file = path.join(directory, 'IMG_0001_1.tif');
+    fs.writeFileSync(file, tiffFile({ valuesBeforeDirectories: true, make: 'MicaSense', dateTime: '2022:04:06 18:50:25',
+      location: { latitude: 47.7036143, longitude: -122.1414373 }, pages: [multispectralBand()] }));
+    // exifr opens the file first, then src-main/tiff/tiff-file.ts for the texts, which reads open from the ES module
+    // fs/promises, whose exports follow those of fs.promises, which this replaces, once syncBuiltinESMExports() is called.
+    const originalOpen = fs.promises.open;
+    let opens = 0;
+    fs.promises.open = (async (...args: Parameters<typeof originalOpen>) => {
+      if (++opens === 2)
+        throw Object.assign(new Error('EBUSY: resource busy or locked'), { code: 'EBUSY' });
+      return originalOpen(...args);
+    }) as typeof originalOpen;
+    syncBuiltinESMExports();
+    try {
+      const result = await readExif(file);
+      assert.deepStrictEqual([result.parse, result.parse === 'failed' && result.error], ['failed', 'Error: EBUSY: resource busy or locked']);
+    } finally {
+      fs.promises.open = originalOpen;
+      syncBuiltinESMExports();
+    }
+    assert.strictEqual(opens, 2);
   });
 
   it('gives the rotation of a HEIC, and no size of a frame, which only a JPEG has', async () => {
