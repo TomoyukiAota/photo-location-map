@@ -1,4 +1,4 @@
-import { jpegFrameSize, ReadBytes } from './jpeg-segments';
+import { exifSegmentOf, jpegFrameSize, ReadBytes } from './jpeg-segments';
 
 // The segments of a JPEG, as far as jpegFrameSize() reads them; not an image that anything could decode.
 const soi = [0xff, 0xd8];
@@ -60,5 +60,28 @@ describe('jpegFrameSize', () => {
     expect(await jpegFrameSize(readerOf(soi, frameHeader({ height: 0 }), scan).read)).toBeNull();
     expect(await jpegFrameSize(readerOf(soi, frameHeader({ width: 0 }), scan).read)).toBeNull();
     expect(await jpegFrameSize(readerOf(soi, [0xff, 0xc0, 0x00, 0x06, 0x08, 0x0c, 0xc0, 0x09], scan).read)).toBeNull();
+  });
+});
+
+describe('exifSegmentOf', () => {
+  /** A TIFF structure's header, as EXIF data start; not EXIF data that a reader could read further. */
+  const tiff = [0x4d, 0x4d, 0x00, 0x2a, 0x00, 0x00, 0x00, 0x08];
+  /** An APP1 segment of `identifier` and `content`. */
+  const app1Of = (identifier: string, content: number[]) => {
+    const bytes = [...identifier].map(character => character.charCodeAt(0));
+    return [0xff, 0xe1, 0x00, 2 + bytes.length + content.length, ...bytes, ...content];
+  };
+  const exif = app1Of('Exif\0\0', tiff);
+  const xmp = app1Of('http://ns.adobe.com/xap/1.0/\0', [0x3c, 0x3e]);
+
+  it('gives the TIFF structure of the first APP1 segment of EXIF, after other segments and fill bytes', () => {
+    expect([...exifSegmentOf(Uint8Array.from([...soi, ...jfif, ...xmp, 0xff, ...exif, ...frameHeader(), ...scan]))]).toEqual(tiff);
+  });
+
+  it('is null without one before the frame header, for what is not a JPEG, and for a segment that ends past the bytes', () => {
+    expect(exifSegmentOf(Uint8Array.from([...soi, ...jfif, ...frameHeader(), ...exif, ...scan]))).toBeNull();
+    expect(exifSegmentOf(Uint8Array.from([...soi, ...xmp, ...scan]))).toBeNull();
+    expect(exifSegmentOf(Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))).toBeNull();
+    expect(exifSegmentOf(Uint8Array.from([...soi, ...exif.slice(0, exif.length - 1)]))).toBeNull();
   });
 });

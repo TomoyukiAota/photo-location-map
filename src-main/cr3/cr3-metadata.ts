@@ -1,7 +1,28 @@
 import type { FileHandle } from 'node:fs/promises';
 import { managedExifr } from '../../electron-util/managed-exifr.js';
-import { exifrOptions } from '../exif/exifr-options.js';
+import { exifOutputOf } from '../exif/exif-output.js';
+import { tiffExifOfBlocks } from '../tiff/tiff-file.js';
 import { Cr3Container, Cr3FileRange, readCr3Range } from './cr3-container.js';
+
+/** The bytes of a TIFF block of the CR3 file of `handle`; undefined where it has none, or where it cannot be read. */
+async function blockOf(handle: FileHandle, range: Cr3FileRange | undefined): Promise<Buffer | undefined> {
+  if (!range)
+    return undefined;
+  // A damaged block can leave the photo's other blocks, including its location, readable.
+  return readCr3Range(handle, range).catch(() => undefined);
+}
+
+/**
+ * The metadata of a CR3, from its IFD0, ExifIFD and GPSInfo, which Canon writes as TIFF blocks of their own, each with
+ * its directory first, read by the app's TIFF reader (tiffExifOfBlocks in src-main/tiff/tiff-file.ts), by the names
+ * that readExif() gives them (exifOutputOf in src-main/exif/exif-output.ts). What readExif() gives of a CR3 photo
+ * (src-main/exif/read-exif.ts), which the photo data cache keeps: bump readerVersion (src-main/exif/photo-data-cache.ts)
+ * when it changes.
+ */
+export async function readCr3Metadata(handle: FileHandle, metadata: Cr3Container['metadata']): Promise<Record<string, unknown>> {
+  const [ifd0, exif, gps] = await Promise.all([blockOf(handle, metadata.ifd0), blockOf(handle, metadata.exif), blockOf(handle, metadata.gps)]);
+  return exifOutputOf(await tiffExifOfBlocks({ ifd0, exif, gps }));
+}
 
 /**
  * A Canon CR3 stores IFD0, ExifIFD and GPSInfo in separate TIFF blocks. Exifr expects a TIFF's first IFD to point at its
@@ -33,34 +54,17 @@ function withSubdirectory(bytes: Buffer, tag: number): Buffer | undefined {
   return wrapped;
 }
 
-type ParseOptions = Parameters<typeof managedExifr.parse>[1];
-
-async function readDirectory(handle: FileHandle, range: Cr3FileRange | undefined, options: ParseOptions, tag?: number):
-    Promise<Record<string, unknown> | undefined> {
-  if (!range)
-    return undefined;
-  try {
-    const bytes = await readCr3Range(handle, range);
-    const tiff = tag === undefined ? bytes : withSubdirectory(bytes, tag);
-    return tiff && await managedExifr.parse(tiff, options);
-  } catch {
-    // A damaged directory can leave the photo's other directories, including its location, readable.
-    return undefined;
-  }
-}
-
 /**
- * The metadata of a CR3, from its IFD0, ExifIFD and GPSInfo, as exifr reads them with `options`. With exifrOptions,
- * what readExif() gives of a CR3 photo (src-main/exif/read-exif.ts), which the photo data cache keeps: bump
- * readerVersion (src-main/exif/photo-data-cache.ts) when it changes.
+ * Every tag of a CR3's IFD0, ExifIFD and GPSInfo, as exifr reads them with its options of `true`, which Photo Data
+ * Viewer shows of a CR3 photo (src-main/photo-data-viewer/cr3-photo-for-viewer.ts). The app's own reader reads only the
+ * fields that readExif() gives; this goes with exifr (docs/tasks/20261201_exif-library/STATUS.md).
  */
-export async function readCr3Metadata(
-  handle: FileHandle, metadata: Cr3Container['metadata'], options: ParseOptions = exifrOptions,
-): Promise<Record<string, unknown>> {
-  const [ifd0, exif, gps] = await Promise.all([
-    readDirectory(handle, metadata.ifd0, options),
-    readDirectory(handle, metadata.exif, options, 0x8769),
-    readDirectory(handle, metadata.gps, options, 0x8825),
-  ]);
+export async function readCr3MetadataForViewer(handle: FileHandle, metadata: Cr3Container['metadata']): Promise<Record<string, unknown>> {
+  const read = async (range: Cr3FileRange | undefined, tag?: number) => {
+    const bytes = await blockOf(handle, range);
+    const tiff = bytes && (tag === undefined ? bytes : withSubdirectory(bytes, tag));
+    return tiff ? await managedExifr.parse(tiff, true).catch(() => undefined) : undefined;
+  };
+  const [ifd0, exif, gps] = await Promise.all([read(metadata.ifd0), read(metadata.exif, 0x8769), read(metadata.gps, 0x8825)]);
   return { ...ifd0, ...exif, ...gps };
 }

@@ -4,10 +4,13 @@ import * as os from 'os';
 import * as path from 'path';
 import type { GeoLocation } from '../../../src-main/tiff/geotiff-location.js';
 import { maxIccProfileBytes } from '../../../src-main/tiff/icc-profile.js';
-import { exifThumbnailOf, isDecodable, readTiffStructure, sourceForThumbnail, tiffExifTexts, tiffExifThumbnail, tiffGeoLocation, type TiffStructure }
-  from '../../../src-main/tiff/tiff-file.js';
+import { managedExifr } from '../../../electron-util/managed-exifr.js';
+import { exifOutputOf } from '../../../src-main/exif/exif-output.js';
+import { exifrOptions } from '../../../src-main/exif/exifr-options.js';
+import { exifThumbnailOf, isDecodable, readTiffStructure, sourceForThumbnail, tiffExif, tiffExifOfBlocks, tiffExifThumbnail,
+  tiffGeoLocation, type TiffStructure } from '../../../src-main/tiff/tiff-file.js';
 import { rgbIccProfile, srgbColorants } from '../../test-util/icc-profile.mjs';
-import { geoTiffAsGdalWrites, jpegOfColor, tiffFile } from '../../test-util/tiff-file.mjs';
+import { geoTiffAsGdalWrites, jpegOfColor, multispectralBand, tiffFile } from '../../test-util/tiff-file.mjs';
 
 /** An image of one grey, as the test-util writes it, with what else `extra` says. */
 const grey = (width: number, height: number, extra: Record<string, unknown> = {}) =>
@@ -322,10 +325,11 @@ describe('The texts of a TIFF file\'s EXIF data (in main process)', () => {
   afterEach(() => fs.rmSync(folder, { recursive: true, force: true }));
 
   let files = 0;
-  const textsOf = (bytes: Uint8Array) => {
+  const textsOf = async (bytes: Uint8Array) => {
     const file = path.join(folder, `${files++}.tif`);
     fs.writeFileSync(file, bytes);
-    return tiffExifTexts(file);
+    const exif = await tiffExif(file);
+    return exif && { make: exif.make, dateTimeOriginal: exif.dateTimeOriginal };
   };
 
   it('reads Make and DateTimeOriginal where their values are, after or before their directories, in either byte order and in BigTIFF', async () => {
@@ -425,3 +429,137 @@ describe('Where a GeoTIFF is, by the tags of GeoTIFF of its first page (in main 
     assertAtKobe(await locationOf(bytes), 'With counts of 2^31 - 1');
   });
 });
+
+describe('The EXIF data of a TIFF file, as readExif() gives them (in main process)', () => {
+  let folder: string;
+  beforeEach(() => { folder = fs.mkdtempSync(path.join(os.tmpdir(), 'plm-tiff-exif-')); });
+  afterEach(() => fs.rmSync(folder, { recursive: true, force: true }));
+
+  let files = 0;
+  const write = (bytes: Uint8Array) => {
+    const file = path.join(folder, `${files++}.tif`);
+    fs.writeFileSync(file, bytes);
+    return file;
+  };
+  /** What readExif() gave of the file with exifr, its fields of the photo data cache (src-main/exif/read-exif.ts). */
+  const byExifr = async (file: string) => Object.fromEntries(Object.entries(await managedExifr.parse(file, exifrOptions) ?? {})
+    .filter(([key]) => ['DateTimeOriginal', 'ExifImageHeight', 'ExifImageWidth', 'latitude', 'longitude', 'Orientation', 'Make'].includes(key)));
+  const located = (latitude: number, longitude: number) => ({ location: { latitude, longitude } });
+
+  it('gives what exifr gave of the first directory, the EXIF directory and the GPS directory where exifr read them', async () => {
+    const fieldsOfFiles = [
+      { make: 'Apple', dateTime: '2019:03:16 17:29:58', orientation: 6, ...located(37.33255833333334, -122.00566111111111) },
+      { ...located(-28.006441666666667, 153.42967222222222) },
+      { ...located(34.688075, 135.195861), dateTime: '2024:04:01 09:30:00' },
+      { orientation: 3, make: 'DJI' },
+      { dateTime: '2003:08:30' },
+      {},
+    ];
+    for (const littleEndian of [true, false]) {
+      for (const fields of fieldsOfFiles) {
+        const file = write(tiffFile({ littleEndian, ...fields, pages: [grey(64, 48)] }));
+        assert.deepStrictEqual(exifOutputOf(await tiffExif(file)), await byExifr(file), JSON.stringify({ littleEndian, ...fields }));
+      }
+    }
+  });
+
+  it('gives the date and the make of a band whose values come right before their directories, as MicaSense\'s cameras write them, which exifr left out', async () => {
+    const file = write(tiffFile({ valuesBeforeDirectories: true, make: 'MicaSense', dateTime: '2022:04:06 18:50:25', orientation: 1,
+      ...located(47.7036143, -122.1414373), pages: [multispectralBand()] }));
+    const exif = await tiffExif(file);
+    assert.deepStrictEqual({ ...exif, latitude: Math.round(exif.latitude * 1e6), longitude: Math.round(exif.longitude * 1e6) },
+      { make: 'MicaSense', orientation: 1, dateTimeOriginal: '2022:04:06 18:50:25', latitude: 47703614, longitude: -122141436 });
+    const exifr = await byExifr(file);
+    assert.deepStrictEqual([exifr.DateTimeOriginal, exifr.Make], [undefined, undefined], 'exifr 7.1.3 leaves them out.');
+  });
+
+  it('gives the location of a file whose directories come after its first 64 KB, with a GPS directory but no EXIF directory, of which exifr gave nothing', async () => {
+    const file = write(tiffFile({ ...located(-33.8568, 151.2153), pages: [multispectralBand()] }));
+    const { latitude, longitude } = await tiffExif(file);
+    assert.deepStrictEqual([Math.round(latitude * 1e4), Math.round(longitude * 1e4)], [-338568, 1512153]);
+    assert.deepStrictEqual(await byExifr(file), {}, 'exifr 7.1.3 gives nothing of it.');
+  });
+
+  it('gives the EXIF data of a BigTIFF file, of which exifr gave nothing', async () => {
+    const file = write(tiffFile({ bigTiff: true, make: 'MicaSense', dateTime: '2022:04:06 18:50:25', orientation: 1,
+      ...located(47.7036143, -122.1414373), pages: [multispectralBand()] }));
+    const exif = await tiffExif(file);
+    assert.deepStrictEqual([exif.make, exif.dateTimeOriginal, exif.orientation, Math.round(exif.latitude * 1e6)],
+      ['MicaSense', '2022:04:06 18:50:25', 1, 47703614]);
+  });
+
+  it('gives the fields of the other directories where one of them cannot be read, and null for what is not a TIFF file', async () => {
+    const bytes = tiffFile({ make: 'MicaSense', dateTime: '2022:04:06 18:50:25', ...located(47.7036143, -122.1414373), pages: [grey(64, 48)] });
+    const directory = bytes.readUInt32LE(4);
+    const gpsAt = Array.from({ length: bytes.readUInt16LE(directory) }, (_, index) => directory + 2 + 12 * index)
+      .find(at => bytes.readUInt16LE(at) === 0x8825);
+    const brokenGps = Buffer.from(bytes);
+    brokenGps.writeUInt32LE(bytes.length + 100, gpsAt + 8);
+    assert.deepStrictEqual(await tiffExif(write(brokenGps)), { make: 'MicaSense', dateTimeOriginal: '2022:04:06 18:50:25' });
+    assert.strictEqual(await tiffExif(write(jpegOfColor(16, 16, [0, 0, 0]))), null);
+    const brokenFirst = Buffer.from(bytes);
+    brokenFirst.writeUInt32LE(bytes.length + 100, 4);
+    assert.strictEqual(await tiffExif(write(brokenFirst)), null);
+  });
+
+  it('reads the TIFF blocks of a CR3 file from memory, each with its directory first, and nothing of a block that cannot be read', async () => {
+    // Canon writes IFD0, the EXIF directory and the GPS directory as TIFF structures of their own (src-main/cr3/).
+    const ifd0 = blockOf([{ tag: 0x010f, type: 2, values: 'Canon' }, { tag: 0x0112, type: 3, values: [6] }]);
+    const exif = blockOf([{ tag: 0x9003, type: 2, values: '2023:10:27 06:52:37' }, { tag: 0xa002, type: 4, values: [6000] },
+      { tag: 0xa003, type: 3, values: [4000] }]);
+    const gps = blockOf([{ tag: 1, type: 2, values: 'N' }, { tag: 2, type: 5, values: [[30, 1], [47, 1], [841, 100]] },
+      { tag: 3, type: 2, values: 'W' }, { tag: 4, type: 5, values: [[92, 1], [16, 1], [138, 10]] }]);
+    const fields = await tiffExifOfBlocks({ ifd0, exif, gps });
+    assert.deepStrictEqual(fields, { make: 'Canon', orientation: 6, dateTimeOriginal: '2023:10:27 06:52:37', pixelXDimension: 6000,
+      pixelYDimension: 4000, latitude: 30 + 47 / 60 + 8.41 / 3600, longitude: (92 + 16 / 60 + 13.8 / 3600) * -1 });
+    const broken = Uint8Array.from([0x49, 0x49, 0x2a, 0x00, 0xff, 0xff, 0x00, 0x00]);
+    assert.deepStrictEqual(await tiffExifOfBlocks({ ifd0, exif: broken, gps: broken.subarray(0, 3) }), { make: 'Canon', orientation: 6 });
+    assert.deepStrictEqual(await tiffExifOfBlocks({}), {});
+  });
+});
+
+/** An entry of blockOf: a tag of ASCII (2), SHORT (3), LONG (4) or RATIONAL (5), of a text, numbers or pairs of numbers. */
+interface BlockEntry {
+  readonly tag: number;
+  readonly type: 2 | 3 | 4 | 5;
+  readonly values: string | number[] | [number, number][];
+}
+
+/** A little-endian TIFF structure in memory whose one directory, first, has `entries`, as a block of a CR3 file does. */
+function blockOf(entries: BlockEntry[]): Uint8Array {
+  const valuesOf = ({ type, values }: BlockEntry): Buffer => {
+    if (type === 2)
+      return Buffer.from(`${values as string}\0`, 'latin1');
+    const size = { 3: 2, 4: 4, 5: 8 }[type];
+    const bytes = Buffer.alloc((values as unknown[]).length * size);
+    (values as (number | [number, number])[]).forEach((value, index) => {
+      if (type === 3) bytes.writeUInt16LE(value as number, index * 2);
+      else if (type === 4) bytes.writeUInt32LE(value as number, index * 4);
+      else bytes.writeUInt32LE((value as [number, number])[0], index * 8), bytes.writeUInt32LE((value as [number, number])[1], index * 8 + 4);
+    });
+    return bytes;
+  };
+  const directoryEnd = 8 + 2 + 12 * entries.length + 4;
+  const parts = entries.map(valuesOf);
+  const outside = parts.filter(part => part.length > 4);
+  const block = Buffer.alloc(directoryEnd + outside.reduce((sum, part) => sum + part.length, 0));
+  block.write('II', 0, 'latin1');
+  block.writeUInt16LE(42, 2);
+  block.writeUInt32LE(8, 4);
+  block.writeUInt16LE(entries.length, 8);
+  let valueAt = directoryEnd;
+  entries.forEach((entry, index) => {
+    const at = 10 + 12 * index, part = parts[index];
+    block.writeUInt16LE(entry.tag, at);
+    block.writeUInt16LE(entry.type, at + 2);
+    block.writeUInt32LE(entry.type === 2 ? part.length : (entry.values as unknown[]).length, at + 4);
+    if (part.length <= 4) {
+      part.copy(block, at + 8);
+    } else {
+      block.writeUInt32LE(valueAt, at + 8);
+      part.copy(block, valueAt);
+      valueAt += part.length;
+    }
+  });
+  return block;
+}

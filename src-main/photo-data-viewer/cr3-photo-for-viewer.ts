@@ -3,7 +3,7 @@ import type {
   PhotoDataViewerExifValue,
 } from '../../src-shared/photo-data-viewer/photo-data-viewer-bridge.js';
 import { readCr3Container } from '../cr3/cr3-container.js';
-import { readCr3Metadata } from '../cr3/cr3-metadata.js';
+import { readCr3MetadataForViewer } from '../cr3/cr3-metadata.js';
 import { readCr3PreviewFrom } from '../cr3/cr3-preview.js';
 import { readShowableIn } from '../file-server/showable-file.js';
 import { userChosenFolderPaths } from '../ipc/user-chosen-folders.js';
@@ -42,7 +42,7 @@ export async function readCr3PhotoForViewer(filePath: string, name: string): Pro
     const { size, mtimeMs: lastModified } = await handle.stat();
     const container = await readCr3Container(handle);
     const [metadata, preview] = await Promise.all([
-      readCr3Metadata(handle, container.metadata, true),
+      readCr3MetadataForViewer(handle, container.metadata),
       readCr3PreviewFrom(handle, container, true),
     ]);
     return { kind: 'cr3', name, size, lastModified, exif: viewerExif(metadata), preview };
