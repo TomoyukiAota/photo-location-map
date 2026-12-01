@@ -8,6 +8,7 @@ import { readShowableIn } from '../../../src-main/file-server/showable-file.js';
 import type { ExifReadResult } from '../../../src-shared/exif/exif-read-result.js';
 import { heicWithLongerFtyp } from '../../test-util/heic-with-longer-ftyp.mjs';
 import { jpegWithCutShortExifThumbnail } from '../../test-util/jpeg-with-cut-short-exif-thumbnail.mjs';
+import { withExifReplaced } from '../../test-util/jpeg-with-empty-gps-values.mjs';
 import { jpegWithSwappedExifSize } from '../../test-util/jpeg-with-swapped-exif-size.mjs';
 import { repositoryPath } from '../../test-util/repository.js';
 import { geoTiffAsGdalWrites, jpegOfColor, multispectralBand, tiffFile } from '../../test-util/tiff-file.mjs';
@@ -212,7 +213,8 @@ describe('readExif (in main process)', () => {
   });
 
   it('reads a HEIC whose ftyp box is longer than 50 bytes, as an iPhone 17 writes it, as it reads one of the fixtures', async () => {
-    // exifr 7.1.3 alone threw "Unknown file format" for it (electron-util/managed-exifr.js).
+    // exifr 7.1.3 threw "Unknown file format" for it, without its HEIC parser registered again for a longer box, before
+    // ExifReader replaced it (docs/tasks/20261201_exif-library/STATUS.md).
     const demo = repositoryPath('test', 'e2e', 'fixtures', 'demo.heic');
     const heic = heicWithLongerFtyp(fs.readFileSync(demo));
     assert.strictEqual(heic.readUInt32BE(0), 52);
@@ -237,6 +239,35 @@ describe('readExif (in main process)', () => {
       { exif: [2448, 3264], frame: { width: 2448, height: 3264 } },
       { exif: [3264, 2448], frame: { width: 2448, height: 3264 } },
     ]);
+  });
+
+  it('leaves out a field that cannot be read, as a make of a broken entry, and a location of 0/0', async () => {
+    // EXIF data of IFD0, with a make whose entry says that it has 2^31 - 1 bytes, of which ExifReader gives
+    // "<faulty value>", an orientation and a GPS directory, whose latitude and longitude are 0/0, of which exifr made NaN.
+    const gpsOffset = 8 + 2 + 3 * 12 + 4;
+    const valuesOffset = gpsOffset + 2 + 4 * 12 + 4;
+    const tiff = Buffer.alloc(valuesOffset + 2 * 24);
+    tiff.write('II*\0', 0, 'latin1');
+    tiff.writeUInt32LE(8, 4);
+    const entry = (at: number, tag: number, type: number, count: number, value: number) => {
+      tiff.writeUInt16LE(tag, at);
+      tiff.writeUInt16LE(type, at + 2);
+      tiff.writeUInt32LE(count, at + 4);
+      tiff.writeUInt32LE(value, at + 8);
+    };
+    tiff.writeUInt16LE(3, 8);
+    entry(10, 0x010f, 2, 0x7fffffff, 16); // Make
+    entry(22, 0x0112, 3, 1, 6); // Orientation
+    entry(34, 0x8825, 4, 1, gpsOffset); // GPSInfo
+    tiff.writeUInt16LE(4, gpsOffset);
+    entry(gpsOffset + 2, 1, 2, 2, 0x4e); // GPSLatitudeRef, N
+    entry(gpsOffset + 14, 2, 5, 3, valuesOffset); // GPSLatitude, of zeros
+    entry(gpsOffset + 26, 3, 2, 2, 0x45); // GPSLongitudeRef, E
+    entry(gpsOffset + 38, 4, 5, 3, valuesOffset + 24); // GPSLongitude, of zeros
+    const file = path.join(directory, 'broken.JPG');
+    fs.writeFileSync(file, withExifReplaced(fs.readFileSync(kobe), tiff));
+    const result = await readExif(file);
+    assert.deepStrictEqual(result.parse === 'ok' && result.output, { Orientation: 6 });
   });
 
   it('reports a file that cannot be read as failed, with why', async () => {

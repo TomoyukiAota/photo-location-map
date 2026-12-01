@@ -64,6 +64,8 @@ When upgrading a package with an install script, inspect that script and update
 its exact-version entry. `.npmrc` rejects unreviewed scripts during installation.
 `protobufjs`, a dependency of `onnxruntime-web`, has one that only warns about
 the version scheme of a package that depends on it, so it does not run.
+`exifreader` has one that builds a bundle of only the tags that an app lists in
+its `package.json`, which this app does not, so it does not run either.
 
 
 ## Stay on the documented setup

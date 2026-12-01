@@ -795,6 +795,9 @@ function degreesOf(values: number[] | undefined, reference: string | undefined):
     return undefined;
   const [degrees, minutes, seconds] = values;
   const value = degrees + (minutes / 60) + (seconds / (60 * 60));
+  // 0/0, of which exifr made NaN, which no place takes for a location.
+  if (!Number.isFinite(value))
+    return undefined;
   return reference === 'S' || reference === 'W' ? value * -1 : value;
 }
 

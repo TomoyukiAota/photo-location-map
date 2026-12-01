@@ -1,6 +1,6 @@
 // A HEIC whose first box, ftyp, lists more brands than the test fixtures' do, as an iPhone 17 writes its photos: 52
-// bytes, 9 compatible brands, where exifr 7.1.3 takes only a box of at most 50 (electron-util/managed-exifr.js). Made
-// from a HEIC of the test fixtures, so that no such file has to be committed.
+// bytes, 9 compatible brands, where exifr 7.1.3 took only a box of at most 50 (docs/tasks/20261201_exif-library/STATUS.md).
+// Made from a HEIC of the test fixtures, so that no such file has to be committed.
 
 /** The compatible brands of an iPhone 17's HEIC with iOS 26, as the author of exifr's issue 138 reported them: a box of 52 bytes. */
 export const iPhone17CompatibleBrands = ['mif1', 'MiHB', 'MiHA', 'heix', 'MiHE', 'MiPr', 'heic', 'miaf', 'tmap'];

@@ -110,7 +110,31 @@ What was built around exifr's gaps:
    of MicaSense's bands, everything of a BigTIFF file, and the location of a file whose directories come after its first
    64 KB with a GPS directory but no EXIF directory. `readerVersion` is 5. Photo Data Viewer still shows every tag of a
    CR3 photo as exifr reads it (`readCr3MetadataForViewer()`).
-3. ExifReader, at an exact version, for JPEG, HEIF and PNG files, their EXIF thumbnails, the orientation of a CR3's JPEG
-   and the face regions of XMP; exifr and `managed-exifr.js` removed; `readerVersion` bumped.
+3. Done in the third pull request: ExifReader 4.57.0 reads JPEG, HEIF and PNG files (`src-main/exif/photo-tags.ts`),
+   the face regions of a JPEG's XMP and the tags of a CR3 that Photo Data Viewer shows; exifr, `managed-exifr.js` and
+   `exifr-options.ts` are removed, and `readerVersion` is 6.
+   - The first 128 KiB of a file are read through one handle, and more only where ExifReader's `metadataRange` says
+     that the metadata go on, at most 4 reads and 64 MB, the whole file for a HEIF file whose meta box comes after its
+     image. ExifReader's own `length: 'auto'` reads by the path, and throws for a file without metadata, which exifr
+     gave as empty.
+   - A JPEG's thumbnail comes with its EXIF data, rather than from a second open of the file, and its frame from the same
+     handle. HEIF and PNG files get no EXIF thumbnail, as with exifr.
+   - The pinned results are as they were. Of the 906 files of the survey, 586 of them damaged, `readExif()` gave the
+     same of 733. Of the other 173: a JPEG whose EXIF data are an empty GPS directory, which exifr gave the location
+     "NaNNaN", has none of the fields; a thumbnail that exifr threw for, or gave cut short or empty, is none, without an
+     error, which the photo data cache keeps; a location of 0/0 and a value that ExifReader cannot read
+     (`<faulty value>`) are left out; ExifReader read the fields of 3 damaged JPEGs of which exifr lost them; and of 6
+     HEIC files whose major brand was damaged, which exifr took by their compatible brands, ExifReader reads nothing.
+   - The face search finds the regions of an XMP segment that starts within the last 37 bytes before 64 KiB, which
+     exifr lost (exifr's issue 141).
+   - Photo Data Viewer shows the tags of a CR3 photo by ExifReader's names and descriptions, with DateTimeOriginal as a
+     Date and the latitude and the longitude, as exifr gave them, by which it shows the photo's date and place.
+
+## Left for later
+
+- The renderer's names of exifr, which it never used itself: `src/app/shared/exif-fetcher/using-exifr/`,
+  `fetchExifUsingExifr` and the log's `[using exifr]`, which the end-to-end test of the photo data cache reads.
+- WebP and AVIF photos, which ExifReader reads: a decision of their own.
+- The XMP of HEIF files for the face search, and the EXIF thumbnails of HEIF and PNG files, which ExifReader gives.
 
 Not checked: Windows, Linux and a hard disk; a HEIC file of an iPhone 17 itself, rather than `demo.heic` given its box.

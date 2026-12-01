@@ -28,15 +28,16 @@ describe('fetchExifUsingExifr', () => {
     fs.rmSync(directory, { recursive: true, force: true });
   });
 
-  // exifr gives the text "NaNNaN" for such a file, which Leaflet throws on.
-  it('should give no GPS info for a GPS block whose values are empty', async () => {
+  // exifr 7.1.3 gave the text "NaNNaN" for such a file, which Leaflet threw on. ExifReader, which replaced it
+  // (docs/tasks/20261201_exif-library/STATUS.md), gives none of the fields that the app reads: the photo has no Exif.
+  it('should give no EXIF data for a photo whose EXIF data are a GPS block whose values are empty', async () => {
     const filePath = path.join(directory, 'empty-gps.JPG');
     const source = fs.readFileSync(path.join(testResourceDirectory, 'actual-photos', 'Kobe', 'IMG_4676.JPG'));
     fs.writeFileSync(filePath, jpegWithEmptyGpsValues(source));
+    exifReadFailures.clear();
 
-    const exif = await fetchExifUsingExifr(filePath, 0);
-    assert(exif !== null);
-    assert.strictEqual(exif.gpsInfo, undefined);
+    assert.strictEqual(await fetchExifUsingExifr(filePath, 0), null);
+    assert.deepStrictEqual(exifReadFailures.reasons, []);
   });
 
   // An app turned the pixels of Unga's photo by a quarter, and left its thumbnail as it was; in the copy here, it left
@@ -89,8 +90,9 @@ describe('fetchExifUsingExifr', () => {
     assert.deepStrictEqual(exifReadFailures.reasons, []);
   });
 
-  // exifr throws so too for a JPEG whose EXIF data link to the thumbnail's IFD past their end.
-  it('should give the EXIF data of a JPEG whose EXIF data link to the thumbnail past their end, without a thumbnail, counted by why', async () => {
+  // exifr 7.1.3 threw "RangeError: Offset is outside the bounds of the DataView" so too, for a JPEG whose EXIF data
+  // link to the thumbnail's IFD past their end, which was counted as extract-failed. ExifReader finds no thumbnail there.
+  it('should give the EXIF data of a JPEG whose EXIF data link to the thumbnail past their end, without a thumbnail or a failure', async () => {
     const filePath = path.join(directory, 'Trip to Kyoto 0003.JPG');
     const source = fs.readFileSync(path.join(testResourceDirectory, 'actual-photos', 'Kobe', 'IMG_4676.JPG'));
     fs.writeFileSync(filePath, jpegWithThumbnailLinkPastExif(source));
@@ -102,8 +104,7 @@ describe('fetchExifUsingExifr', () => {
     assert(exif.dateTimeOriginal);
     assert.strictEqual(exif.cameraMake, 'Apple');
     assert.strictEqual(exif.thumbnail, undefined);
-    assert.deepStrictEqual(exifReadFailures.reasons,
-      [{ reason: 'extract-failed: RangeError: Offset is outside the bounds of the DataView', files: 1 }]);
+    assert.deepStrictEqual(exifReadFailures.reasons, []);
   });
 
   it('should count a file that cannot be read by why, without its name', async () => {
