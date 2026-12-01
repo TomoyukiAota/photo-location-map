@@ -443,3 +443,12 @@ export function jpegOfColor(width, height, [red, green, blue]) {
   for (let index = 0; index < width * height; index++) rgba.set([red, green, blue, 255], index * 4);
   return Buffer.from(jpegJs.encode({ data: rgba, width, height }, 90).data);
 }
+
+/**
+ * The image of a JPEG, as jpeg-js decodes it, for a TIFF file of a photo: its width, its height and its pixels' RGB.
+ * @returns {TiffImageSpec}
+ */
+export function imageOfJpeg(jpeg) {
+  const { width, height, data } = jpegJs.decode(jpeg, { useTArray: true });
+  return { width, height, samples: (x, y) => [...data.subarray(4 * (y * width + x), 4 * (y * width + x) + 3)] };
+}

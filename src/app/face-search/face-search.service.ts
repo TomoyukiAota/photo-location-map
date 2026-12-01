@@ -8,6 +8,7 @@ import { madeThumbnailUrl } from '../../../src-shared/main-window-schemes';
 import { DirectoryTreeViewDataService } from '../directory-tree-view/directory-tree-view-data.service';
 import { DirectoryTreeViewSelectionService } from '../directory-tree-view/directory-tree-view-selection.service';
 import { HeifThumbnailService } from '../heif-thumbnail/heif-thumbnail.service';
+import { JpegPngThumbnailService, JpegPngThumbnailState } from '../jpeg-png-thumbnail/jpeg-png-thumbnail.service';
 import { Photo } from '../shared/model/photo.model';
 import { SelectedPhotoService } from '../shared/service/selected-photo.service';
 import { FaceDetectorError, FaceDetectorService } from './face-detector.service';
@@ -29,8 +30,21 @@ interface Search {
 
 /** The most photos that the main process reads the metadata of at a time (src-main/face-search/face-regions-ipc-setup.ts). */
 const maxFaceRegionPathsPerRequest = 100;
-/** How often a photo that waits for its HEIF thumbnail looks again whether it is there. */
-const thumbnailWaitIntervalMs = 250;
+/**
+ * How often a photo that waits for the thumbnail that the app makes of it looks again whether it is there (whenMade).
+ * TL;DR: Often, as a look costs next to nothing, and each photo that waits for its thumbnail waits one interval at
+ * least: a TIFF photo's thumbnail in the cache is there only once the app has looked it up, a few milliseconds after
+ * the search asks for it.
+ * Details: On an Apple M5 that ran other work too, the search of 60 TIFF photos of 640x511 took 7.4 to 8.4 s at 250 ms,
+ * whether their thumbnails were in the cache or were made. At 25 ms, it took 1.5 to 2.2 s with them in the cache and
+ * 2.4 to 3.2 s with them to make, against 1.3 to 2.2 s for 60 JPEG photos of the same image in the same runs.
+ */
+const thumbnailWaitIntervalMs = 25;
+/**
+ * The state of a TIFF photo whose thumbnail the app does not make (JpegPngThumbnailService.watch), as of one of which
+ * none could be made: it shows its EXIF thumbnail, or none.
+ */
+const notMade: JpegPngThumbnailState = { kind: 'photoItself' };
 
 /**
  * The Selection menu's Narrow Down to Photos with Faces: the selected photos in which a face is found stay selected,
@@ -41,8 +55,10 @@ const thumbnailWaitIntervalMs = 250;
  * - A photo whose metadata marks a face (src-main/face-search/face-regions.ts) has one without being looked at. The
  *   others are looked at by YuNet (face-detector.service.ts), in an image of 640 pixels at most (face-search-image.ts).
  *   A photo is decoded while the detector looks at the one before, two at a time.
- * - The photos are those selected when the item is chosen. A HEIF photo waits for the thumbnail that the app makes of
- *   it (HeifThumbnailService), of the quality that the settings choose; they come last. A photo whose image cannot be
+ * - The photos are those selected when the item is chosen. A HEIF or TIFF photo waits for the thumbnail that the app
+ *   makes of it (HeifThumbnailService, JpegPngThumbnailService), of the quality and the size that the settings choose;
+ *   they come last. Each is asked for when the search comes to it, as a place asks for the photo that it shows, so that
+ *   two are made for the search at a time, not those of every selected photo at once. A photo whose image cannot be
  *   decoded is not taken for one with a face: the dialog says how many such photos were deselected, and the next
  *   search looks at them again, as what kept them from being looked at may have passed.
  * - When no selected photo has a face, the selection stays, so that the map is not left empty, and the dialog says
@@ -57,6 +73,7 @@ export class FaceSearchService {
   private readonly faceDetector = inject(FaceDetectorService);
   private readonly heifThumbnailService = inject(HeifThumbnailService);
   private readonly imageDecoder = inject(FaceSearchImageDecoder);
+  private readonly jpegPngThumbnailService = inject(JpegPngThumbnailService);
   private readonly selectedPhotoService = inject(SelectedPhotoService);
   private readonly selectionService = inject(DirectoryTreeViewSelectionService);
 
@@ -176,10 +193,13 @@ export class FaceSearchService {
       report();
     }
 
-    // The others, the HEIF photos last, as their thumbnails may still be being made.
+    // The others, the HEIF and TIFF photos last, as their thumbnails may still be being made.
     const toDetect = photos.filter(photo => !this.outcomes.has(photo.path));
-    const isHeif = (photo: Photo) => faceSearchImageKindOf(photo) === 'generatedThumbnail';
-    const queue = [...toDetect.filter(photo => !isHeif(photo)), ...toDetect.filter(isHeif)];
+    const waitsForThumbnail = (photo: Photo) => {
+      const kind = faceSearchImageKindOf(photo);
+      return kind === 'heifThumbnail' || kind === 'tiffThumbnail';
+    };
+    const queue = [...toDetect.filter(photo => !waitsForThumbnail(photo)), ...toDetect.filter(waitsForThumbnail)];
     let next = 0;
     let failure: unknown;
     const notLookedAt = new Set<string>();
@@ -222,12 +242,13 @@ export class FaceSearchService {
     let url: string;
     if (kind === 'none') {
       return 'failed';
-    } else if (kind === 'generatedThumbnail') {
-      const thumbnailUrl = await this.heifThumbnailOf(photo, search);
+    } else if (kind === 'heifThumbnail' || kind === 'tiffThumbnail') {
+      const thumbnailUrl = kind === 'heifThumbnail' ? await this.heifThumbnailOf(photo, search)
+        : await this.tiffThumbnailOf(photo, search);
       if (thumbnailUrl === undefined)
         return undefined;
       if (thumbnailUrl === null)
-        return 'failed'; // As a thumbnail that could not be made, which was the address of a file that is not there.
+        return 'failed'; // No thumbnail could be made, and the page has no other image of the photo.
       url = thumbnailUrl;
     } else {
       url = faceSearchImageUrlOf(photo, kind);
@@ -253,22 +274,58 @@ export class FaceSearchService {
   }
 
   /**
+   * The state of the thumbnail that the app makes of a photo, which `look` asks for and gives, once it is no longer
+   * pending; undefined when the search is canceled meanwhile.
+   * TL;DR: `look` asks for the thumbnail each time, which the services do nothing for where it is made or being made.
+   * Details: The services forget the thumbnails when the settings of their quality or size are saved, and make again
+   * those that are asked for. The places that show a photo ask for it again at once, but nothing would ask for a photo
+   * that no place shows, which the search would wait for until it is canceled.
+   */
+  private async whenMade<State extends { readonly kind: string }>(look: () => State, search: Search)
+    : Promise<Exclude<State, { readonly kind: 'pending' }> | undefined> {
+    for (;;) {
+      if (search.canceled)
+        return undefined;
+      const state = look();
+      if (state.kind !== 'pending')
+        return state as Exclude<State, { readonly kind: 'pending' }>;
+      await new Promise(resolve => setTimeout(resolve, thumbnailWaitIntervalMs));
+    }
+  }
+
+  /**
    * The address of the thumbnail that the app makes of a HEIF photo, once it is made: of the quality that the settings
    * choose (HeifThumbnailService), or the cache's file, which is not there when the main process could not make it.
    * Null when none could be made at all, and undefined when the search is canceled meanwhile.
    */
   private async heifThumbnailOf(photo: Photo, search: Search): Promise<string | null | undefined> {
-    this.heifThumbnailService.watch(photo.path);
-    let state = this.heifThumbnailService.stateOf(photo.path);
-    while (state.kind === 'pending' && !search.canceled) {
-      await new Promise(resolve => setTimeout(resolve, thumbnailWaitIntervalMs));
-      state = this.heifThumbnailService.stateOf(photo.path);
-    }
-    if (search.canceled || state.kind === 'pending')
+    const state = await this.whenMade(() => {
+      this.heifThumbnailService.watch(photo.path);
+      return this.heifThumbnailService.stateOf(photo.path);
+    }, search);
+    if (state === undefined)
       return undefined;
     if (state.kind === 'failed')
       return null;
     return state.kind === 'decoded' ? state.url : madeThumbnailUrl(state.filePath, state.longerSide);
+  }
+
+  /**
+   * The address of the thumbnail that the app makes of a TIFF photo (JpegPngThumbnailService), once it is made: in the
+   * cache, or an object URL where the cache could not keep it. Where the app makes none, as in fast of a photo with an
+   * EXIF thumbnail that a place may show, or none could be made, that of its EXIF thumbnail, which a place shows then,
+   * and null where it has none. Undefined when the search is canceled meanwhile.
+   */
+  private async tiffThumbnailOf(photo: Photo, search: Search): Promise<string | null | undefined> {
+    const thumbnails = this.jpegPngThumbnailService;
+    const state = await this.whenMade(() => thumbnails.watch(photo.path) ? thumbnails.stateOf(photo.path) : notMade, search);
+    if (state === undefined)
+      return undefined;
+    if (state.kind === 'cached')
+      return madeThumbnailUrl(state.filePath, state.longerSide);
+    if (state.kind === 'decoded')
+      return state.url;
+    return photo.exif?.thumbnail?.url ?? null;
   }
 
   private showDialog(state: FaceSearchDialogState): void {
