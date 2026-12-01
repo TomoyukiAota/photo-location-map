@@ -207,8 +207,8 @@
     "appearance": {
       "title": "Välimus",
       "showStatusBar": "Kuva olekuriba",
-      "groupPhotoMarkers": "Rühmita fotomarkerid",
-      "autoOpenSinglePhotoAfterZoomIn": "Pärast kaardi suurendamist kuva foto automaatselt, kui kaardil on ainult üks fotomarker",
+      "groupPhotoMarkers": "Rühmita fotode nööpnõelad",
+      "autoOpenSinglePhotoAfterZoomIn": "Pärast kaardi suurendamist kuva foto automaatselt, kui kaardil on ainult üks foto nööpnõel",
       "stickyFolders": {
         "title": "Kinnitatud kaustad",
         "description": "Ülemkaustade kuvamise seaded kaustapuu kerimise ajal.",

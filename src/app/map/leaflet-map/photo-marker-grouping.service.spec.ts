@@ -8,7 +8,7 @@ describe('PhotoMarkerGroupingService', () => {
   beforeEach(() => TestBed.configureTestingModule({}));
   afterEach(() => currentUserSettings.groupPhotoMarkers = savedGroupPhotoMarkers);
 
-  it('starts from the Group photo markers setting', () => {
+  it('starts from the Group photo pins setting', () => {
     currentUserSettings.groupPhotoMarkers = 'false';
 
     expect(TestBed.inject(PhotoMarkerGroupingService).grouped()).toBe(false);

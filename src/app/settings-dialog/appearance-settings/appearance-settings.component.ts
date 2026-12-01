@@ -29,7 +29,7 @@ const leftOutLabels: Record<StickyFolderRowsLeftOut, TranslationKey> = {
 /**
  * The Appearance tab: the status bar, the grouping of the photo markers on the map, the automatic opening of a photo
  * popup after zooming in, and the rows the folder tree keeps at its top when scrolled. Show status bar and Group photo
- * markers change what the window shows now, so they apply while they are changed, and Cancel restores them
+ * pins change what the window shows now, so they apply while they are changed, and Cancel restores them
  * (RestoreSettingsService). The other settings, of what happens once the map is zoomed in or the folder tree is
  * scrolled, apply once saved (SettingsDialogComponent).
  */

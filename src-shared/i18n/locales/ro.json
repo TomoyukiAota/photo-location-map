@@ -207,8 +207,8 @@
     "appearance": {
       "title": "Aspect",
       "showStatusBar": "Afișează bara de stare",
-      "groupPhotoMarkers": "Grupează marcatoarele fotografiilor",
-      "autoOpenSinglePhotoAfterZoomIn": "Afișează automat fotografia după mărirea hărții dacă există un singur marcator de fotografie",
+      "groupPhotoMarkers": "Grupează indicatoarele fotografiilor",
+      "autoOpenSinglePhotoAfterZoomIn": "Afișează automat fotografia după mărirea hărții dacă există un singur indicator de fotografie",
       "stickyFolders": {
         "title": "Dosare fixate",
         "description": "Setări pentru afișarea dosarelor părinte în timpul derulării arborelui de dosare.",

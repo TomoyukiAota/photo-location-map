@@ -207,8 +207,8 @@
     "appearance": {
       "title": "Izgled",
       "showStatusBar": "Prikaži statusnu traku",
-      "groupPhotoMarkers": "Grupiraj oznake fotografija",
-      "autoOpenSinglePhotoAfterZoomIn": "Automatski prikaži fotografiju nakon povećavanja prikaza karte ako je na njoj samo jedna oznaka fotografije",
+      "groupPhotoMarkers": "Grupiraj pribadače fotografija",
+      "autoOpenSinglePhotoAfterZoomIn": "Automatski prikaži fotografiju nakon povećavanja prikaza karte ako je na njoj samo jedna pribadača fotografije",
       "stickyFolders": {
         "title": "Prikvačene mape",
         "description": "Postavke prikaza nadređenih mapa pri pomicanju stabla mapa.",

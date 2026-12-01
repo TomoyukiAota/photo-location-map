@@ -207,8 +207,8 @@
     "appearance": {
       "title": "दिखावट",
       "showStatusBar": "स्टेटस बार दिखाएँ",
-      "groupPhotoMarkers": "फ़ोटो के मार्कर समूहीकृत करें",
-      "autoOpenSinglePhotoAfterZoomIn": "ज़ूम इन करने के बाद अगर सिर्फ़ एक फ़ोटो मार्कर है, तो फ़ोटो अपने आप दिखाएँ",
+      "groupPhotoMarkers": "फ़ोटो के पिन समूहीकृत करें",
+      "autoOpenSinglePhotoAfterZoomIn": "ज़ूम इन करने के बाद अगर सिर्फ़ एक फ़ोटो पिन है, तो फ़ोटो अपने आप दिखाएँ",
       "stickyFolders": {
         "title": "पिन किए गए फ़ोल्डर",
         "description": "फ़ोल्डर ट्री को स्क्रॉल करते समय पैरेंट फ़ोल्डर दिखाने की सेटिंग।",

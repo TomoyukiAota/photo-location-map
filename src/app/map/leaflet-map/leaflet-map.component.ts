@@ -183,7 +183,7 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
         this.updateMap([...pinnedPhotos]);
       });
     }, { injector: this.injector });
-    // Groups the markers or ungroups them as the Group photo markers setting changes, which the settings dialog does
+    // Groups the markers or ungroups them as the Group photo pins setting changes, which the settings dialog does
     // while its checkbox is changed, and as Cancel there restores it.
     effect(() => {
       const grouped = this.photoMarkerGroupingService.grouped();
