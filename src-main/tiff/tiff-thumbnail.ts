@@ -33,7 +33,7 @@ export async function readTiffJpegForThumbnail({ handle, path: filePath }: Showa
       const bytes = await readAt(handle, source.jpeg.offset, source.jpeg.length);
       return isCutShort(bytes) ? null : { bytes, orientation: structure.orientation, lastModified };
     }
-    const bytes = await decodeTiffThumbnail(filePath, source.image, structure.littleEndian, longerSide, version);
+    const bytes = await decodeTiffThumbnail(filePath, source.image, structure.littleEndian, longerSide, version, structure.iccProfile);
     return { bytes, orientation: structure.orientation, lastModified };
   } catch (error) {
     // The page shows the file's EXIF thumbnail then, where it has one, or the image that says that there is none.
