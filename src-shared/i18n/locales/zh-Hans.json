@@ -278,7 +278,7 @@
     },
     "cache": {
       "title": "缩略图缓存",
-      "generationRequired": "EXIF 中没有足够大的缩略图的 JPEG/PNG 文件，以及这台计算机的图形硬件无法解码的<heifLink>HEIF 文件</heifLink>，需要生成缩略图，而生成需要一些时间。",
+      "generationRequired": "EXIF 中没有足够大的缩略图的 JPEG/PNG/TIFF 文件，以及这台计算机的图形硬件无法解码的<heifLink>HEIF 文件</heifLink>，需要生成缩略图，而生成需要一些时间。",
       "thereforeCached": "因此，生成的缩略图会被缓存。",
       "usedNextTime": "下次起将使用缓存，不再重新生成缩略图。",
       "size": "缓存大小：",

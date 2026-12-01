@@ -278,7 +278,7 @@
     },
     "cache": {
       "title": "Thumbnail Cache",
-      "generationRequired": "Thumbnail generation is required for JPEG/PNG files without a large enough thumbnail in their EXIF data, and for <heifLink>HEIF files</heifLink> that this computer cannot decode with its graphics hardware, but it takes time.",
+      "generationRequired": "Thumbnail generation is required for JPEG/PNG/TIFF files without a large enough thumbnail in their EXIF data, and for <heifLink>HEIF files</heifLink> that this computer cannot decode with its graphics hardware, but it takes time.",
       "thereforeCached": "Therefore, the generated thumbnails are cached.",
       "usedNextTime": "The cache will be used from the next time to skip thumbnail generation.",
       "size": "Cache size:",
