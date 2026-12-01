@@ -218,9 +218,13 @@ class TiffReader {
     return Number(value);
   }
 
-  /** The entries of `tags`, those that the thumbnail needs by default, of the directory at `offset`, and where the next one is. */
+  /**
+   * The entries of `tags`, those that the thumbnail needs by default, of the directory at `offset`, and where the next
+   * one is. Throws for an entry whose count or offset is past what a number holds, as of a broken BigTIFF file, but
+   * leaves out one of the ICC profile, which only gives the thumbnail its colors, as the profile was before it was read.
+   */
   public async directory(offset: number, tags = neededTags): Promise<{ entries: Map<number, Entry>, next: number }> {
-    const countBytes = this.big ? 8 : 2, entryBytes = this.big ? 20 : 12, inlineBytes = this.big ? 8 : 4;
+    const countBytes = this.big ? 8 : 2, entryBytes = this.big ? 20 : 12;
     const count = this.big ? this.u64(await this.read(offset, 8), 0) : this.u16(await this.read(offset, 2), 0);
     if (count > maxEntriesPerDirectory)
       throw new TiffFormatError(`A directory says that it has ${count} entries.`);
@@ -231,14 +235,24 @@ class TiffReader {
       const tag = this.u16(body, at), type = this.u16(body, at + 2);
       if (!tags.has(tag) || !typeSizes[type])
         continue;
-      const valueCount = this.big ? this.u64(body, at + 4) : this.u32(body, at + 4);
-      const field = at + (this.big ? 12 : 8);
-      const fits = valueCount * typeSizes[type] <= inlineBytes;
-      entries.set(tag, fits ? { type, count: valueCount, valueOffset: -1, inline: body.subarray(field, field + inlineBytes) }
-        : { type, count: valueCount, valueOffset: this.big ? this.u64(body, field) : this.u32(body, field) });
+      try {
+        entries.set(tag, this.entryAt(body, at, type));
+      } catch (error) {
+        if (!(tag === tiffTag.iccProfile && error instanceof TiffFormatError))
+          throw error;
+      }
     }
     const nextAt = count * entryBytes;
     return { entries, next: this.big ? this.u64(body, nextAt) : this.u32(body, nextAt) };
+  }
+
+  /** The entry of `type` at `at` of a directory's `body`; throws where its count or offset is past what a number holds. */
+  private entryAt(body: Buffer, at: number, type: number): Entry {
+    const inlineBytes = this.big ? 8 : 4;
+    const count = this.big ? this.u64(body, at + 4) : this.u32(body, at + 4);
+    const field = at + (this.big ? 12 : 8);
+    return count * typeSizes[type] <= inlineBytes ? { type, count, valueOffset: -1, inline: body.subarray(field, field + inlineBytes) }
+      : { type, count, valueOffset: this.big ? this.u64(body, field) : this.u32(body, field) };
   }
 
   /** Takes `bytes` of values from what may be read of the file's directories, or throws. */

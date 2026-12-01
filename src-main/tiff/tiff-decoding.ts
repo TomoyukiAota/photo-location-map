@@ -115,8 +115,16 @@ function countsOf(size: number, outSize: number): Uint32Array {
   return counts;
 }
 
-/** How the samples of a pixel become the channels of the box filter: CMYK's inks are added as they are, 4 of them. */
-type Coding = 'rgb' | 'grey' | 'palette' | 'cmyk' | 'plane';
+/**
+ * How the samples of a pixel become the channels of the box filter. CMYK's become RGB without the ink's profile; or,
+ * where the file's profile is applied, are added as they are, 4 inks, which toRgba converts through it.
+ * TL;DR: Through the profile, the inks are averaged and each pixel of the thumbnail converted, as converting each pixel
+ * of the image would take about 1.6 s for 12 megapixels (icc-conversion.ts).
+ * Details: Without the profile, each pixel of the image is converted, then the colors averaged, as before profiles were
+ * applied: a pixel of cyan and one of black make a dark cyan, (0, 128, 128), where their inks averaged would make
+ * (64, 128, 128).
+ */
+type Coding = 'rgb' | 'grey' | 'palette' | 'cmyk' | 'inks' | 'plane';
 
 function codingOf({ compression, photometric, planar }: TiffImage): Coding {
   if (compression === 7)
@@ -263,8 +271,10 @@ export async function decodeTiffImage(read: ReadPart, image: TiffImage, littleEn
   const blocks = blocksOf(image);
   if (!blocks)
     throw new Error(`The image's strips or tiles are not as its directory says, or one is larger than ${maxBlockBytes} bytes.`);
-  const coding = codingOf(image);
-  const channels = coding === 'grey' ? 1 : coding === 'cmyk' ? 4 : 3;
+  // The conversion of the file's profile, where it is of the image's colors.
+  const applied = conversion?.colorSpace === profileColorSpaceOf(image) ? conversion : undefined;
+  const coding: Coding = codingOf(image) === 'cmyk' && applied ? 'inks' : codingOf(image);
+  const channels = coding === 'grey' ? 1 : coding === 'inks' ? 4 : 3;
   const box = new BoxFilter(width, height, channels, longerSide);
   const { sums } = box;
   const maxValue = 2 ** blocks.bits - 1;
@@ -326,8 +336,16 @@ export async function decodeTiffImage(read: ReadPart, image: TiffImage, littleEn
             sums[sum + 2] += colorMap[2 * entries + index] / 257;
             break;
           }
-          case 'cmyk':
-            // The inks, from 0 for none to 255, which toRgba converts.
+          case 'cmyk': {
+            // Without the ink's profile: the colors are near, a little more of cyan in a blue sky.
+            const black = 1 - values[at + 3] / maxValue;
+            sums[sum] += (1 - values[at] / maxValue) * black * 255;
+            sums[sum + 1] += (1 - values[at + 1] / maxValue) * black * 255;
+            sums[sum + 2] += (1 - values[at + 2] / maxValue) * black * 255;
+            break;
+          }
+          case 'inks':
+            // The inks, from 0 for none to 255, which toRgba converts through the profile.
             sums[sum] += values[at] * 255 / maxValue;
             sums[sum + 1] += values[at + 1] * 255 / maxValue;
             sums[sum + 2] += values[at + 2] * 255 / maxValue;
@@ -384,7 +402,6 @@ export async function decodeTiffImage(read: ReadPart, image: TiffImage, littleEn
           addRow(row * blocks.rowBytes, y0 + row, x0, columns, plane);
       }
   }
-  const applied = conversion?.colorSpace === profileColorSpaceOf(image) ? conversion : undefined;
   return { width: box.outWidth, height: box.outHeight, rgba: toRgba(box, coding, maxValue, blocks.bits, signed, applied) };
 }
 
@@ -411,10 +428,7 @@ function stretchRange(averages: Float64Array, bits: number, signed: boolean): [n
   return [low, high > low ? high : low + 1];
 }
 
-/**
- * The averages of the box filter as RGBA: of CMYK and grey through `conversion` where it is given, of the file's ICC
- * profile; of CMYK otherwise without the ink's profile, whose colors are near, a little more of cyan in a blue sky.
- */
+/** The averages of the box filter as RGBA: of CMYK's inks and grey through `conversion` where it is given, of the file's ICC profile. */
 function toRgba(box: BoxFilter, coding: Coding, maxValue: number, bits: number, signed: boolean, conversion?: SrgbConversion): Uint8Array {
   const averages = box.averages();
   const pixels = box.outWidth * box.outHeight;
@@ -438,16 +452,12 @@ function toRgba(box: BoxFilter, coding: Coding, maxValue: number, bits: number, 
     }
     return rgba;
   }
-  if (coding === 'cmyk') {
+  if (coding === 'inks') {
     const inks = new Float64Array(4);
     for (let pixel = 0; pixel < pixels; pixel++) {
       for (let ink = 0; ink < 4; ink++)
         inks[ink] = averages[pixel * 4 + ink] / 255;
-      if (conversion)
-        conversion.convert(inks, rgb);
-      else
-        for (let channel = 0; channel < 3; channel++)
-          rgb[channel] = (1 - inks[channel]) * (1 - inks[3]);
+      conversion.convert(inks, rgb);
       for (let channel = 0; channel < 3; channel++)
         rgba[pixel * 4 + channel] = Math.round(rgb[channel] * 255);
       rgba[pixel * 4 + 3] = 255;

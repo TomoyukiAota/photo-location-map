@@ -39,8 +39,8 @@ the app's box filter and ColorSync differ:
 | `Apple Park` exported by Photos, in Display P3 | +5.0 / −0.9 / +0.4 | 0.0 / −0.3 / −0.1 |
 | `Kobe` in ProPhoto RGB, 16 bits | −1.5 / −6.3 / −7.0 | +1.1 / +1.8 / +1.1 |
 | `Kobe` in Adobe RGB | +7.8 / +4.7 / +4.9 | +0.2 / +0.3 / +0.5 |
-| `Unga` in Generic CMYK Profile | −7.5 / +9.4 / +36.2 | −1.7 / −0.2 / +0.2 |
-| `Kobe` in Generic CMYK Profile | −7.8 / −1.4 / +3.1 | −2.0 / −1.0 / −0.3 |
+| `Unga` in Generic CMYK Profile | −6.9 / +10.2 / +36.8 | −1.6 / 0.0 / +0.5 |
+| `Kobe` in Generic CMYK Profile | −6.7 / −0.2 / +4.2 | −1.8 / −0.6 / 0.0 |
 | `Kobe` in Generic Gray Profile (gamma 1.8) | −7.2 each | +1.1 each |
 
 ## How Chromium applies a JPEG's profile
@@ -65,14 +65,18 @@ Measured in Electron 45.3.2's page, with JPEGs of the chart as ImageIO writes th
   without reading it, as it reads the directories of every TIFF file of a folder; up to 16.7 MB, as 255 APP2
   segments hold. The utility process reads it, with the image, from the file that it checks is the one whose
   directories were read (`decodeToJpeg()` in `src-main/tiff/tiff-thumbnail-worker.ts`). The first page's profile is
-  that of its reduced copies too, whose directories have none.
+  that of its reduced copies too, whose directories have none. An entry of the profile whose count or offset is past
+  what a number holds, as of a broken BigTIFF file, leaves out the profile, not the file's thumbnail.
 - A profile of RGB: the JPEG carries it in APP2 segments, and the page's decoder applies it
   (`src-main/tiff/icc-profile.ts`). It describes RGB, a palette and JPEG's YCbCr, as the decoding gives them.
 - A profile of CMYK or of grey: the utility process converts the colors to sRGB through it
   (`src-main/tiff/icc-conversion.ts`), through its AToB0 table (lut8, lut16 or lutAToB, of ICC's versions 2 and 4)
-  or a grey's grayTRC, to the PCS and then to sRGB, as ColorSync does. CMYK's inks are averaged by the box filter, and
-  each pixel of the thumbnail converted: about 130 ns a pixel on an Apple M5 with other work running, 16 ms for a
-  thumbnail of 400 pixels and 0.4 s for one of 2,000; grey through a table of 256.
+  or a grey's grayTRC, read within the size of its tag as skcms reads it, to the PCS and then to sRGB, as ColorSync
+  does. CMYK's inks are averaged by the box filter, and each pixel of the thumbnail converted: about 130 ns a pixel on
+  an Apple M5 with other work running, 16 ms for a thumbnail of 400 pixels and 0.4 s for one of 2,000, where
+  converting each pixel of the image would take 1.6 s for 12 megapixels. Grey goes through a table of 256. CMYK
+  without a profile is shown as before: each pixel of the image converted without the ink's profile, then the colors
+  averaged.
 - A profile of other colors than the image's is left out, as Chromium leaves it out, as is one that is not a profile,
   or that the conversion cannot read. So is a profile of grey for a band of more than 8 bits, or signed, whose values
   are stretched (`profileColorSpaceOf()` in `src-main/tiff/tiff-decoding.ts`).

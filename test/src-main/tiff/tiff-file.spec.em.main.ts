@@ -101,6 +101,25 @@ describe('The structure of a TIFF file for its thumbnail (in main process)', () 
     }
   });
 
+  it('leaves out the ICC profile, rather than the file, where its entry\'s count or offset is past what a number holds, as of a broken BigTIFF file', async () => {
+    const bytes = tiffFile({ bigTiff: true, iccProfile: rgbIccProfile(srgbColorants), pages: [grey(64, 48)] });
+    // BigTIFF's first directory: its count of 8 bytes, then entries of 20, each a tag, a type, a count and an offset.
+    const directory = Number(bytes.readBigUInt64LE(8));
+    const entryOf = (tag: number) => Array.from({ length: Number(bytes.readBigUInt64LE(directory)) }, (_, index) => directory + 8 + 20 * index)
+      .find(at => bytes.readUInt16LE(at) === tag);
+    const broken = (tag: number, field: number) => {
+      const copy = Buffer.from(bytes);
+      copy.writeBigUInt64LE(2n ** 53n, entryOf(tag) + field);
+      return copy;
+    };
+    for (const field of [4, 12]) {
+      const structure = await structureOf(broken(34675, field));
+      assert.deepStrictEqual([structure.images.length, structure.iccProfile], [1, undefined], `the profile's ${field === 4 ? 'count' : 'offset'}`);
+    }
+    // The strips' offsets, which the image needs, as before.
+    assert.strictEqual(await structureOf(broken(273, 4)), null);
+  });
+
   it('finds Photoshop\'s thumbnail and the JPEG that an IFD1 points to as EXIF puts one, and the JPEG that a place shows as the thumbnail that the file holds', async () => {
     const photoshop = jpegOfColor(160, 120, [200, 30, 30]);
     const withPhotoshop = await structureOf(tiffFile({ photoshopThumbnail: photoshop, pages: [grey(400, 300)] }));

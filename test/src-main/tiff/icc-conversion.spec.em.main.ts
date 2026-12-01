@@ -55,20 +55,26 @@ describe('Converting the colors of CMYK and grey to sRGB through an ICC profile 
   it('converts nothing of RGB, whose profile the page applies, nor of a profile that it cannot read', () => {
     assert.strictEqual(srgbConversionOf(rgbIccProfile(srgbColorants)), undefined);
     const profile = cmykIccProfile(labOfInks);
-    const tags = new Map(Array.from({ length: profile.readUInt32BE(128) }, (_, index) =>
-      [profile.toString('latin1', 132 + 12 * index, 136 + 12 * index), profile.readUInt32BE(136 + 12 * index)]));
+    // Where each tag's entry in the table of tags is, and where its data are.
+    const entries = new Map(Array.from({ length: profile.readUInt32BE(128) }, (_, index) =>
+      [profile.toString('latin1', 132 + 12 * index, 136 + 12 * index), 132 + 12 * index]));
+    const dataAt = (signature: string) => profile.readUInt32BE(entries.get(signature) + 4);
     const changed = (change: (copy: Buffer) => void) => {
       const copy = Buffer.from(profile);
       change(copy);
       return copy;
     };
     for (const [what, broken] of [
-      ['a table of another type', changed(copy => copy.write('mBA ', tags.get('A2B0'), 'latin1'))],
-      ['a table of 3 inputs', changed(copy => { copy[tags.get('A2B0') + 8] = 3; })],
+      ['a table of another type', changed(copy => copy.write('mBA ', dataAt('A2B0'), 'latin1'))],
+      ['a table of 3 inputs', changed(copy => { copy[dataAt('A2B0') + 8] = 3; })],
       ['a PCS of neither XYZ nor Lab', changed(copy => copy.write('RGB ', 20, 'latin1'))],
-      ['a table past the end', profile.subarray(0, tags.get('A2B0') + 60)],
+      ['a table past the end', profile.subarray(0, dataAt('A2B0') + 60)],
+      // Its data are all there, but its tag says that it has fewer, as skcms takes them.
+      ['a table larger than its tag', changed(copy => copy.writeUInt32BE(60, entries.get('A2B0') + 8))],
       ['a header only', profile.subarray(0, 100)],
     ] as const)
       assert.strictEqual(srgbConversionOf(broken), undefined, what);
+    // A tag that it does not read, broken, is of no matter.
+    assert.notStrictEqual(srgbConversionOf(changed(copy => copy.writeUInt32BE(0xffff_fff0, entries.get('desc') + 4))), undefined, 'a broken description');
   });
 });

@@ -24,7 +24,8 @@ type Curve = (value: number) => number;
 
 const clamp = (value: number) => value < 0 ? 0 : value > 1 ? 1 : value;
 const identity: Curve = value => value;
-const signatureAt = (view: DataView, at: number) => String.fromCharCode(...new Uint8Array(view.buffer, view.byteOffset + at, 4));
+const signatureAt = (view: DataView, at: number) =>
+  String.fromCharCode(view.getUint8(at), view.getUint8(at + 1), view.getUint8(at + 2), view.getUint8(at + 3));
 const s15Fixed16At = (view: DataView, at: number) => view.getInt32(at) / 65536;
 /** Whether `count` values of `bytes` each from `at` are in the profile, before they are allocated. */
 const fits = (view: DataView, at: number, count: number, bytes: number) => at >= 0 && at + count * bytes <= view.byteLength;
@@ -268,7 +269,7 @@ function lutConversion(lut: Lut, colorSpace: 'GRAY' | 'CMYK'): SrgbConversion {
 /**
  * The conversion of the colors of an ICC profile of CMYK or of grey to sRGB; undefined for a profile of other colors, or
  * that it cannot read: whose PCS is neither XYZ nor Lab, or whose table, or curve of grey, is of a type that it does
- * not take, or is past the end of the profile.
+ * not take, or larger than its tag, or past the end of the profile.
  */
 export function srgbConversionOf(profile: Uint8Array): SrgbConversion | undefined {
   const view = new DataView(profile.buffer, profile.byteOffset, profile.byteLength);
@@ -277,19 +278,31 @@ export function srgbConversionOf(profile: Uint8Array): SrgbConversion | undefine
     const pcs = signatureAt(view, 20);
     if ((colorSpace !== 'CMYK' && colorSpace !== 'GRAY') || (pcs !== 'XYZ ' && pcs !== 'Lab '))
       return undefined;
-    const tags = new Map<string, number>();
-    for (let index = 0, count = view.getUint32(128); index < count && fits(view, 132 + index * 12, 1, 12); index++)
-      tags.set(signatureAt(view, 132 + index * 12), view.getUint32(136 + index * 12));
+    const tags = new Map<string, { readonly offset: number, readonly size: number }>();
+    for (let index = 0, count = view.getUint32(128); index < count && fits(view, 132 + index * 12, 1, 12); index++) {
+      const entry = 132 + index * 12;
+      tags.set(signatureAt(view, entry), { offset: view.getUint32(entry + 4), size: view.getUint32(entry + 8) });
+    }
+    /**
+     * A tag's data, as its offset and size give them, which its reading keeps within, as skcms does: a RangeError past
+     * them. Undefined for a tag past the end of the profile.
+     */
+    const dataOf = (signature: string) => {
+      const tag = tags.get(signature);
+      return tag && fits(view, tag.offset, tag.size, 1) ? new DataView(view.buffer, view.byteOffset + tag.offset, tag.size) : undefined;
+    };
+    // The offsets of lutAToB's parts are from the start of its tag.
     const inputs = colorSpace === 'CMYK' ? 4 : 1;
-    const tableAt = ['A2B0', 'A2B1', 'A2B2'].map(signature => tags.get(signature)).find(at => at !== undefined);
-    if (tableAt !== undefined) {
-      const type = signatureAt(view, tableAt);
-      const lut = type === 'mft1' || type === 'mft2' ? mftAt(view, tableAt, inputs, pcs) : type === 'mAB ' ? mabAt(view, tableAt, inputs, pcs) : undefined;
+    const tableSignature = ['A2B0', 'A2B1', 'A2B2'].find(signature => tags.has(signature));
+    if (tableSignature) {
+      const table = dataOf(tableSignature);
+      const type = table && signatureAt(table, 0);
+      const lut = type === 'mft1' || type === 'mft2' ? mftAt(table, 0, inputs, pcs) : type === 'mAB ' ? mabAt(table, 0, inputs, pcs) : undefined;
       return lut && lutConversion(lut, colorSpace);
     }
     // Grey through its grayTRC: to Y of D50's grey of XYZ, or to L* of Lab.
-    const trcAt = colorSpace === 'GRAY' ? tags.get('kTRC') : undefined;
-    const trc = trcAt !== undefined ? curveAt(view, trcAt)?.curve : undefined;
+    const trcData = colorSpace === 'GRAY' ? dataOf('kTRC') : undefined;
+    const trc = trcData && curveAt(trcData, 0)?.curve;
     if (!trc)
       return undefined;
     return {

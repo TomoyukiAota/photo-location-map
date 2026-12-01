@@ -123,6 +123,14 @@ describe('Decoding an image of a TIFF file for its thumbnail (in main process)',
     assertQuarters(cmykOfGrey, { topLeft: [0, 0, 0], topRight: [128, 128, 128], bottomLeft: [0, 0, 0], bottomRight: [128, 128, 128] }, 1, 'grey with CMYK');
   });
 
+  it('converts CMYK without a profile pixel by pixel before it averages the colors, as before profiles were applied', async () => {
+    // A pixel of cyan and one of black in one pixel of the thumbnail: dark cyan, their colors averaged; their inks
+    // averaged would make (64, 128, 128).
+    const image = await decoded(tiffFile({ pages: [{ width: 2, height: 1, samplesPerPixel: 4, photometric: 5,
+      samples: (x: number) => x === 0 ? [255, 0, 0, 0] : [0, 0, 0, 255] }] }), 1);
+    assert.deepStrictEqual([...image.rgba.subarray(0, 3)], [0, 128, 128]);
+  });
+
   it('tells the colors of an ICC profile that describes what it decodes of each image', async () => {
     const imageOf = async (spec: Record<string, unknown>) => {
       const file = path.join(folder, 'colors.tif');
