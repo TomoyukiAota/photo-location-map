@@ -2,7 +2,7 @@ import assert from 'assert';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { exifThumbnailOf, isDecodable, readTiffStructure, sourceForThumbnail, tiffExifThumbnail, type TiffStructure }
+import { exifThumbnailOf, isDecodable, readTiffStructure, sourceForThumbnail, tiffExifTexts, tiffExifThumbnail, type TiffStructure }
   from '../../../src-main/tiff/tiff-file.js';
 import { jpegOfColor, tiffFile } from '../../test-util/tiff-file.mjs';
 
@@ -259,5 +259,47 @@ describe('The structure of a TIFF file for its thumbnail (in main process)', () 
     };
     assert.strictEqual((await structureOf(fileOf(2))).images.length, 2);
     assert.strictEqual(await structureOf(fileOf(3)), null);
+  });
+});
+
+describe('The texts of a TIFF file\'s EXIF data (in main process)', () => {
+  let folder: string;
+  beforeEach(() => { folder = fs.mkdtempSync(path.join(os.tmpdir(), 'plm-tiff-texts-')); });
+  afterEach(() => fs.rmSync(folder, { recursive: true, force: true }));
+
+  let files = 0;
+  const textsOf = (bytes: Uint8Array) => {
+    const file = path.join(folder, `${files++}.tif`);
+    fs.writeFileSync(file, bytes);
+    return tiffExifTexts(file);
+  };
+
+  it('reads Make and DateTimeOriginal where their values are, after or before their directories, in either byte order and in BigTIFF', async () => {
+    for (const layout of [{}, { valuesBeforeDirectories: true }, { littleEndian: false, valuesBeforeDirectories: true }, { bigTiff: true, valuesBeforeDirectories: true }]) {
+      assert.deepStrictEqual(await textsOf(tiffFile({ ...layout, make: 'MicaSense', dateTime: '2022:04:06 18:50:25', pages: [grey(64, 48)] })),
+        { make: 'MicaSense', dateTimeOriginal: '2022:04:06 18:50:25' }, JSON.stringify(layout));
+    }
+    // A make of up to 3 letters, with its NUL, is in its entry.
+    assert.deepStrictEqual(await textsOf(tiffFile({ make: 'DJI', pages: [grey(64, 48)] })), { make: 'DJI', dateTimeOriginal: undefined });
+    assert.deepStrictEqual(await textsOf(tiffFile({ pages: [grey(64, 48)] })), { make: undefined, dateTimeOriginal: undefined });
+    assert.strictEqual(await textsOf(jpegOfColor(16, 16, [0, 0, 0])), null);
+  });
+
+  it('gives a text as exifr does, without the NULs that end it and the spaces around it, and none for an empty one', async () => {
+    assert.deepStrictEqual(await textsOf(tiffFile({ make: ' Mica\0Sense \0\0', dateTime: ' ', pages: [grey(64, 48)] })),
+      { make: 'Mica\0Sense', dateTimeOriginal: undefined });
+  });
+
+  it('leaves out a text whose entry is broken, and reads the other', async () => {
+    const bytes = tiffFile({ valuesBeforeDirectories: true, make: 'MicaSense', dateTime: '2022:04:06 18:50:25', pages: [grey(64, 48)] });
+    const directory = bytes.readUInt32LE(4);
+    const makeAt = Array.from({ length: bytes.readUInt16LE(directory) }, (_, index) => directory + 2 + 12 * index)
+      .find(at => bytes.readUInt16LE(at) === 0x010f);
+    const pastTheEnd = Buffer.from(bytes);
+    pastTheEnd.writeUInt32LE(bytes.length - 4, makeAt + 8);
+    const tooLong = Buffer.from(bytes);
+    tooLong.writeUInt32LE(1025, makeAt + 4);
+    for (const broken of [pastTheEnd, tooLong])
+      assert.deepStrictEqual(await textsOf(broken), { make: undefined, dateTimeOriginal: '2022:04:06 18:50:25' });
   });
 });
