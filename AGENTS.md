@@ -431,10 +431,11 @@ changed since it began. Do what it says:
   it anew; for a fix, push it.
 - **With the label and its checks passed, but not in the queue**: read its check
   "Mergify Merge Queue", which says why.
-- **It conflicts with `main`**, which the queue cannot test it on top of: merge
-  `main` into the branch, resolve the conflicts and push.
+- **It conflicts with `main`**, which the queue cannot test it on top of, or
+  with the other branch that it is aimed at (see below): merge that branch into
+  yours, resolve the conflicts and push.
 - **A new review or comment**: change what it is right about, and answer the
-  rest.
+  rest with `comment.js` (see below).
 
 Then start it again while the pull request is open. Without the label, it waits
 for whoever adds it. Run it in the Claude desktop app too, even when its Auto-fix
@@ -442,16 +443,40 @@ is on: Auto-fix may wake you for the same failure or comment as well, which is
 the lesser harm, as it did not wake the session of #737 for any of the four
 checks that were canceled or failed there.
 
+Post your comments on the pull request, and your answers in its review threads,
+with this script rather than with `gh` alone:
+
+```sh
+node script/pull-request/comment.js <number> --body-file <file>
+node script/pull-request/comment.js <number> --reply-to <id of the thread's first comment> --body-file <file>
+```
+
+You post with the owner's account, so GitHub does not tell your comments from
+the owner's. The script records what it posted in the worktree's git folder,
+and the wait leaves that out: any other new comment ends it, such as one of the
+owner's, or of the session that reviews the pull request. Nor does it end on a
+comment that is only a command to Mergify, such as `@mergifyio queue`.
+
+A pull request that builds on another one is aimed at that one's branch rather
+than at `main`, and Mergify queues only a pull request aimed at `main`. The wait
+says so, and goes on until that branch is merged: the repository then deletes
+the branch, and GitHub aims the pull request at `main`, where the queue takes
+it. Meanwhile it counts the checks that `main` requires, and ends on what it
+would for any pull request, except that Mergify has not queued it.
+
 Take the label off while you change the pull request, which takes it out of the
 queue, so that Mergify does not merge it meanwhile. Mergify pushes nothing to
 the pull request: the queue tests it on top of `main` in a branch of its own. So
 do not merge `main` into it yourself, unless to resolve a conflict. In a git
-worktree, run the script through mise (see "In a git worktree").
+worktree, run the scripts through mise (see "In a git worktree").
 
 **Why:** an agent stopped once it had opened a pull request, as nothing told it
 that the pull request had been merged or that `main` had moved on, and the
 owner had to ask about it to get the work going again. Auto-fix does not wake a
-session on a merge, and did not always wake it on a failed check.
+session on a merge, and did not always wake it on a failed check. On
+2026-11-30, the wait ended for nothing twice: on an agent's own answers to a
+review and its `@mergifyio queue`, and on #908 while it was aimed at the branch
+of #903, whose checks it did not find.
 
 ## Classify a CI failure before rerunning it
 
