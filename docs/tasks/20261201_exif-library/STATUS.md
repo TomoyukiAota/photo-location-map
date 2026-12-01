@@ -1,6 +1,6 @@
 # A library to read the photos' metadata in place of exifr: status
 
-Investigated, proposed and chosen on 2026-12-01. Being implemented in three pull requests ("The steps", at the end).
+Investigated, proposed and chosen on 2026-12-01. Done in pull requests #940, #947 and #954 ("The steps", at the end).
 
 ## What was asked
 
@@ -102,7 +102,7 @@ What was built around exifr's gaps:
    ftyp box of any length, and a test of the box of 52 bytes in `test/src-main/exif/read-exif.spec.em.main.ts`. A photo
    that could not be read is not kept in the photo data cache (`isKept()` in `src-main/exif/photo-data-cache.ts`), so
    each such photo is read again, and `readerVersion` is unchanged.
-2. Done in the second pull request: the app's TIFF reader (`tiffExif()` in `src-main/tiff/tiff-file.ts`) reads the
+2. Done in pull request #947: the app's TIFF reader (`tiffExif()` in `src-main/tiff/tiff-file.ts`) reads the
    fields that `readExif()` gives of TIFF files, and of the TIFF blocks of CR3 files (`tiffExifOfBlocks()`), and the
    orientation of a CR3's JPEG, without exifr. What it gives is what exifr gave wherever exifr read the fields: of the
    320 TIFF and CR3 files of the survey, 300 of them damaged, `readExif()` gave the same of 312, and more of the other 8,
@@ -110,7 +110,7 @@ What was built around exifr's gaps:
    of MicaSense's bands, everything of a BigTIFF file, and the location of a file whose directories come after its first
    64 KB with a GPS directory but no EXIF directory. `readerVersion` is 5. Photo Data Viewer still shows every tag of a
    CR3 photo as exifr reads it (`readCr3MetadataForViewer()`).
-3. Done in the third pull request: ExifReader 4.57.0 reads JPEG, HEIF and PNG files (`src-main/exif/photo-tags.ts`),
+3. Done in pull request #954: ExifReader 4.57.0 reads JPEG, HEIF and PNG files (`src-main/exif/photo-tags.ts`),
    the face regions of a JPEG's XMP and the tags of a CR3 that Photo Data Viewer shows; exifr, `managed-exifr.js` and
    `exifr-options.ts` are removed, and `readerVersion` is 6.
    - The first 128 KiB of a file are read through one handle, and more only where ExifReader's `metadataRange` says
@@ -136,5 +136,11 @@ What was built around exifr's gaps:
   `fetchExifUsingExifr` and the log's `[using exifr]`, which the end-to-end test of the photo data cache reads.
 - WebP and AVIF photos, which ExifReader reads: a decision of their own.
 - The XMP of HEIF files for the face search, and the EXIF thumbnails of HEIF and PNG files, which ExifReader gives.
+- The memory that a HEIF file whose meta box comes after its image takes: it is read whole, up to 64 MB
+  (`maxMetadataBytes` in `src-main/exif/photo-tags.ts`), into one buffer, and a folder's photos are read 10 at a time
+  (`concurrency` in `src-main/exif/photo-data-cache.ts`), so a folder of such large files can take a few hundred MB
+  while it is read. Such files are rare, as a phone's HEIC has its meta box before its image, and this was left as it
+  is. It would need ExifReader to be given the meta box and the EXIF item alone, read through the handle, rather than
+  the whole file.
 
 Not checked: Windows, Linux and a hard disk; a HEIC file of an iPhone 17 itself, rather than `demo.heic` given its box.
