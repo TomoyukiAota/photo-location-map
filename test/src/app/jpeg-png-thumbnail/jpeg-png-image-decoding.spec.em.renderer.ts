@@ -1,8 +1,14 @@
 import assert from 'assert';
 import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 import { readCr3JpegForThumbnail } from '../../../../src-main/cr3/cr3-preview.js';
+import { fileVersionOf, readTiffStructure } from '../../../../src-main/tiff/tiff-file.js';
+import { decodeToJpeg } from '../../../../src-main/tiff/tiff-thumbnail-worker.js';
 import { imageTypeOf, makeThumbnailJpeg, orientedJpegToDecode } from '../../../../src/app/jpeg-png-thumbnail/jpeg-png-image-decoding.js';
+import { cmykIccProfile, inkColors, labOfInks, rgbIccProfile, srgbColorants } from '../../../test-util/icc-profile.mjs';
 import { repositoryPath } from '../../../test-util/repository.js';
+import { tiffFile } from '../../../test-util/tiff-file.mjs';
 
 // The thumbnails that the page makes of JPEG and PNG photos, with Chromium's decoder, which only a page has: decoded as
 // Chromium shows the photo, at the longer side that the settings choose, 400 pixels by default.
@@ -144,5 +150,45 @@ describe('the thumbnail of a CR3 photo, made from a JPEG that its camera wrote i
 
   it('is not made of what is not a JPEG that the page decodes', () => {
     assert.strictEqual(orientedJpegToDecode({ bytes: new Uint8Array([0, 0, 0, 0x18, 0x43, 0x49, 0x53, 0x5a]), orientation: 1 }), null);
+  });
+});
+
+describe('the thumbnail of a TIFF photo, made from a JPEG that the app makes of its image', function () {
+  let folder: string;
+  beforeEach(() => { folder = fs.mkdtempSync(path.join(os.tmpdir(), 'plm-tiff-colors-')); });
+  afterEach(() => fs.rmSync(folder, { recursive: true, force: true }));
+
+  /**
+   * The thumbnail of 400 pixels of the TIFF file of `file`, as the app makes it: a JPEG of its first image by the
+   * utility process (src-main/tiff/tiff-thumbnail-worker.ts), turned and made into the thumbnail by the page.
+   */
+  async function thumbnailOf(file: Parameters<typeof tiffFile>[0]): Promise<ImageData> {
+    const filePath = path.join(folder, 'photo.tif');
+    fs.writeFileSync(filePath, tiffFile(file));
+    const handle = await fs.promises.open(filePath, 'r');
+    const [structure, stats] = await Promise.all([readTiffStructure(handle), handle.stat({ bigint: true })]).finally(() => handle.close());
+    const version = fileVersionOf(stats);
+    const bytes = await decodeToJpeg(filePath, structure.images[0], structure.littleEndian, 400, version, structure.iccProfile);
+    return pixelsOf(await makeThumbnailJpeg(orientedJpegToDecode({ bytes, orientation: structure.orientation }), filePath, 400));
+  }
+
+  it('shows the colors of the file\'s ICC profile of RGB, which the JPEG carries, turned as the photo is', async () => {
+    // A profile of sRGB's colorants with red and green swapped, so that the file's red shows green, and its green red.
+    const swapped = rgbIccProfile({ red: srgbColorants.green, green: srgbColorants.red, blue: srgbColorants.blue });
+    const samples = (x: number) => x < 150 ? [255, 0, 0] : [0, 255, 0];
+    for (const orientation of [1, 6]) {
+      const pixels = await thumbnailOf({ orientation, iccProfile: swapped, pages: [{ width: 300, height: 200, samples }] });
+      // Turned clockwise, the left half is the top.
+      const [first, second] = orientation === 1 ? [colourAt(pixels, 75, 100), colourAt(pixels, 225, 100)] : [colourAt(pixels, 100, 75), colourAt(pixels, 100, 225)];
+      assert(first[1] >= 240 && first[0] <= 15 && first[2] <= 15, `orientation ${orientation}: the file's red is ${first}, not green.`);
+      assert(second[0] >= 240 && second[1] <= 15 && second[2] <= 15, `orientation ${orientation}: the file's green is ${second}, not red.`);
+    }
+  });
+
+  it('shows the colors of the file\'s ICC profile of CMYK, which the app applies', async () => {
+    const pixels = await thumbnailOf({ iccProfile: cmykIccProfile(labOfInks), pages: [{ width: 300, height: 200, samplesPerPixel: 4, photometric: 5,
+      samples: (x: number) => x < 150 ? [255, 0, 0, 0] : [0, 0, 0, 255] }] });
+    for (const [actual, expected] of [[colourAt(pixels, 75, 100), inkColors.c], [colourAt(pixels, 225, 100), inkColors.k]])
+      assert(actual.every((value, index) => Math.abs(value - expected[index]) <= 6), `${actual} against ${expected}`);
   });
 });

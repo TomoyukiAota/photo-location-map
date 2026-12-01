@@ -1,11 +1,12 @@
 import type { BigIntStats } from 'fs';
 import { open, type FileHandle } from 'fs/promises';
 import { isBrowserDecodableFrame, jpegFrameSize } from '../../src-shared/jpeg/jpeg-segments.js';
+import { maxIccProfileBytes } from './icc-profile.js';
 
 // TL;DR: Reads what the thumbnail of a TIFF file is made from: the images that its directories describe, its pages and
-// the images of their SubIFDs, at their sizes, and the JPEGs in it that the page decodes, with as little of the file
-// as they need. tiff-decoding.ts decodes such an image in a utility process. Reads too the texts of its EXIF data that
-// exifr leaves out (tiffExifTexts).
+// the images of their SubIFDs, at their sizes, the JPEGs in it that the page decodes, and where its ICC profile is,
+// with as little of the file as they need. tiff-decoding.ts decodes such an image in a utility process. Reads too the
+// texts of its EXIF data that exifr leaves out (tiffExifTexts).
 // Details:
 // - A TIFF file's directories may be anywhere in it, after the pixels as libtiff and ImageIO write them, so each is read
 //   where the one before it, or the header, says. Only the tags that a thumbnail needs are read of each.
@@ -46,7 +47,7 @@ const tiffTag = {
   fillOrder: 266, stripOffsets: 273, orientation: 274, samplesPerPixel: 277, rowsPerStrip: 278, stripByteCounts: 279,
   planarConfiguration: 284, predictor: 317, colorMap: 320, tileWidth: 322, tileLength: 323, tileOffsets: 324,
   tileByteCounts: 325, subIfds: 330, sampleFormat: 339, jpegTables: 347, jpegInterchangeFormat: 513,
-  jpegInterchangeFormatLength: 514, photoshop: 34377,
+  jpegInterchangeFormatLength: 514, photoshop: 34377, iccProfile: 34675,
 } as const;
 const neededTags: ReadonlySet<number> = new Set(Object.values(tiffTag));
 
@@ -112,6 +113,15 @@ export interface TiffJpeg {
   readonly ofImage?: TiffImage;
 }
 
+/**
+ * Where the ICC profile of a TIFF file's first page is (InterColorProfile, tag 34675), which the utility process reads
+ * (tiff-thumbnail-worker.ts): the colors of the photo, of its reduced copies too, whose directories have none.
+ */
+export interface TiffIccProfile {
+  readonly offset: number;
+  readonly length: number;
+}
+
 /** What a TIFF file holds for its thumbnail. */
 export interface TiffStructure {
   readonly littleEndian: boolean;
@@ -119,6 +129,7 @@ export interface TiffStructure {
   readonly jpegs: readonly TiffJpeg[];
   /** EXIF's Orientation of the first page, from 1 to 8, at which its images are shown. */
   readonly orientation: number;
+  readonly iccProfile?: TiffIccProfile;
 }
 
 class TiffFormatError extends Error {}
@@ -274,6 +285,17 @@ class TiffReader {
     return utf8.decode(bytes).replace(/\0+$/, '').trim() || undefined;
   }
 
+  /**
+   * Where the ICC profile of an entry of UNDEFINED or BYTE is, of at most maxIccProfileBytes, which a JPEG holds;
+   * undefined for another, or one not in the file. Its bytes are not read here, but by the utility process that decodes
+   * the image, as the main process reads the directories of every TIFF file of a folder.
+   */
+  public iccProfileAt(entry: Entry | undefined): TiffIccProfile | undefined {
+    if (!entry || entry.inline || (entry.type !== 1 && entry.type !== 7) || entry.count > maxIccProfileBytes)
+      return undefined;
+    return entry.valueOffset + entry.count <= this.fileSize ? { offset: entry.valueOffset, length: entry.count } : undefined;
+  }
+
   /** The bytes of an entry of BYTE or UNDEFINED, such as JPEGTables. */
   public async bytes(entry: Entry | undefined): Promise<Uint8Array | undefined> {
     if (!entry || (entry.type !== 1 && entry.type !== 7))
@@ -390,6 +412,7 @@ export async function readTiffStructure(handle: FileHandle): Promise<TiffStructu
     const jpegs: TiffJpeg[] = [];
     const seen = new Set<number>();
     let orientation = 1;
+    let iccProfile: TiffIccProfile | undefined;
     const visit = async (offset: number, kind: TiffImage['kind']) => {
       seen.add(offset);
       const { entries, next } = await reader.directory(offset);
@@ -402,6 +425,7 @@ export async function readTiffStructure(handle: FileHandle): Promise<TiffStructu
         jpegs.push(jpeg);
       if (kind === 'first') {
         orientation = (await reader.numbers(entries.get(tiffTag.orientation), 1))?.[0] ?? 1;
+        iccProfile = reader.iccProfileAt(entries.get(tiffTag.iccProfile));
         const thumbnail = await reader.photoshopThumbnail(entries.get(tiffTag.photoshop), image);
         if (thumbnail)
           jpegs.push(thumbnail);
@@ -416,7 +440,7 @@ export async function readTiffStructure(handle: FileHandle): Promise<TiffStructu
           await visit(sub, isFirst ? 'sub' : 'subOfPage');
       offset = next;
     }
-    return { littleEndian: reader.littleEndian, images, jpegs, orientation: orientation >= 1 && orientation <= 8 ? orientation : 1 };
+    return { littleEndian: reader.littleEndian, images, jpegs, orientation: orientation >= 1 && orientation <= 8 ? orientation : 1, iccProfile };
   } catch (error) {
     if (error instanceof TiffFormatError || error instanceof RangeError)
       return null;

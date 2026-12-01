@@ -1,10 +1,12 @@
 import { inflateRawSync, inflateSync } from 'node:zlib';
 import UTIF from 'utif2';
+import type { SrgbConversion } from './icc-conversion.js';
 import { blocksOf, isInUncompressedStrips, maxBlockBytes, type TiffBlocks, type TiffImage } from './tiff-file.js';
 
 // TL;DR: Decodes an image of a TIFF file (tiff-file.ts) to RGBA of at most `longerSide` pixels on its longer side, a
 // strip or a tile at a time, each added to a box filter as it comes: the memory is one strip or tile and the thumbnail,
-// whatever the size of the image. It runs in a utility process (tiff-thumbnail-worker.ts).
+// whatever the size of the image. It runs in a utility process (tiff-thumbnail-worker.ts), which gives the conversion of
+// the file's ICC profile where it is of CMYK or grey (icc-conversion.ts).
 // Details:
 // - Deflate is node:zlib's, native; LZW, PackBits and JPEG are UTIF2's, which Jimp depends on too. Only those of its
 //   functions are taken, not UTIF.decode() and toRGBA8(): they take the whole file and the whole image, 2 GB for a
@@ -113,8 +115,27 @@ function countsOf(size: number, outSize: number): Uint32Array {
   return counts;
 }
 
-/** How the samples of a pixel become the channels of the box filter. */
+/** How the samples of a pixel become the channels of the box filter: CMYK's inks are added as they are, 4 of them. */
 type Coding = 'rgb' | 'grey' | 'palette' | 'cmyk' | 'plane';
+
+function codingOf({ compression, photometric, planar }: TiffImage): Coding {
+  if (compression === 7)
+    return photometric === 1 ? 'grey' : 'rgb';
+  return photometric === 2 ? (planar === 2 ? 'plane' : 'rgb') : photometric === 3 ? 'palette' : photometric === 5 ? 'cmyk' : 'grey';
+}
+
+/**
+ * The colors of an ICC profile that describes the samples that the decoding gives of the image, as its header names
+ * them: 'RGB ' of RGB, a palette and JPEG; 'CMYK'; 'GRAY' of grey of 8 bits or fewer, unsigned. None of a band of more
+ * bits, or signed, whose values are stretched (stretchRange) or moved, and no longer the file's.
+ */
+export function profileColorSpaceOf(image: TiffImage): 'RGB ' | 'CMYK' | 'GRAY' | undefined {
+  switch (codingOf(image)) {
+    case 'rgb': case 'plane': case 'palette': return 'RGB ';
+    case 'cmyk': return 'CMYK';
+    default: return image.bitsPerSample <= 8 && image.sampleFormat !== 2 ? 'GRAY' : undefined;
+  }
+}
 
 /** Each byte with its bits in the other order. */
 const reversedBits = Uint8Array.from({ length: 256 }, (_, byte) => {
@@ -232,16 +253,18 @@ function readSamples(block: Uint8Array, block16: Uint16Array, rowStart: number, 
 /**
  * The image of a TIFF file decoded to RGBA of at most `longerSide` pixels on its longer side, its pixels as the file
  * stores them, not turned as its orientation says; rejects for one that tiff-file.ts's isDecodable() does not take,
- * or whose data are broken.
+ * or whose data are broken. Of CMYK and grey, in the colors of `conversion` where it is of theirs
+ * (profileColorSpaceOf), of the file's ICC profile; otherwise CMYK's inks without the ink's profile, a little more of
+ * cyan in a blue sky than other apps show, and grey as it is. RGB as it is, whose profile the page applies.
  */
-export async function decodeTiffImage(read: ReadPart, image: TiffImage, littleEndian: boolean, longerSide: number): Promise<DecodedTiffImage> {
-  const { width, height, blockWidth, blockHeight, photometric, compression, samplesPerPixel } = image;
+export async function decodeTiffImage(read: ReadPart, image: TiffImage, littleEndian: boolean, longerSide: number,
+                                      conversion?: SrgbConversion): Promise<DecodedTiffImage> {
+  const { width, height, blockWidth, blockHeight, photometric, compression } = image;
   const blocks = blocksOf(image);
   if (!blocks)
     throw new Error(`The image's strips or tiles are not as its directory says, or one is larger than ${maxBlockBytes} bytes.`);
-  const coding: Coding = compression === 7 ? (photometric === 1 ? 'grey' : 'rgb')
-    : photometric === 2 ? (image.planar === 2 ? 'plane' : 'rgb') : photometric === 3 ? 'palette' : photometric === 5 ? 'cmyk' : 'grey';
-  const channels = coding === 'grey' ? 1 : 3;
+  const coding = codingOf(image);
+  const channels = coding === 'grey' ? 1 : coding === 'cmyk' ? 4 : 3;
   const box = new BoxFilter(width, height, channels, longerSide);
   const { sums } = box;
   const maxValue = 2 ** blocks.bits - 1;
@@ -303,14 +326,13 @@ export async function decodeTiffImage(read: ReadPart, image: TiffImage, littleEn
             sums[sum + 2] += colorMap[2 * entries + index] / 257;
             break;
           }
-          case 'cmyk': {
-            // Without the ink's profile: the colors are near, a little more of cyan in a blue sky.
-            const black = 1 - values[at + 3] / maxValue;
-            sums[sum] += (1 - values[at] / maxValue) * black * 255;
-            sums[sum + 1] += (1 - values[at + 1] / maxValue) * black * 255;
-            sums[sum + 2] += (1 - values[at + 2] / maxValue) * black * 255;
+          case 'cmyk':
+            // The inks, from 0 for none to 255, which toRgba converts.
+            sums[sum] += values[at] * 255 / maxValue;
+            sums[sum + 1] += values[at + 1] * 255 / maxValue;
+            sums[sum + 2] += values[at + 2] * 255 / maxValue;
+            sums[sum + 3] += values[at + 3] * 255 / maxValue;
             break;
-          }
         }
       }
     }
@@ -362,7 +384,8 @@ export async function decodeTiffImage(read: ReadPart, image: TiffImage, littleEn
           addRow(row * blocks.rowBytes, y0 + row, x0, columns, plane);
       }
   }
-  return { width: box.outWidth, height: box.outHeight, rgba: toRgba(box, coding, maxValue, blocks.bits, signed) };
+  const applied = conversion?.colorSpace === profileColorSpaceOf(image) ? conversion : undefined;
+  return { width: box.outWidth, height: box.outHeight, rgba: toRgba(box, coding, maxValue, blocks.bits, signed, applied) };
 }
 
 /**
@@ -388,17 +411,45 @@ function stretchRange(averages: Float64Array, bits: number, signed: boolean): [n
   return [low, high > low ? high : low + 1];
 }
 
-function toRgba(box: BoxFilter, coding: Coding, maxValue: number, bits: number, signed: boolean): Uint8Array {
+/**
+ * The averages of the box filter as RGBA: of CMYK and grey through `conversion` where it is given, of the file's ICC
+ * profile; of CMYK otherwise without the ink's profile, whose colors are near, a little more of cyan in a blue sky.
+ */
+function toRgba(box: BoxFilter, coding: Coding, maxValue: number, bits: number, signed: boolean, conversion?: SrgbConversion): Uint8Array {
   const averages = box.averages();
   const pixels = box.outWidth * box.outHeight;
   const rgba = new Uint8Array(pixels * 4);
+  const rgb = new Float64Array(3);
   if (coding === 'grey') {
     const [low, high] = bits > 8 ? stretchRange(averages, bits, signed)
       : signed ? [-(2 ** (bits - 1)), 2 ** (bits - 1) - 1] : [0, maxValue];
     const scale = 255 / (high - low);
+    // Of each grey, the color of the profile, by threes.
+    const colors = new Uint8Array(256 * 3);
+    for (let grey = 0; grey < 256; grey++) {
+      if (conversion)
+        conversion.convert([grey / 255], rgb);
+      colors.set(conversion ? [...rgb].map(value => Math.round(value * 255)) : [grey, grey, grey], grey * 3);
+    }
     for (let pixel = 0; pixel < pixels; pixel++) {
       const grey = Math.max(0, Math.min(255, Math.round((averages[pixel] - low) * scale)));
-      rgba[pixel * 4] = rgba[pixel * 4 + 1] = rgba[pixel * 4 + 2] = grey;
+      rgba.set(colors.subarray(grey * 3, grey * 3 + 3), pixel * 4);
+      rgba[pixel * 4 + 3] = 255;
+    }
+    return rgba;
+  }
+  if (coding === 'cmyk') {
+    const inks = new Float64Array(4);
+    for (let pixel = 0; pixel < pixels; pixel++) {
+      for (let ink = 0; ink < 4; ink++)
+        inks[ink] = averages[pixel * 4 + ink] / 255;
+      if (conversion)
+        conversion.convert(inks, rgb);
+      else
+        for (let channel = 0; channel < 3; channel++)
+          rgb[channel] = (1 - inks[channel]) * (1 - inks[3]);
+      for (let channel = 0; channel < 3; channel++)
+        rgba[pixel * 4 + channel] = Math.round(rgb[channel] * 255);
       rgba[pixel * 4 + 3] = 255;
     }
     return rgba;

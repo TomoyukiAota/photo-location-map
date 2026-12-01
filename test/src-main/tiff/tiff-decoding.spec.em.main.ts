@@ -2,8 +2,10 @@ import assert from 'assert';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { decodeTiffImage, type DecodedTiffImage } from '../../../src-main/tiff/tiff-decoding.js';
+import { srgbConversionOf, type SrgbConversion } from '../../../src-main/tiff/icc-conversion.js';
+import { decodeTiffImage, profileColorSpaceOf, type DecodedTiffImage } from '../../../src-main/tiff/tiff-decoding.js';
 import { readAt, readTiffStructure, type TiffImage } from '../../../src-main/tiff/tiff-file.js';
+import { cmykIccProfile, greyIccProfile, inkColors, labOfInks } from '../../test-util/icc-profile.mjs';
 import { tiffFile } from '../../test-util/tiff-file.mjs';
 
 // An image of four colors, one in each quarter, so that a thumbnail of any layout shows them in their places.
@@ -36,13 +38,13 @@ describe('Decoding an image of a TIFF file for its thumbnail (in main process)',
   afterEach(() => fs.rmSync(folder, { recursive: true, force: true }));
 
   /** The first image of the file decoded at `longerSide`, through the file, as the utility process reads it. */
-  async function decoded(bytes: Uint8Array, longerSide = 64, imageIndex = 0): Promise<DecodedTiffImage> {
+  async function decoded(bytes: Uint8Array, longerSide = 64, imageIndex = 0, conversion?: SrgbConversion): Promise<DecodedTiffImage> {
     const file = path.join(folder, 'a.tif');
     fs.writeFileSync(file, bytes);
     const handle = await fs.promises.open(file, 'r');
     try {
       const structure = await readTiffStructure(handle);
-      return await decodeTiffImage((offset, length) => readAt(handle, offset, length), structure.images[imageIndex], structure.littleEndian, longerSide);
+      return await decodeTiffImage((offset, length) => readAt(handle, offset, length), structure.images[imageIndex], structure.littleEndian, longerSide, conversion);
     } finally {
       await handle.close();
     }
@@ -96,6 +98,51 @@ describe('Decoding an image of a TIFF file for its thumbnail (in main process)',
     const blackAndWhite = { topLeft: [0, 0, 0], topRight: [255, 255, 255], bottomLeft: [255, 255, 255], bottomRight: [0, 0, 0] };
     assertQuarters(await decoded(tiffFile({ pages: [{ width: 120, height: 80, samplesPerPixel: 1, bitsPerSample: 1, compression: 'packbits',
       samples: (x: number, y: number) => [(x < 60) === (y < 40) ? 0 : 1] }] })), blackAndWhite, 0, '1 bit');
+  });
+
+  it('decodes CMYK of 8 and 16 bits, and grey, in the colors of the file\'s ICC profile, through its conversion', async () => {
+    const cmyk = srgbConversionOf(cmykIccProfile(labOfInks));
+    const inks = { topLeft: [1, 0, 0, 0], topRight: [0, 1, 0, 0], bottomLeft: [0, 0, 1, 0], bottomRight: [0, 0, 0, 0] };
+    for (const bitsPerSample of [8, 16]) {
+      const image = await decoded(tiffFile({ pages: [{ width: 120, height: 80, samplesPerPixel: 4, photometric: 5, compression: 'lzw', bitsPerSample,
+        samples: (x: number, y: number) => inks[quarterOf(x, y, 120, 80)].map(ink => ink * (2 ** bitsPerSample - 1)) }] }), 64, 0, cmyk);
+      assertQuarters(image, { topLeft: inkColors.c, topRight: inkColors.m, bottomLeft: inkColors.y, bottomRight: [255, 255, 255] }, 2, `CMYK of ${bitsPerSample} bits`);
+    }
+
+    // Half as light as white, which sRGB writes as 188.
+    const linear = srgbConversionOf(greyIccProfile(1));
+    const halfGrey = (bitsPerSample: number) => tiffFile({ pages: [{ width: 120, height: 80, samplesPerPixel: 1, bitsPerSample,
+      samples: (x: number) => [x < 60 ? 0 : Math.round((2 ** bitsPerSample - 1) / 2)] }] });
+    const greys = await decoded(halfGrey(8), 64, 0, linear);
+    assertQuarters(greys, { topLeft: [0, 0, 0], topRight: [188, 188, 188], bottomLeft: [0, 0, 0], bottomRight: [188, 188, 188] }, 1, 'grey');
+    // Not a band of 16 bits, stretched, whose values are no longer the file's.
+    const band = await decoded(halfGrey(16), 64, 0, linear);
+    assertQuarters(band, { topLeft: [0, 0, 0], topRight: [255, 255, 255], bottomLeft: [0, 0, 0], bottomRight: [255, 255, 255] }, 1, 'band');
+    // Nor a conversion of other colors than the image's.
+    const cmykOfGrey = await decoded(halfGrey(8), 64, 0, cmyk);
+    assertQuarters(cmykOfGrey, { topLeft: [0, 0, 0], topRight: [128, 128, 128], bottomLeft: [0, 0, 0], bottomRight: [128, 128, 128] }, 1, 'grey with CMYK');
+  });
+
+  it('tells the colors of an ICC profile that describes what it decodes of each image', async () => {
+    const imageOf = async (spec: Record<string, unknown>) => {
+      const file = path.join(folder, 'colors.tif');
+      fs.writeFileSync(file, tiffFile({ pages: [{ width: 16, height: 16, samples: () => [0, 0, 0, 0], ...spec }] }));
+      const handle = await fs.promises.open(file, 'r');
+      try {
+        return (await readTiffStructure(handle)).images[0];
+      } finally {
+        await handle.close();
+      }
+    };
+    for (const [spec, colorSpace] of [
+      [{}, 'RGB '], [{ bitsPerSample: 16 }, 'RGB '], [{ planar: true }, 'RGB '], [{ compression: 'jpeg' }, 'RGB '],
+      [{ samplesPerPixel: 1, photometric: 3, bitsPerSample: 4, colorMap: Array(48).fill(0) }, 'RGB '],
+      [{ samplesPerPixel: 4, photometric: 5 }, 'CMYK'],
+      [{ samplesPerPixel: 1 }, 'GRAY'], [{ samplesPerPixel: 1, bitsPerSample: 1 }, 'GRAY'], [{ samplesPerPixel: 1, photometric: 0 }, 'GRAY'],
+      [{ samplesPerPixel: 1, bitsPerSample: 16 }, undefined], [{ samplesPerPixel: 1, bitsPerSample: 12 }, undefined],
+      [{ samplesPerPixel: 1, sampleFormat: 2 }, undefined],
+    ] as const)
+      assert.strictEqual(profileColorSpaceOf(await imageOf(spec)), colorSpace, JSON.stringify(spec));
   });
 
   it('takes the bits of each byte from the lowest where FillOrder says so, as some fax software writes them, compressed or not', async () => {
