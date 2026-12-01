@@ -10,7 +10,7 @@ const exifr = /** @type {typeof import('exifr')} */ (/** @type {unknown} */ (exi
 // box of any length.
 // Details:
 // - HeifFileParser.canHandle() in exifr's src/file-parsers/heif.mjs returns false for a box longer than 50 bytes before
-//   it reads the box's brands: exifr's issue #138, open, as exifr has had no release since 2021. The author of the issue
+//   it reads the box's brands: exifr's issue 138, open, as exifr has had no release since 2021. The author of the issue
 //   measured an iPhone 15 Pro with iOS 18 writing 44 bytes, of 7 compatible brands, and an iPhone 17 with iOS 26
 //   writing 52, of 9, with MiHA and heix added.
 // - demo.heic of test/e2e/fixtures given a box of 52 bytes (test/test-util/heic-with-longer-ftyp.mjs) threw so, and

@@ -60,6 +60,10 @@ const madeTiffs: Record<string, () => Uint8Array> = {
   'A GeoTIFF in UTM, as GDAL writes an orthomosaic, without EXIF data': () => tiffFile({
     geoTiff: geoTiffAsGdalWrites({ epsg: 32653, citation: 'WGS 84 / UTM zone 53N', x: 517924.2109702531, y: 3838482.1080686646, pixelSize: 0.5 }),
     pages: [{ width: 64, height: 48, samples: () => [90, 120, 60] }] }),
+  'A BigTIFF file of a band, with its location, of which exifr gave nothing': () => tiffFile({ bigTiff: true, make: 'MicaSense',
+    dateTime: '2022:04:06 18:50:25', orientation: 1, location: { latitude: 47.7036143, longitude: -122.1414373 }, pages: [multispectralBand()] }),
+  'A TIFF file with a GPS directory but no EXIF directory, after its first 64 KB, of which exifr gave nothing': () => tiffFile({
+    location: { latitude: -33.8568, longitude: 151.2153 }, pages: [multispectralBand()] }),
 };
 
 const twoDigits = (value: number) => String(value).padStart(2, '0');
@@ -103,7 +107,7 @@ function pinnableResult(result: ExifReadResult): unknown {
  * with the readerVersion here as it was, would pass without the bump.
  */
 const pinned = {
-  readerVersion: 4,
+  readerVersion: 5,
   results: {
     'test/test-resources/actual-photos/Apple Park/IMG_5769.JPG': {
       parse: 'ok',
@@ -260,6 +264,21 @@ const pinned = {
     'A GeoTIFF in UTM, as GDAL writes an orthomosaic, without EXIF data': {
       parse: 'ok',
       output: { latitude: 34.688075, longitude: 135.195861 },
+      frame: null,
+      thumbnail: null,
+    },
+    'A BigTIFF file of a band, with its location, of which exifr gave nothing': {
+      parse: 'ok',
+      output: {
+        DateTimeOriginal: { localClock: '2022-04-06 18:50:25.000' }, latitude: 47.70361388888889, longitude: -122.14143611111112,
+        Orientation: 1, Make: 'MicaSense',
+      },
+      frame: null,
+      thumbnail: null,
+    },
+    'A TIFF file with a GPS directory but no EXIF directory, after its first 64 KB, of which exifr gave nothing': {
+      parse: 'ok',
+      output: { latitude: -33.8568, longitude: 151.21529999999998 },
       frame: null,
       thumbnail: null,
     },
