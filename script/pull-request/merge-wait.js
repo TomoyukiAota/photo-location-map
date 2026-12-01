@@ -2,7 +2,11 @@
 // and say why. It is kept apart from the waiting, so that the tests give it a pull request as gh describes one.
 //
 // The waiting ends on what changed since it began, so that it can be started again without ending at once on
-// something that is already known: a failed check that is being run again, or a conflict that waits for the owner.
+// something that is already known, such as a conflict that waits for the owner. A required check that had failed or
+// been canceled when it began is said too, once it has stayed so for a few minutes, as nothing moves the pull request
+// until it is run again or fixed: on #900, GitHub canceled the macOS job for want of a runner before the pull request was
+// opened, and the waiting said nothing of it. A check that is run again has a check run of its own by then, which gh
+// lists in its place.
 // It says all that changed at once: what it left unsaid would be known when it is started again, and never said.
 
 /** The label with which Mergify puts a pull request of the owner in its merge queue, which merges it (.mergify.yml). */
@@ -26,6 +30,12 @@ export const unqueuedLimitMinutes = 10;
  * taken not to have started, as when a workflow file has an error. A part of the tests that is run again takes about 15
  * minutes, after which the check of its gate comes back. */
 export const missingLimitMinutes = 30;
+
+/** How long a required check that had failed or been canceled when the waiting began may stay so, the same check run,
+ * before it is said. gh lists the check run of a job that is run again in place of the failed one once GitHub has
+ * queued it: of #900's macOS job, it listed only the second run. The minutes leave room for an agent that starts the
+ * waiting right after it ran the job again. */
+export const failedAtStartLimitMinutes = 5;
 
 /** The fields that wait-for-merge.js asks `gh pr view` for. */
 export const viewFields = 'number,state,mergedAt,mergeable,mergeStateStatus,labels,headRefOid,baseRefName,reviews,comments';
@@ -73,6 +83,13 @@ function failedChecksOf(checks) {
   return checks.filter(check => check.bucket === 'fail' || check.bucket === 'cancel');
 }
 
+/** What the waiting says of the failed or canceled checks `checks`: each, with its run and what happened to it. */
+function failuresOf(checks) {
+  return checks
+    .map(check => `${check.name} of the ${check.event} run ${check.bucket === 'cancel' ? 'was canceled' : 'failed'}`)
+    .join(', ');
+}
+
 /** The buckets of `gh pr checks` of a check that has ended: passed, skipped, failed or canceled. */
 const endedBuckets = new Set(['pass', 'skipping', 'fail', 'cancel']);
 
@@ -91,6 +108,8 @@ export function startOf(pullRequest, checks) {
   return {
     feedback: feedbackOf(pullRequest).map(item => item.id),
     failedChecks: failedChecksOf(checks).map(check => check.link),
+    failedAtStart: failedChecksOf(checks).map(check => check.link),
+    failedAtStartSince: undefined,
     conflicting: pullRequest.mergeable === 'CONFLICTING',
     base: pullRequest.baseRefName,
     dequeued: hasLabel(pullRequest, dequeuedLabel),
@@ -142,13 +161,23 @@ export function assess(pullRequest, checks, seen, now, requiredNames, posted = [
         'conflicts, and push.');
   }
 
+  const classify = 'read the log, and classify the failure before running it again (AGENTS.md, "Classify a CI failure ' +
+    'before rerunning it").';
   const newlyFailed = failedChecksOf(checks).filter(check => !seen.failedChecks.includes(check.link));
   if (newlyFailed.length > 0) {
-    const what = newlyFailed
-      .map(check => `${check.name} of the ${check.event} run ${check.bucket === 'cancel' ? 'was canceled' : 'failed'}`)
-      .join(', ');
-    news.push(`On ${commit} of ${name}, ${what}: read the log, and classify the failure before running it again ` +
-      '(AGENTS.md, "Classify a CI failure before rerunning it").');
+    news.push(`On ${commit} of ${name}, ${failuresOf(newlyFailed)}: ${classify}`);
+  }
+
+  // A required check that had failed or been canceled when the waiting began, and is still the same check run: one
+  // that is run again leaves this list, and its run is a new check if it fails again. gh lists a check of a name once,
+  // its latest run, but a failed run beside another of the same name would be one that is run again too.
+  const failedAtStart = failedChecksOf(checks).filter(check => seen.failedAtStart.includes(check.link)
+    && !checks.some(other => other.name === check.name && other.link !== check.link));
+  const failedAtStartSince = failedAtStart.length > 0 ? (seen.failedAtStartSince ?? now) : undefined;
+  if (failedAtStart.length > 0 && now - failedAtStartSince >= failedAtStartLimitMinutes * 60_000) {
+    news.push(`On ${commit} of ${name}, ${failuresOf(failedAtStart)} before the waiting began, and ` +
+      `${failedAtStart.length === 1 ? 'was' : 'were'} not run again in the ${failedAtStartLimitMinutes} minutes since: ` +
+      classify);
   }
 
   // The agent posts with the owner's account, so GitHub does not tell its comments from the owner's: those that it
@@ -206,6 +235,8 @@ export function assess(pullRequest, checks, seen, now, requiredNames, posted = [
     seen: {
       feedback: feedback.map(item => item.id),
       failedChecks: [...seen.failedChecks, ...newlyFailed.map(check => check.link)],
+      failedAtStart: failedAtStart.map(check => check.link),
+      failedAtStartSince,
       conflicting,
       base,
       dequeued,
