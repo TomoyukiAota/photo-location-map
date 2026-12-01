@@ -1,13 +1,17 @@
 import assert from 'assert';
 import {
-  assess, dequeuedLabel, feedbackOf, missingLimitMinutes, queuedLabel, startOf, unqueuedLimitMinutes,
+  assess, checksRequiredByMain, dequeuedLabel, feedbackOf, missingLimitMinutes, queuedLabel, startOf, unqueuedLimitMinutes,
 } from '../../script/pull-request/merge-wait.js';
 
-// A pull request as `gh pr view --json <viewFields>` describes one: open, and with the label.
+// A pull request as `gh pr view --json <viewFields>` describes one: open, aimed at main, and with the label.
 const pullRequestWith = (fields: object = {}) => ({
   number: 7, state: 'OPEN', mergedAt: null, mergeable: 'MERGEABLE', mergeStateStatus: 'BLOCKED',
-  labels: [{ name: 'automerge' }], headRefOid: '0123456789abcdef', reviews: [], comments: [], ...fields,
+  labels: [{ name: 'automerge' }], headRefOid: '0123456789abcdef', baseRefName: 'main', reviews: [], comments: [],
+  ...fields,
 });
+
+// A pull request that builds on another one, aimed at its branch until that is merged, as #908 was at #903's.
+const stackedWith = (fields: object = {}) => pullRequestWith({ baseRefName: 'claude/first-step', ...fields });
 
 // The names of the checks that branch protection requires of main, as wait-for-merge.js reads them when it begins.
 const requiredNames = ['test (ubuntu)', 'test (windows-latest)', 'test (macos-arm64)', 'e2e against the development build (ubuntu)'];
@@ -22,10 +26,11 @@ const checksWith = (bucket: string, { failing = '', link = 'job-2' } = {}) => re
 const minute = 60_000;
 const start = Date.UTC(2026, 10, 18, 9, 0, 0);
 
-// From the start of the waiting on `before`, what `after` makes it do.
-const waitThrough = (before: object, after: object, { checksBefore = checksWith('pending'), checksAfter = checksBefore } = {}) => {
+// From the start of the waiting on `before`, what `after` makes it do, with `posted` the ids of what comment.js posted.
+const waitThrough = (before: object, after: object,
+  { checksBefore = checksWith('pending'), checksAfter = checksBefore, posted = [] as string[] } = {}) => {
   const seen = startOf(pullRequestWith(before), checksBefore);
-  return assess(pullRequestWith(after), checksAfter, seen, start + minute, requiredNames);
+  return assess(pullRequestWith(after), checksAfter, seen, start + minute, requiredNames, posted);
 };
 
 describe('merge-wait (script/pull-request/)', () => {
@@ -116,6 +121,37 @@ describe('merge-wait (script/pull-request/)', () => {
     const result = waitThrough({ comments: [deleted] }, { comments: [added] });
     assert.strictEqual(result.end, true);
     assert.match(result.message, /has a new review or comment by TomoyukiAota/);
+  });
+
+  it('leaves out a comment that is only a command to Mergify, as `@mergifyio queue`, whoever posted it, but not one that says more', () => {
+    const comment = (id: string, body: string) => ({ id, author: { login: 'TomoyukiAota' }, body, createdAt: '2026-11-18T09:02:00Z' });
+    const commands = [comment('IC_1', '@mergifyio queue'), comment('IC_2', '@Mergifyio requeue\n'), comment('IC_3', '@mergify refresh')];
+    assert.deepStrictEqual(feedbackOf(pullRequestWith({ comments: commands })), []);
+    assert.strictEqual(waitThrough({}, { comments: commands }).end, false);
+
+    const more = [
+      comment('IC_4', '@mergifyio queue\n\nThe macOS job had no runner, so it is tested again.'),
+      comment('IC_5', 'Should @mergifyio queue it again, or wait for the fix?'),
+    ];
+    assert.deepStrictEqual(feedbackOf(pullRequestWith({ comments: more })).map(item => item.id), ['IC_4', 'IC_5']);
+  });
+
+  it('does not end on the comments and answers that the agent posted with comment.js, but on any other of the same account', () => {
+    // An answer in a review thread is a review of its own, with no text of its own, as each of those on #904 was.
+    const answer = { id: 'PRR_3', author: { login: 'TomoyukiAota' }, state: 'COMMENTED', body: '', submittedAt: '2026-11-18T09:05:00Z' };
+    const summary = { id: 'IC_6', author: { login: 'TomoyukiAota' }, body: 'Changed in 89abcdef.', createdAt: '2026-11-18T09:05:30Z' };
+    const posted = ['PRR_3', 'IC_6'];
+    let result = waitThrough({}, { reviews: [answer], comments: [summary] }, { posted });
+    assert.strictEqual(result.end, false, result.message);
+
+    // The owner's comment, which comment.js did not post, is news.
+    const owners = { id: 'IC_7', author: { login: 'TomoyukiAota' }, body: 'Keep the old name.', createdAt: '2026-11-18T09:06:00Z' };
+    result = assess(pullRequestWith({ reviews: [answer], comments: [summary, owners] }), checksWith('pending'), result.seen,
+      start + 2 * minute, requiredNames, posted);
+    assert.strictEqual(result.end, true);
+    assert.strictEqual(result.message, '#7 has a new review or comment by TomoyukiAota: change what it is right about, ' +
+      'and answer the rest with script/pull-request/comment.js, whose comments the waiting leaves out. Take the label ' +
+      'automerge off while you change the pull request.');
   });
 
   it('says all that is new at once, so that none of it is taken as known when the waiting starts again', () => {
@@ -250,5 +286,80 @@ describe('merge-wait (script/pull-request/)', () => {
     assert.strictEqual(result.status, '01234567: not in the merge queue, 3 of 3 required checks passed, 0 pending, 0 failed');
     result = assess(waiting, ubuntuMissing, result.seen, start + unqueuedLimitMinutes * minute, undefined);
     assert.strictEqual(result.end, true);
+  });
+
+  it('waits for the branch that a pull request is aimed at instead of main to be merged, then for the pull request as for any', () => {
+    // Every required check of #908 had passed while it was aimed at #903's branch, and Mergify queues no such pull request.
+    const passed = checksWith('pass');
+    const stacked = stackedWith();
+    let result = assess(stacked, passed, startOf(stacked, passed), start, requiredNames);
+    result = assess(stacked, passed, result.seen, start + 120 * minute, requiredNames);
+    assert.strictEqual(result.end, false, result.message);
+    assert.strictEqual(result.status, '01234567: aimed at claude/first-step until that branch is merged into main, ' +
+      '4 of 4 required checks passed, 0 pending, 0 failed');
+
+    // Once that branch is merged, GitHub aims the pull request at main, and Mergify has its minutes to queue it from then.
+    const aimed = pullRequestWith();
+    const aimedAt = start + 121 * minute;
+    result = assess(aimed, passed, result.seen, aimedAt, requiredNames);
+    assert.strictEqual(result.status, '01234567: not in the merge queue, 4 of 4 required checks passed, 0 pending, 0 failed');
+    result = assess(aimed, passed, result.seen, aimedAt + unqueuedLimitMinutes * minute - 1, requiredNames);
+    assert.strictEqual(result.end, false, result.message);
+    result = assess(aimed, passed, result.seen, aimedAt + unqueuedLimitMinutes * minute, requiredNames);
+    assert.strictEqual(result.end, true);
+    assert.match(result.message, /passed its required checks for 10 minutes, but is not in the merge queue/);
+  });
+
+  it('picks the checks that main requires from all those of a pull request aimed at another branch, which requires none', () => {
+    // The checks that gh pr checks lists for #908's commit, but for their links.
+    const all = [
+      { name: 'Rule: queue the owner\'s pull requests that have the label automerge (queue)', event: '', bucket: 'pass', link: 'rule' },
+      { name: 'Mergify Merge Queue', event: '', bucket: 'pass', link: 'queue' },
+      { name: 'CodeRabbit', event: '', bucket: 'skipping', link: 'review' },
+      { name: 'changes', event: 'push', bucket: 'pass', link: 'changes' },
+      { name: 'test (ubuntu), part 1 of 2', event: 'push', bucket: 'fail', link: 'part' },
+      { name: 'test (macos-x64)', event: 'push', bucket: 'skipping', link: 'intel' },
+      ...checksWith('pass'),
+    ];
+    assert.deepStrictEqual(checksRequiredByMain(all, requiredNames), checksWith('pass'));
+    assert.deepStrictEqual(checksRequiredByMain(all, undefined), []);
+  });
+
+  it('ends on a failed check, or on one that never comes, of a pull request aimed at another branch, as of any', () => {
+    const stacked = stackedWith();
+    const failed = checksWith('pending', { failing: 'test (ubuntu)' });
+    let result = assess(stacked, failed, startOf(stacked, checksWith('pending')), start, requiredNames);
+    assert.strictEqual(result.end, true);
+    assert.match(result.message, /^On 01234567 of #7, test \(ubuntu\) of the push run failed: read the log/);
+
+    const windowsMissing = checksWith('pass').filter(check => check.name !== 'test (windows-latest)');
+    result = assess(stacked, windowsMissing, startOf(stacked, windowsMissing), start, requiredNames);
+    result = assess(stacked, windowsMissing, result.seen, start + missingLimitMinutes * minute, requiredNames);
+    assert.strictEqual(result.end, true);
+    assert.match(result.message, /the required check test \(windows-latest\) has had no check run for 30 minutes/);
+  });
+
+  it('ends on a conflict with the other branch that a pull request is aimed at, naming it, and on one with main once aimed there', () => {
+    const conflicting = { mergeable: 'CONFLICTING', mergeStateStatus: 'DIRTY' };
+    const passed = checksWith('pass');
+    let result = assess(stackedWith(conflicting), passed, startOf(stackedWith(), passed), start, requiredNames);
+    assert.strictEqual(result.message, '#7 conflicts with claude/first-step, the branch that it is aimed at: merge ' +
+      'claude/first-step into its branch, resolve the conflicts, and push.');
+
+    // A conflict with the other branch, known when the waiting began, is not one with main.
+    const known = stackedWith(conflicting);
+    result = assess(known, passed, startOf(known, passed), start, requiredNames);
+    assert.deepStrictEqual([result.end, result.status], [false, 'conflicts with claude/first-step']);
+    result = assess(pullRequestWith(conflicting), passed, result.seen, start + minute, requiredNames);
+    assert.strictEqual(result.end, true);
+    assert.match(result.message, /^#7 conflicts with main, so the merge queue cannot test it on top of main/);
+  });
+
+  it('says into which branch a pull request aimed at another than main was merged', () => {
+    const merged = stackedWith({ state: 'MERGED', mergedAt: '2026-11-18T09:01:00Z' });
+    const result = assess(merged, [], startOf(stackedWith(), []), start, requiredNames);
+    assert.deepStrictEqual([result.end, result.merged], [true, true]);
+    assert.strictEqual(result.message, '#7 was merged into claude/first-step at 2026-11-18T09:01:00Z. Go on with the ' +
+      'next step of the work.');
   });
 });

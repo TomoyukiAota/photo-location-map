@@ -8,6 +8,11 @@
 /** The label with which Mergify puts a pull request of the owner in its merge queue, which merges it (.mergify.yml). */
 export const label = 'automerge';
 
+/** The branch that the merge queue merges into: it queues only a pull request aimed at it (.mergify.yml). A pull request
+ * that builds on another one is aimed at that one's branch until that branch is merged, when GitHub aims it at main, as
+ * the repository deletes a branch once it is merged. */
+export const mainBranch = 'main';
+
 /** The labels that Mergify gives a pull request while it is in the merge queue, and once it took it out of the queue,
  * as when its test on top of main failed: the defaults of queued_label and dequeued_label, which .mergify.yml keeps. */
 export const queuedLabel = 'queued';
@@ -23,29 +28,43 @@ export const unqueuedLimitMinutes = 10;
 export const missingLimitMinutes = 30;
 
 /** The fields that wait-for-merge.js asks `gh pr view` for. */
-export const viewFields = 'number,state,mergedAt,mergeable,mergeStateStatus,labels,headRefOid,reviews,comments';
+export const viewFields = 'number,state,mergedAt,mergeable,mergeStateStatus,labels,headRefOid,baseRefName,reviews,comments';
 
-/** The fields that wait-for-merge.js asks `gh pr checks --required` for. */
+/** The fields that wait-for-merge.js asks `gh pr checks` for. */
 export const checkFields = 'name,event,bucket,link';
 
 /** Where wait-for-merge.js reads, with `gh api`, the checks that branch protection requires of main, which are those
  * that Mergify waits for (.mergify.yml): the `context` of each of its `checks` is the name of one. */
-export const requiredChecksPath = 'repos/{owner}/{repo}/branches/main/protection/required_status_checks';
+export const requiredChecksPath = `repos/{owner}/{repo}/branches/${mainBranch}/protection/required_status_checks`;
 
 /** Logins of the apps whose comments on a pull request are summaries that they keep editing, CodeRabbit's of its
  * review and Mergify's of its queue: their comments are there from the start. Their reviews count. */
 const summaryCommenters = new Set(['coderabbitai', 'mergify']);
 
+/** A comment that is only a command to Mergify, such as `@mergifyio queue`, with which an agent puts its pull request
+ * in the queue again: Mergify answers it, and it asks nothing of the agent, whoever posted it. */
+const mergifyCommand = /^@mergify(io)?[ \t]+\S.*$/i;
+
 /** The reviews and the comments of people on the pull request, oldest first, as { id, author, at }: a new one is told
- * by its id, so that one that takes the place of a deleted one is new too. */
+ * by its id, so that one that takes the place of a deleted one is new too. A comment that is only a command to Mergify
+ * is left out. */
 export function feedbackOf(pullRequest) {
   const reviews = (pullRequest.reviews ?? [])
     .filter(review => review.state !== 'PENDING')
     .map(review => ({ id: review.id, author: review.author?.login, at: review.submittedAt }));
   const comments = (pullRequest.comments ?? [])
-    .filter(comment => !summaryCommenters.has(comment.author?.login))
+    .filter(comment => !summaryCommenters.has(comment.author?.login) && !mergifyCommand.test(comment.body?.trim() ?? ''))
     .map(comment => ({ id: comment.id, author: comment.author?.login, at: comment.createdAt }));
   return [...reviews, ...comments].sort((a, b) => String(a.at).localeCompare(String(b.at)));
+}
+
+/** Those of the checks of a pull request, from `gh pr checks --json <checkFields>`, that main requires, given their
+ * names from `requiredChecksPath` (none when they could not be read). wait-for-merge.js picks the required checks so
+ * while a pull request is aimed at another branch: `gh pr checks --required` lists those that the branch that it is
+ * aimed at requires, and no branch but main requires any, so it listed none for #908 while that was aimed at the branch
+ * of #903. */
+export function checksRequiredByMain(checks, requiredNames = []) {
+  return checks.filter(check => requiredNames.includes(check.name));
 }
 
 /** The required checks that failed or were canceled, from `gh pr checks --required --json <checkFields>`. A job that
@@ -73,6 +92,7 @@ export function startOf(pullRequest, checks) {
     feedback: feedbackOf(pullRequest).map(item => item.id),
     failedChecks: failedChecksOf(checks).map(check => check.link),
     conflicting: pullRequest.mergeable === 'CONFLICTING',
+    base: pullRequest.baseRefName,
     dequeued: hasLabel(pullRequest, dequeuedLabel),
     unqueuedSince: undefined,
     commit: pullRequest.headRefOid,
@@ -87,19 +107,22 @@ function hasLabel(pullRequest, name) {
 
 /**
  * What to do about the pull request, given it from `gh pr view --json <viewFields>`, its required checks from
- * `gh pr checks --required --json <checkFields>`, what was seen before (from `startOf`, then from the last call), the
- * time in milliseconds, and the names of the checks that branch protection requires (from `requiredChecksPath`), or
- * undefined when they could not be read.
+ * `gh pr checks --required --json <checkFields>` (from `checksRequiredByMain` while it is aimed at another branch than
+ * main), what was seen before (from `startOf`, then from the last call), the time in milliseconds, the names of the
+ * checks that branch protection requires (from `requiredChecksPath`), or undefined when they could not be read, and the
+ * ids of the comments and reviews that the agent posted with comment.js, as posted.js reads them.
  *
  * Returns `{ end: true, merged, message }` to stop waiting, or `{ end: false, status, seen }` to look again later.
  */
-export function assess(pullRequest, checks, seen, now, requiredNames) {
+export function assess(pullRequest, checks, seen, now, requiredNames, posted = []) {
   const name = `#${pullRequest.number}`;
   const commit = String(pullRequest.headRefOid).slice(0, 8);
+  const base = pullRequest.baseRefName;
   const end = (merged, message) => ({ end: true, merged, message });
 
   if (pullRequest.state === 'MERGED') {
-    return end(true, `${name} was merged at ${pullRequest.mergedAt}. Go on with the next step of the work.`);
+    const into = base === mainBranch ? '' : ` into ${base}`;
+    return end(true, `${name} was merged${into} at ${pullRequest.mergedAt}. Go on with the next step of the work.`);
   }
   if (pullRequest.state === 'CLOSED') {
     return end(false, `${name} was closed without being merged.`);
@@ -108,10 +131,15 @@ export function assess(pullRequest, checks, seen, now, requiredNames) {
   // What needs the agent, each on a line of its own.
   const news = [];
 
+  // `mergeable` is about the branch that the pull request is aimed at. Once GitHub has aimed it at main instead, a
+  // conflict is one with main, which is news even when it conflicted with the other branch before.
   const conflicting = pullRequest.mergeable === 'CONFLICTING';
-  if (conflicting && !seen.conflicting) {
-    news.push(`${name} conflicts with main, so the merge queue cannot test it on top of main: merge main into its ` +
-      'branch, resolve the conflicts, and push.');
+  if (conflicting && !(seen.conflicting && seen.base === base)) {
+    news.push(base === mainBranch
+      ? `${name} conflicts with main, so the merge queue cannot test it on top of main: merge main into its branch, ` +
+        'resolve the conflicts, and push.'
+      : `${name} conflicts with ${base}, the branch that it is aimed at: merge ${base} into its branch, resolve the ` +
+        'conflicts, and push.');
   }
 
   const newlyFailed = failedChecksOf(checks).filter(check => !seen.failedChecks.includes(check.link));
@@ -123,12 +151,15 @@ export function assess(pullRequest, checks, seen, now, requiredNames) {
       '(AGENTS.md, "Classify a CI failure before rerunning it").');
   }
 
+  // The agent posts with the owner's account, so GitHub does not tell its comments from the owner's: those that it
+  // posted with comment.js are told by that script's record of them.
   const feedback = feedbackOf(pullRequest);
-  const newFeedback = feedback.filter(item => !seen.feedback.includes(item.id));
+  const newFeedback = feedback.filter(item => !seen.feedback.includes(item.id) && !posted.includes(item.id));
   if (newFeedback.length > 0) {
     const authors = [...new Set(newFeedback.map(item => item.author))].join(', ');
     news.push(`${name} has a new review or comment by ${authors}: change what it is right about, and answer the ` +
-      `rest. Take the label ${label} off while you change the pull request.`);
+      'rest with script/pull-request/comment.js, whose comments the waiting leaves out. Take the label ' +
+      `${label} off while you change the pull request.`);
   }
 
   const dequeued = hasLabel(pullRequest, dequeuedLabel);
@@ -154,12 +185,13 @@ export function assess(pullRequest, checks, seen, now, requiredNames) {
   }
 
   // Mergify did not queue a pull request that can be: it may have taken it out of the queue without the label. A
-  // required check that has no check run yet is pending.
+  // required check that has no check run yet is pending. Mergify queues no pull request aimed at another branch than
+  // main.
   const labeled = hasLabel(pullRequest, label);
   const queued = hasLabel(pullRequest, queuedLabel);
   const required = [...checks, ...missing.map(each => ({ name: each, bucket: 'pending' }))];
   const checksPassed = required.length > 0 && required.every(check => check.bucket === 'pass' || check.bucket === 'skipping');
-  const unqueued = labeled && checksPassed && !queued && !conflicting;
+  const unqueued = base === mainBranch && labeled && checksPassed && !queued && !conflicting;
   const unqueuedSince = unqueued ? (seen.unqueuedSince ?? now) : undefined;
   if (unqueued && now - unqueuedSince >= unqueuedLimitMinutes * 60_000) {
     news.push(`${name} has had the label ${label} and passed its required checks for ${unqueuedLimitMinutes} ` +
@@ -175,6 +207,7 @@ export function assess(pullRequest, checks, seen, now, requiredNames) {
       feedback: feedback.map(item => item.id),
       failedChecks: [...seen.failedChecks, ...newlyFailed.map(check => check.link)],
       conflicting,
+      base,
       dequeued,
       unqueuedSince,
       commit: pullRequest.headRefOid,
@@ -185,10 +218,14 @@ export function assess(pullRequest, checks, seen, now, requiredNames) {
 
 /** A line about where the pull request stands, which wait-for-merge.js writes when it changes. */
 function statusOf(pullRequest, checks, { labeled, queued, conflicting }) {
-  if (conflicting) return 'conflicts with main';
-  if (!labeled) return `waits for the label ${label}`;
+  const base = pullRequest.baseRefName;
+  if (conflicting) return `conflicts with ${base}`;
+  const commit = String(pullRequest.headRefOid).slice(0, 8);
   const count = bucket => checks.filter(check => check.bucket === bucket).length;
   const done = count('pass') + count('skipping');
-  return `${String(pullRequest.headRefOid).slice(0, 8)}: ${queued ? 'in the merge queue' : 'not in the merge queue'}, ` +
-    `${done} of ${checks.length} required checks passed, ${count('pending')} pending, ${failedChecksOf(checks).length} failed`;
+  const counts = `${done} of ${checks.length} required checks passed, ${count('pending')} pending, ` +
+    `${failedChecksOf(checks).length} failed`;
+  if (base !== mainBranch) return `${commit}: aimed at ${base} until that branch is merged into main, ${counts}`;
+  if (!labeled) return `waits for the label ${label}`;
+  return `${commit}: ${queued ? 'in the merge queue' : 'not in the merge queue'}, ${counts}`;
 }
