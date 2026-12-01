@@ -4,6 +4,44 @@ import exifrModule from 'exifr';
 // declarations' default export types Exifr as an instance rather than the class, so it is typed as the module.
 const exifr = /** @type {typeof import('exifr')} */ (/** @type {unknown} */ (exifrModule));
 
+// TL;DR: exifr 7.1.3 takes a file for HEIF only where its first box, ftyp, is at most 50 bytes long, and an iPhone 17
+// writes one of 52: exifr threw "Unknown file format" for every HEIC photo of it, which the app then showed without a
+// date and a location. exifr's parser of HEIC is registered again here, with the same check of the box's brands for a
+// box of any length.
+// Details:
+// - HeifFileParser.canHandle() in exifr's src/file-parsers/heif.mjs returns false for a box longer than 50 bytes before
+//   it reads the box's brands: exifr's issue #138, open, as exifr has had no release since 2021. The author of the issue
+//   measured an iPhone 15 Pro with iOS 18 writing 44 bytes, of 7 compatible brands, and an iPhone 17 with iOS 26
+//   writing 52, of 9, with MiHA and heix added.
+// - demo.heic of test/e2e/fixtures given a box of 52 bytes (test/test-util/heic-with-longer-ftyp.mjs) threw so, and
+//   gives the values of demo.heic itself with the parser registered here.
+// - The check is exifr's but for the length: the compatible brands, from byte 16 to the end of the box, include
+//   "heic". It reads only what exifr has read of the file, its first chunk, of 64 KB in the main process.
+// - fileParsers is an export of exifr, which its declarations type. No file of exifr is changed.
+// - A photo that exifr could not read is not kept in the photo data cache (isKept() in
+//   src-main/exif/photo-data-cache.ts), so each such photo is read again. What readExif() gives of any other photo is as
+//   it was, and so is readerVersion.
+// - It goes with exifr, which the app is to replace (docs/tasks/20261201_exif-library/STATUS.md).
+const HeicFileParser = exifr.fileParsers.get('heic');
+exifr.fileParsers.set('heic', class HeicFileParserOfAnyFtypLength extends HeicFileParser {
+  /**
+   * @param {{getUint16(offset: number): number, getString(offset: number, length: number): string, byteLength: number}} file
+   *   What exifr has read of the file.
+   * @param {number} firstTwoBytes
+   */
+  static canHandle(file, firstTwoBytes) {
+    // The size of the box, of which the first two bytes are 0, then its type, its major brand and its minor version,
+    // then its compatible brands, of 4 bytes each, to its end.
+    if (firstTwoBytes !== 0)
+      return false;
+    const end = Math.min(file.getUint16(2), file.byteLength);
+    const compatibleBrands = [];
+    for (let offset = 16; offset + 4 <= end; offset += 4)
+      compatibleBrands.push(file.getString(offset, 4));
+    return compatibleBrands.includes(this.type);
+  }
+});
+
 /** @typedef {Parameters<typeof exifr.parse>[0]} Input */
 /** @typedef {Parameters<typeof exifr.parse>[1]} Options */
 /** @typedef {import('exifr').Exifr & {options: unknown, file?: {close?(): void | Promise<void>}}} FileBackedExifr */
