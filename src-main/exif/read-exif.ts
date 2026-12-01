@@ -1,4 +1,4 @@
-import { open } from 'node:fs/promises';
+import { open, type FileHandle } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { ExifReadOutput, ExifReadResult, ExifThumbnailRead } from '../../src-shared/exif/exif-read-result.js';
 import { FilenameExtension } from '../../src-shared/filename-extension/filename-extension.js';
@@ -10,6 +10,7 @@ import { managedExifr } from '../../electron-util/managed-exifr.js';
 
 import { readCr3Container } from '../cr3/cr3-container.js';
 import { readCr3Metadata } from '../cr3/cr3-metadata.js';
+import type { ShowableFile } from '../file-server/showable-file.js';
 import { tiffExifThumbnail } from '../tiff/tiff-file.js';
 import { exifrOptions } from './exifr-options.js';
 
@@ -42,19 +43,20 @@ async function frameSizeOf(read: ReadBytes): Promise<FrameSize | null> {
 }
 
 /**
- * The bytes of the thumbnail in the EXIF data of the photo at `filePath`; undefined for a photo without one. For a TIFF
- * file, the JPEG that the file holds as its thumbnail, as src-main/tiff/ reads it (tiffExifThumbnail in
- * src-main/tiff/tiff-file.ts): exifr looks for it only in the first 64 KB of the file, and threw for a TIFF file whose
- * directories come after its pixels, as libtiff and ImageIO write them, nearly every one. The photo data cache keeps
- * what this gives: bump readerVersion (src-main/exif/photo-data-cache.ts) when it changes.
+ * The bytes of the thumbnail in the EXIF data of the photo at `filePath`, read through `handle` where it is given, which
+ * is left open; undefined for a photo without one. For a TIFF file, the JPEG that the file holds as its thumbnail, as
+ * src-main/tiff/ reads it (tiffExifThumbnail in src-main/tiff/tiff-file.ts): exifr looks for it only in the first 64 KB
+ * of the file, and threw for a TIFF file whose directories come after its pixels, as libtiff and ImageIO write them,
+ * nearly every one. The photo data cache keeps what this gives: bump readerVersion (src-main/exif/photo-data-cache.ts)
+ * when it changes.
  */
-async function exifThumbnailBytes(filePath: string): Promise<Buffer | undefined> {
+async function exifThumbnailBytes(filePath: string, handle?: FileHandle): Promise<Buffer | undefined> {
   if (FilenameExtension.isTiff(extname(filePath).toLowerCase())) {
-    const thumbnail = await tiffExifThumbnail(filePath);
+    const thumbnail = await tiffExifThumbnail(filePath, handle);
     if (thumbnail !== null)
       return thumbnail;
   }
-  return managedExifr.thumbnail(filePath);
+  return managedExifr.thumbnail(filePath, handle);
 }
 
 /**
@@ -113,12 +115,12 @@ export function exifThumbnailRead(bytes: Uint8Array, orientation = 1): ExifThumb
 }
 
 /**
- * The thumbnail in the EXIF data of the photo at `filePath`, as a JPEG that the page shows turned as `orientation`
- * says, which its EXIF data said when the photo was read; null when the photo no longer has such a thumbnail, as when
- * it changed since, or when it cannot be read.
+ * The thumbnail in the EXIF data of the photo `file`, read through its handle, which is left open, as a JPEG that the
+ * page shows turned as `orientation` says, which its EXIF data said when the photo was read; null when the photo no
+ * longer has such a thumbnail, as when it changed since, or when it cannot be read.
  */
-export async function exifThumbnailJpeg(filePath: string, orientation: number): Promise<Buffer | null> {
-  const bytes = await exifThumbnailBytes(filePath).catch(() => undefined);
+export async function exifThumbnailJpeg(file: ShowableFile, orientation: number): Promise<Buffer | null> {
+  const bytes = await exifThumbnailBytes(file.path, file.handle).catch(() => undefined);
   const oriented = bytes && !isCutShort(bytes) ? orientedJpeg(bytes, orientation) : null;
   return oriented ? Buffer.concat(oriented.parts) : null;
 }

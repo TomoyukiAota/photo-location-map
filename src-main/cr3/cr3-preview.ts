@@ -1,4 +1,4 @@
-import { FileHandle, open } from 'node:fs/promises';
+import type { FileHandle } from 'node:fs/promises';
 import { managedExifr } from '../../electron-util/managed-exifr.js';
 import type { Cr3JpegForThumbnail } from '../../src-shared/bridge/plm-bridge.js';
 import { isCutShort } from '../../src-shared/jpeg/cut-short-jpeg.js';
@@ -90,16 +90,12 @@ export async function readCr3PreviewFrom(handle: FileHandle, { metadata, preview
   return { bytes: jpeg.bytes, orientation: await orientationOf(jpeg.bytes, jpeg.frame, details) };
 }
 
-export async function readCr3Preview(filePath: string, preferLarge: boolean):
+/** The preview of the CR3 file of `handle`, read through it, which is left open; null where it has none that is usable. */
+export async function readCr3Preview(handle: FileHandle, preferLarge: boolean):
     Promise<{ bytes: Uint8Array; orientation: number } | null> {
   try {
-    const handle = await open(filePath, 'r');
-    try {
-      const container = await readCr3Container(handle);
-      return await readCr3PreviewFrom(handle, container, preferLarge);
-    } finally {
-      await handle.close();
-    }
+    const container = await readCr3Container(handle);
+    return await readCr3PreviewFrom(handle, container, preferLarge);
   } catch {
     // The preview is optional. A photo can still appear on the map if its metadata was read.
     return null;
@@ -123,7 +119,7 @@ function jpegsForThumbnail(images: readonly Cr3Preview[], longerSide: number): C
  * The JPEG that the camera wrote in a Canon CR3 photo from which the page makes its thumbnail of `longerSide` pixels on
  * the longer side, at High quality (src/app/jpeg-png-thumbnail/), with the orientation at which to show it and the
  * time that the file had when it was read, which the cache keeps; null when the file holds no image that can be used,
- * or when it cannot be read.
+ * or when it cannot be read. Read through `handle`, which is left open.
  * TL;DR: The smallest of the camera's JPEGs that is at least as large as the thumbnail, so that the thumbnail is not
  * stretched, and is made fast: PRVW, of 1620 x 1080, for up to 1,600 pixels, and the JPEG of track 1, as large as the
  * photo, above that. Where one cannot be used, the next larger, and then the smaller ones, THMB of 160 x 120 last.
@@ -136,21 +132,16 @@ function jpegsForThumbnail(images: readonly Cr3Preview[], longerSide: number): C
  * - Measured on an Apple M5, the page made a thumbnail of 400 pixels from PRVW in 7 to 11 ms, and one of 2,000 pixels
  *   from the JPEG of track 1, of 0.7 to 2.8 MB, in 50 to 191 ms (docs/tasks/20261130_cr3-thumbnails/STATUS.md).
  */
-export async function readCr3JpegForThumbnail(filePath: string, longerSide: number): Promise<Cr3JpegForThumbnail | null> {
+export async function readCr3JpegForThumbnail(handle: FileHandle, longerSide: number): Promise<Cr3JpegForThumbnail | null> {
   try {
-    const handle = await open(filePath, 'r');
-    try {
-      const { mtime } = await handle.stat();
-      const { metadata, previews, fullSizeJpeg } = await readCr3Container(handle, { fullSizeJpeg: true });
-      const images = fullSizeJpeg ? [...previews, fullSizeJpeg] : previews;
-      const jpeg = await firstUsableJpeg(handle, jpegsForThumbnail(images, longerSide), maxFullSizePixels, longerSide);
-      if (!jpeg)
-        return null;
-      const details = await readCr3Metadata(handle, { ifd0: metadata.ifd0, exif: metadata.exif });
-      return { bytes: jpeg.bytes, orientation: await orientationOf(jpeg.bytes, jpeg.frame, details), lastModified: mtime.toISOString() };
-    } finally {
-      await handle.close();
-    }
+    const { mtime } = await handle.stat();
+    const { metadata, previews, fullSizeJpeg } = await readCr3Container(handle, { fullSizeJpeg: true });
+    const images = fullSizeJpeg ? [...previews, fullSizeJpeg] : previews;
+    const jpeg = await firstUsableJpeg(handle, jpegsForThumbnail(images, longerSide), maxFullSizePixels, longerSide);
+    if (!jpeg)
+      return null;
+    const details = await readCr3Metadata(handle, { ifd0: metadata.ifd0, exif: metadata.exif });
+    return { bytes: jpeg.bytes, orientation: await orientationOf(jpeg.bytes, jpeg.frame, details), lastModified: mtime.toISOString() };
   } catch {
     // The page shows the camera's preview as it is then, or the image that says that there is none.
     return null;

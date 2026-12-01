@@ -111,6 +111,21 @@ describe('managed exifr file readers', () => {
     assert(opened.every(entry => entry.closed));
   });
 
+  it('reads a thumbnail through a handle that it is given, which it leaves open, without opening the file by its path', async () => {
+    const filename = repositoryPath('test', 'test-resources', 'actual-photos', 'Kobe', 'IMG_4676.JPG');
+    const handle = await originalOpen(filename, 'r');
+    try {
+      // The path names another file, which is not read: the handle is the main process's of the file that it checked.
+      const elsewhere = path.join(directory, 'elsewhere.jpg');
+      fs.writeFileSync(elsewhere, 'not a photo');
+      assert.deepEqual(await managedExifr.thumbnail(elsewhere, handle), await exifr.thumbnail(fs.readFileSync(filename)));
+      assert.equal(opened.length, 0);
+      assert.notEqual(handle.fd, -1, 'Left open.');
+    } finally {
+      await handle.close();
+    }
+  });
+
   it('reads a file through the file that it opens once for the parse, which gives the same as without the read', async () => {
     const filename = repositoryPath('test', 'test-resources', 'actual-photos', 'Kobe', 'IMG_4676.JPG');
     const bytes = fs.readFileSync(filename);

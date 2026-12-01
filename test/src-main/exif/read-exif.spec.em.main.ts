@@ -3,6 +3,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { exifThumbnailJpeg, readExif } from '../../../src-main/exif/read-exif.js';
+import { readShowableIn } from '../../../src-main/file-server/showable-file.js';
 import { jpegWithCutShortExifThumbnail } from '../../test-util/jpeg-with-cut-short-exif-thumbnail.mjs';
 import { jpegWithSwappedExifSize } from '../../test-util/jpeg-with-swapped-exif-size.mjs';
 import { repositoryPath } from '../../test-util/repository.js';
@@ -11,6 +12,10 @@ import { tiffWithDirectoriesAfterPixels } from '../../test-util/tiff-with-direct
 
 const resources = repositoryPath('test', 'test-resources');
 const kobe = path.join(resources, 'actual-photos', 'Kobe', 'IMG_4676.JPG');
+
+/** The EXIF thumbnail of the photo at `filePath`, read through a handle of it as the page is given it (exifThumbnailJpeg); null for no file. */
+const exifThumbnailJpegOf = async (filePath: string, orientation: number) =>
+  await readShowableIn(filePath, [path.dirname(filePath)], file => exifThumbnailJpeg(file, orientation)) ?? null;
 
 describe('readExif (in main process)', () => {
   let directory: string;
@@ -37,22 +42,22 @@ describe('readExif (in main process)', () => {
     const result = await readExif(file);
     assert.strictEqual(result.parse, 'ok');
     if (result.parse === 'ok') assert.deepStrictEqual(result.thumbnail, { kind: 'cut-short' });
-    assert.strictEqual(await exifThumbnailJpeg(file, 1), null);
+    assert.strictEqual(await exifThumbnailJpegOf(file, 1), null);
   });
 
   it('gives the embedded thumbnail of a JPEG when the page shows it, with an EXIF segment of the photo\'s orientation alone', async () => {
     // Orientation 6, at the place of the value in the segment that orientedJpeg() writes right after the SOI.
-    const turned = await exifThumbnailJpeg(kobe, 6);
+    const turned = await exifThumbnailJpegOf(kobe, 6);
     assert(turned, 'The thumbnail is given.');
     assert.deepStrictEqual([...turned.subarray(0, 4)], [0xff, 0xd8, 0xff, 0xe1]);
     assert.strictEqual(turned.toString('latin1', 6, 12), 'Exif\0\0');
     assert.strictEqual(turned[31], 6);
     // Orientation 1 gets no segment: the thumbnail as the camera wrote it, but for any EXIF segment of its own.
-    const upright = await exifThumbnailJpeg(kobe, 1);
+    const upright = await exifThumbnailJpegOf(kobe, 1);
     assert(upright, 'The thumbnail is given.');
     assert.deepStrictEqual([...upright.subarray(0, 2)], [0xff, 0xd8]);
     assert.strictEqual(turned.length - upright.length, 36, 'The segment of the orientation is the only difference.');
-    assert.strictEqual(await exifThumbnailJpeg(path.join(directory, 'missing.JPG'), 1), null);
+    assert.strictEqual(await exifThumbnailJpegOf(path.join(directory, 'missing.JPG'), 1), null);
   });
 
   it('gives the thumbnail that a TIFF file holds, as Photoshop writes one, and none, without an error, of one whose directories come after its pixels', async () => {
@@ -67,7 +72,7 @@ describe('readExif (in main process)', () => {
     assert.deepStrictEqual(result.thumbnail, { kind: 'jpeg', width: 120, height: 160 });
     assert.strictEqual(result.thumbnailError, undefined);
     assert.strictEqual(result.output.Orientation, 6);
-    const turned = await exifThumbnailJpeg(scan, 6);
+    const turned = await exifThumbnailJpegOf(scan, 6);
     assert.deepStrictEqual([...turned.subarray(0, 4)], [0xff, 0xd8, 0xff, 0xe1]);
     assert.strictEqual(turned[31], 6);
 
@@ -75,7 +80,7 @@ describe('readExif (in main process)', () => {
     fs.writeFileSync(drone, tiffWithDirectoriesAfterPixels(34.688075, 135.195861, '2024:04:01 09:30:00'));
     const band = await readExif(drone);
     assert.deepStrictEqual(band.parse === 'ok' && [band.thumbnail, band.thumbnailError, Math.round(band.output.latitude * 1000)], [null, undefined, 34688]);
-    assert.strictEqual(await exifThumbnailJpeg(drone, 1), null);
+    assert.strictEqual(await exifThumbnailJpegOf(drone, 1), null);
 
     // A JPEG named as a TIFF file keeps the thumbnail that exifr finds in it.
     const named = path.join(directory, 'IMG_4676.tif');
