@@ -5584,7 +5584,8 @@ test('HEIC worker generates the approved bounded JPEG and reports corrupt input'
     .toEqual(require('./approved-references/heic-thumbnail-libheif-1.23.5.json'));
 });
 test('a HEIF thumbnail that cannot be made is recorded with why, without paths', async () => {
-  // "Thumbnail Generation Finished" says only how many failed; this says why, once per reason.
+  // Why the thumbnails could not be made, once per reason, without paths: the files are in the log, which lists those
+  // of each generation (the case of the log's list, src-main/thumbnail-generation/thumbnail-generation.ts).
   const folder = path.join(profile, 'thumbnails that fail');
   await mkdir(folder);
   await copyFile(path.join(root, 'test/test-resources/unsupported-files/Invalid Photo.JPG'), path.join(folder, 'Not a HEIF.HEIC'));
@@ -5642,7 +5643,6 @@ test('the main process makes the thumbnail of a HEIF photo that a row shows, whi
     cancelAnimationFrame(window.__plmOpenFolderSampling);
     return window.__plmOpenFolderDisabled;
   })).toBe(false);
-  await expect(page.locator('app-thumbnail-generation-status-bar')).toHaveCount(0);
 });
 test('a HEIF photo shows the thumbnail that it holds at once, then the one of high quality', async () => {
   // demo-with-thumbnail.heic holds a thumbnail of 320x240, turned upright as the photo is, and the thumbnail of high

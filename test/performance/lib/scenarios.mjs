@@ -108,6 +108,8 @@ async function measureOpenWith(context, app, page, pid, renderer, { first, thumb
   // The HEIC thumbnails that the main process makes, once a generation started: a build before
   // docs/tasks/20261201_high-quality-thumbnails/ made those of the whole folder from its opening where the page did not
   // decode HEVC, and one since makes those of the photos shown only, of which the workload's collapsed folders show none.
+  // The page has marked neither thumbnails:generation-started nor thumbnails:status-done since the status bar of the
+  // generation was removed: they are read only for a build before that, against which a later one is compared.
   const generationStarted = thumbnails && (await pageMarks(page))
     .some(mark => mark.name === 'plm:thumbnails:generation-started' && mark.epochMs >= clickMs);
   const thumbnailsDone = generationStarted
