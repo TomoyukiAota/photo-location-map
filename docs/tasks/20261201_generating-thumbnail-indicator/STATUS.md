@@ -106,3 +106,47 @@ What was left when this was merged, and is done:
   it gives `failed`, and the viewer shows "No thumbnail available".
 - `test/layout/app-in-every-language.mjs` measured the texts of the DOM, not the text of `::after`. Since #921, it
   measures the texts under both indicators in every language.
+
+## Changed the same day: after 1 s, faded in over 1 s, and every thumbnail faded in
+
+Later on 2026-12-01, the owner changed two things:
+
+- The picture and its text start to show once the thumbnail has been waited for 1 s, and fade in over 1 s more, so
+  that they are fully shown 2 s after the wait began (`generating-thumbnail-fade-in` in the component's style, which
+  alone holds the wait now).
+- Every thumbnail that comes in their place fades in over 0.3 s, whether or not they had started to show, as a HEIF
+  photo's small thumbnail does a few frames after its row is shown. Until then, one that came before they showed was
+  shown at once, from when that fade took 2 s (`docs/tasks/20261121_heif-thumbnails/STATUS.md`).
+
+Shown at once, as before: a thumbnail that a viewer has from the first, as another viewer of the same photo has; the
+one of high quality that replaces a small one, without a cross-fade, as the owner chose; and the picture of no
+thumbnail. What is above was decided and measured with 500 ms and 0.3 s, and is left as it was.
+
+The picture's fade is its one motion, once for each, and it now lasts 1 s rather than 0.3 s. Measured as above, in
+Electron 45.3.2 with 2,000 rows, with the component's compiled styles of `main` before the change and after it, and of
+the change without the fade: the main thread's work more than without the fade, over the 3 s after the rows started
+to wait, or over the scroll and the 2.2 s after it; and the frames a second while the fades ran. Medians of 5, on a
+computer that other work kept busy.
+
+| Rows that start to wait | After 0.5 s, over 0.3 s | After 1 s, over 1 s |
+| --- | --- | --- |
+| 20 at once | +34 ms, 60 frames a second | +107 ms, 60 |
+| 200 at once | +149 ms, 60 | +354 ms, 60 |
+| 500 at once | +272 ms, 60 | +770 ms, 60 |
+| 2,000 at once | +674 ms, 47 for 0.3 s | +1,471 ms, 34 for 1 s |
+| 110, as the tree scrolls by 100 pixels a frame | +31 ms, 60 | +518 ms, 60 |
+| 515, as it scrolls by 500 pixels a frame | +269 ms, 60 | +924 ms, 60 |
+
+The work grows with the length of the fade, two to three times. Frames drop only where 2,000 start to wait at the same
+moment, as in the popup of a cluster of that many photos taken at one place whose thumbnails are being made: to 34 a
+second for the second of the fade, from 47 for 0.3 s. A scroll makes its rows wait a few at a time, and keeps 60.
+
+The thumbnails' fade costs little. Measured in the same way, with the change's styles, the thumbnails coming 200 ms
+after their rows started to wait (150 ms in a scroll), before the picture shows, either faded in or shown at once:
+
+| Thumbnails that come in the picture's place | Shown at once | Faded in over 0.3 s |
+| --- | --- | --- |
+| 20 at once, as in a folder just opened | 60 frames a second | +41 ms, 60 |
+| 200 or 500 at once | 60, or 57 for the frames that put 500 in | no more work, within the spread of the trials; the same frames |
+| 2,000 at once | a frame of 100 to 200 ms that puts them in, then 60 | +117 ms; that frame 180 to 220 ms, then 56 for 0.7 s |
+| One by one, as the tree scrolls by 100 or 500 pixels a frame | 60 | no more work, within the spread; 60 |
