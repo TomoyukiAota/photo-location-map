@@ -124,10 +124,15 @@ time / the most memory of the process.
   `src-main/exif/read-exif.ts`).
 - exifr reads nothing of a BigTIFF file's EXIF data. The app reads its DateTimeOriginal and Make itself, as of
   MicaSense's files, but not its location: BigTIFF is for files above 4 GB, as of GIS, whose location is in GeoKeys.
+  Done since: the app reads a GeoTIFF's location from its GeoKeys, of a BigTIFF too, but still not the GPS data of a
+  BigTIFF's EXIF data (`docs/tasks/20261201_geotiff-location/STATUS.md`).
 - The search for faces looks at a TIFF photo's EXIF thumbnail only, not at the thumbnail that the app now makes. Done
   since: it waits for that thumbnail, as for a HEIF photo's (`docs/tasks/20261121_face-search/STATUS.md`, "TIFF photos
   in the thumbnails that the app makes").
-- A GeoTIFF's location is in its GeoKeys, which the app does not read, so it is not on the map.
+- A GeoTIFF's location is in its GeoKeys, which the app does not read, so it is not on the map. Done since: the app
+  places the centre of its image, in latitude and longitude, UTM, another Transverse Mercator or Web Mercator, of WGS
+  84 or a datum that agrees with it (`tiffGeoLocation` in `src-main/tiff/tiff-file.ts`,
+  `docs/tasks/20261201_geotiff-location/STATUS.md`).
 - The main process checks the real path of a photo (`showablePathIn()`), then opens the file by that path, as it does
   for the page's photos (`plm-file:`) and for CR3 files: a file that another program replaces with a link in between is
   read. Opening the file first and comparing it with the real path would close that for all of them at once. Done

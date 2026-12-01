@@ -2,11 +2,12 @@ import assert from 'assert';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import type { GeoLocation } from '../../../src-main/tiff/geotiff-location.js';
 import { maxIccProfileBytes } from '../../../src-main/tiff/icc-profile.js';
-import { exifThumbnailOf, isDecodable, readTiffStructure, sourceForThumbnail, tiffExifTexts, tiffExifThumbnail, type TiffStructure }
+import { exifThumbnailOf, isDecodable, readTiffStructure, sourceForThumbnail, tiffExifTexts, tiffExifThumbnail, tiffGeoLocation, type TiffStructure }
   from '../../../src-main/tiff/tiff-file.js';
 import { rgbIccProfile, srgbColorants } from '../../test-util/icc-profile.mjs';
-import { jpegOfColor, tiffFile } from '../../test-util/tiff-file.mjs';
+import { geoTiffAsGdalWrites, jpegOfColor, tiffFile } from '../../test-util/tiff-file.mjs';
 
 /** An image of one grey, as the test-util writes it, with what else `extra` says. */
 const grey = (width: number, height: number, extra: Record<string, unknown> = {}) =>
@@ -354,5 +355,73 @@ describe('The texts of a TIFF file\'s EXIF data (in main process)', () => {
     tooLong.writeUInt32LE(1025, makeAt + 4);
     for (const broken of [pastTheEnd, tooLong])
       assert.deepStrictEqual(await textsOf(broken), { make: undefined, dateTimeOriginal: '2022:04:06 18:50:25' });
+  });
+});
+
+describe('Where a GeoTIFF is, by the tags of GeoTIFF of its first page (in main process)', () => {
+  let folder: string;
+  beforeEach(() => { folder = fs.mkdtempSync(path.join(os.tmpdir(), 'plm-tiff-geo-')); });
+  afterEach(() => fs.rmSync(folder, { recursive: true, force: true }));
+
+  let files = 0;
+  const locationOf = (bytes: Uint8Array) => {
+    const file = path.join(folder, `${files++}.tif`);
+    fs.writeFileSync(file, bytes);
+    return tiffGeoLocation(file);
+  };
+
+  /** Kobe (test/test-resources/actual-photos/Kobe/), where PROJ 9.3 projects it in UTM zone 53N of WGS 84. */
+  const kobe = { latitude: 34.688075, longitude: 135.195861 };
+  /** The tags of GeoTIFF of an image of 64 × 48 pixels of 50 cm whose centre is at Kobe, in UTM, as GDAL writes them. */
+  const kobeInUtm = geoTiffAsGdalWrites({ epsg: 32653, citation: 'WGS 84 / UTM zone 53N', x: 517940.2109702531 - 16, y: 3838470.1080686646 + 12, pixelSize: 0.5 });
+  const assertAtKobe = (location: GeoLocation | null | undefined, message: string) => {
+    assert(location, `${message}: there is no location.`);
+    assert(Math.abs(location.latitude - kobe.latitude) < 1e-8 && Math.abs(location.longitude - kobe.longitude) < 1e-8,
+      `${message}: ${JSON.stringify(location)}`);
+  };
+
+  it('reads the tags where their values are, after or before their directory, in either byte order and in BigTIFF', async () => {
+    for (const layout of [{}, { valuesBeforeDirectories: true }, { littleEndian: false }, { littleEndian: false, valuesBeforeDirectories: true },
+      { bigTiff: true }, { bigTiff: true, littleEndian: false }])
+      assertAtKobe(await locationOf(tiffFile({ ...layout, geoTiff: kobeInUtm, pages: [grey(64, 48)] })), JSON.stringify(layout));
+    // A DOUBLE in its entry, which BigTIFF's entries hold: the prime meridian of a datum defined by its ellipsoid.
+    const geographic = { pixelScale: [0.25, 0.25, 0], tiepoints: [0, 0, 0, 135, 35, 0], keys: [[1024, 2], [2048, 32767], [2056, 7019], [2061, [0]]] };
+    for (const layout of [{}, { bigTiff: true }])
+      assert.deepStrictEqual(await locationOf(tiffFile({ ...layout, geoTiff: geographic, pages: [grey(4, 4)] })), { latitude: 34.5, longitude: 135.5 },
+        JSON.stringify(layout));
+  });
+
+  it('reads where a GeoTIFF is beside the other tags of its first directory, and leaves them to the reader of the thumbnail, an ICC profile among them', async () => {
+    const profile = rgbIccProfile(srgbColorants);
+    const bytes = tiffFile({ iccProfile: profile, geoTiff: kobeInUtm, pages: [grey(64, 48)] });
+    assertAtKobe(await locationOf(bytes), 'With an ICC profile');
+    const file = path.join(folder, `${files++}.tif`);
+    fs.writeFileSync(file, bytes);
+    const handle = await fs.promises.open(file, 'r');
+    try {
+      const structure = await readTiffStructure(handle);
+      assert.deepStrictEqual([structure.images.length, structure.iccProfile?.length], [1, profile.length]);
+    } finally {
+      await handle.close();
+    }
+  });
+
+  it('gives no location for a TIFF file without tags of GeoTIFF, and null for a file that is not TIFF, or whose tags are not in it', async () => {
+    assert.strictEqual(await locationOf(tiffFile({ location: kobe, pages: [grey(64, 48)] })), undefined);
+    assert.strictEqual(await locationOf(jpegOfColor(16, 16, [0, 0, 0])), null);
+    const bytes = tiffFile({ geoTiff: kobeInUtm, pages: [grey(64, 48)] });
+    const { entries } = firstDirectoryEntries(bytes);
+    bytes.writeUInt32LE(bytes.length - 2, entries.get(34735) + 8);
+    assert.strictEqual(await locationOf(bytes), null);
+  });
+
+  it('reads a few kilobytes at most of entries that say that they have far more values, as a broken file could', async () => {
+    // A second page of 3,000 strips, whose offsets and sizes come after the first page's values, so that the parts of
+    // them that are read are in the file.
+    const bytes = tiffFile({ geoTiff: kobeInUtm, pages: [grey(64, 48), grey(1, 3000, { rowsPerStrip: 1 })] });
+    const { entries } = firstDirectoryEntries(bytes);
+    for (const tag of [33922, 34735, 34737])
+      bytes.writeUInt32LE(0x7fffffff, entries.get(tag) + 4);
+    assertAtKobe(await locationOf(bytes), 'With counts of 2^31 - 1');
   });
 });
