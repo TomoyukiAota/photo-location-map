@@ -69,3 +69,34 @@ export async function jpegFrameSize(
     offset += 2 + length;
   }
 }
+
+/** "Exif" and two zeros, with which the content of an APP1 segment of EXIF starts. */
+const exifIdentifier = [0x45, 0x78, 0x69, 0x66, 0x00, 0x00];
+
+/**
+ * The EXIF data of the JPEG `jpeg`, in memory: the TIFF structure in its first APP1 segment of EXIF, after the
+ * identifier. Null for a JPEG without one before its frame header or its scan, and for what is not a JPEG.
+ */
+export function exifSegmentOf(jpeg: Uint8Array): Uint8Array | null {
+  if (jpeg.length < 4 || jpeg[0] !== 0xff || jpeg[1] !== 0xd8)
+    return null;
+  for (let offset = 2; offset + 4 <= jpeg.length;) {
+    if (jpeg[offset] !== 0xff)
+      return null;
+    const code = jpeg[offset + 1];
+    // A byte of 0xFF that fills the room before a marker.
+    if (code === 0xff) {
+      offset++;
+      continue;
+    }
+    if (code === 0xda || code === 0x00 || standsAlone(code) || isFrameHeader(code))
+      return null;
+    const length = (jpeg[offset + 2] << 8) | jpeg[offset + 3];
+    if (length < 2 || offset + 2 + length > jpeg.length)
+      return null;
+    if (code === 0xe1 && length >= 2 + exifIdentifier.length && exifIdentifier.every((byte, index) => jpeg[offset + 4 + index] === byte))
+      return jpeg.subarray(offset + 4 + exifIdentifier.length, offset + 2 + length);
+    offset += 2 + length;
+  }
+  return null;
+}

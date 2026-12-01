@@ -52,9 +52,18 @@ const tiffTag = {
 } as const;
 const neededTags: ReadonlySet<number> = new Set(Object.values(tiffTag));
 
-/** The tags of the texts that tiffExifTexts reads: Make of the first page, and DateTimeOriginal of its EXIF directory. */
-const exifTag = { make: 0x010f, exifIfd: 0x8769, dateTimeOriginal: 0x9003 } as const;
+/**
+ * The tags of EXIF data that tiffExif reads: of the first page, its make and its orientation, and where its EXIF and
+ * GPS directories are; of its EXIF directory, the date and the size of the photo.
+ */
+const exifTag = {
+  make: 0x010f, orientation: 0x0112, exifIfd: 0x8769, gpsIfd: 0x8825, dateTimeOriginal: 0x9003, pixelXDimension: 0xa002,
+  pixelYDimension: 0xa003,
+} as const;
 const exifTags: ReadonlySet<number> = new Set(Object.values(exifTag));
+/** The tags of a GPS directory that tiffExif reads: the latitude and the longitude, with the hemispheres of each. */
+const gpsTag = { latitudeRef: 1, latitude: 2, longitudeRef: 3, longitude: 4 } as const;
+const gpsTags: ReadonlySet<number> = new Set(Object.values(gpsTag));
 /** The most bytes of a text that is read: far more than a camera's make or a date has. */
 const maxTextBytes = 1024;
 /** UTF-8, as exifr decodes a text. */
@@ -188,18 +197,35 @@ interface Entry {
   readonly inline?: Buffer;
 }
 
+/** What a TiffReader reads: a file, through its handle, or bytes in memory, as a TIFF block of a CR3 file. */
+interface TiffBytes {
+  readonly size: number;
+  /** The `length` bytes at `position`, which are within `size`. */
+  read(position: number, length: number): Promise<Buffer>;
+}
+
 class TiffReader {
   /** How many more bytes of values may be read of the file's directories (maxValueBytesOfFile). */
   private valueBytesLeft = maxValueBytesOfFile;
 
-  private constructor(private readonly handle: FileHandle, private readonly fileSize: number,
-                      public readonly littleEndian: boolean, private readonly big: boolean) {}
+  private constructor(private readonly source: TiffBytes, public readonly littleEndian: boolean, private readonly big: boolean) {}
 
+  /** The reader of the TIFF file of `handle`; null for a file that is not a TIFF file. */
   public static async open(handle: FileHandle): Promise<TiffReader | null> {
     const { size } = await handle.stat();
-    if (size < 8)
+    return TiffReader.of({ size, read: (position, length) => readAt(handle, position, length) });
+  }
+
+  /** The reader of the TIFF structure in `bytes`, as a TIFF block of a CR3 file; null for bytes that are not one. */
+  public static ofBytes(bytes: Uint8Array): Promise<TiffReader | null> {
+    const buffer = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    return TiffReader.of({ size: buffer.length, read: async (position, length) => buffer.subarray(position, position + length) });
+  }
+
+  private static async of(bytes: TiffBytes): Promise<TiffReader | null> {
+    if (bytes.size < 8)
       return null;
-    const head = await readAt(handle, 0, Math.min(16, size));
+    const head = await bytes.read(0, Math.min(16, bytes.size));
     const order = head.toString('latin1', 0, 2);
     if (order !== 'II' && order !== 'MM')
       return null;
@@ -208,7 +234,7 @@ class TiffReader {
     const magic = u16(2);
     // BigTIFF's header says that its offsets are of 8 bytes, then 0, before the first directory's offset.
     if (magic === 42 || (magic === 43 && head.length === 16 && u16(4) === 8 && u16(6) === 0))
-      return new TiffReader(handle, size, littleEndian, magic === 43);
+      return new TiffReader(bytes, littleEndian, magic === 43);
     return null;
   }
 
@@ -218,13 +244,14 @@ class TiffReader {
   }
 
   public async read(position: number, length: number): Promise<Buffer> {
-    if (!Number.isSafeInteger(position) || position < 0 || length < 0 || position + length > this.fileSize)
+    if (!Number.isSafeInteger(position) || position < 0 || length < 0 || position + length > this.source.size)
       throw new TiffFormatError(`A part of ${length} bytes at ${position} is not in the file.`);
-    return readAt(this.handle, position, length);
+    return this.source.read(position, length);
   }
 
   public u16(buffer: Buffer, at: number): number { return this.littleEndian ? buffer.readUInt16LE(at) : buffer.readUInt16BE(at); }
   public u32(buffer: Buffer, at: number): number { return this.littleEndian ? buffer.readUInt32LE(at) : buffer.readUInt32BE(at); }
+  public i32(buffer: Buffer, at: number): number { return this.littleEndian ? buffer.readInt32LE(at) : buffer.readInt32BE(at); }
   public u64(buffer: Buffer, at: number): number {
     const value = this.littleEndian ? buffer.readBigUInt64LE(at) : buffer.readBigUInt64BE(at);
     if (value > BigInt(Number.MAX_SAFE_INTEGER))
@@ -300,6 +327,21 @@ class TiffReader {
   }
 
   /**
+   * The values of an entry of RATIONAL or SRATIONAL, the first `limit` of them where it has more, each its numerator
+   * divided by its denominator, as exifr gave them: NaN for 0/0.
+   */
+  public async rationals(entry: Entry | undefined, limit = Infinity): Promise<number[] | undefined> {
+    if (!entry || (entry.type !== 5 && entry.type !== 10))
+      return undefined;
+    const count = Math.min(entry.count, limit);
+    if (!entry.inline)
+      this.takeValueBytes(count * 8);
+    const bytes = entry.inline ?? await this.read(entry.valueOffset, count * 8);
+    const part = entry.type === 10 ? (at: number) => this.i32(bytes, at) : (at: number) => this.u32(bytes, at);
+    return Array.from({ length: count }, (_, index) => part(index * 8) / part(index * 8 + 4));
+  }
+
+  /**
    * The text of an entry of ASCII, as exifr gives one: its bytes as UTF-8, without the NULs that end it and the spaces
    * around it. Undefined for an empty one, and for one of more than maxTextBytes or not in the file, as of a broken
    * entry, so that another text of the file is still read.
@@ -307,7 +349,7 @@ class TiffReader {
   public async text(entry: Entry | undefined): Promise<string | undefined> {
     if (!entry || entry.type !== 2 || entry.count > maxTextBytes)
       return undefined;
-    if (!entry.inline && entry.valueOffset + entry.count > this.fileSize)
+    if (!entry.inline && entry.valueOffset + entry.count > this.source.size)
       return undefined;
     const bytes = entry.inline?.subarray(0, entry.count) ?? await this.read(entry.valueOffset, entry.count);
     return utf8.decode(bytes).replace(/\0+$/, '').trim() || undefined;
@@ -348,7 +390,7 @@ class TiffReader {
   public iccProfileAt(entry: Entry | undefined): TiffIccProfile | undefined {
     if (!entry || entry.inline || (entry.type !== 1 && entry.type !== 7) || entry.count > maxIccProfileBytes)
       return undefined;
-    return entry.valueOffset + entry.count <= this.fileSize ? { offset: entry.valueOffset, length: entry.count } : undefined;
+    return entry.valueOffset + entry.count <= this.source.size ? { offset: entry.valueOffset, length: entry.count } : undefined;
   }
 
   /** The bytes of an entry of BYTE or UNDEFINED, such as JPEGTables. */
@@ -366,7 +408,7 @@ class TiffReader {
    * size of its frame; undefined for another.
    */
   public async jpegAt(offset: number, length: number, role: TiffJpeg['role'], ofImage: TiffImage | undefined): Promise<TiffJpeg | undefined> {
-    if (length < 4 || length > maxJpegBytes || offset + length > this.fileSize)
+    if (length < 4 || length > maxJpegBytes || offset + length > this.source.size)
       return undefined;
     const frame = await jpegFrameSize(async (at, count) => at + count <= length ? this.read(offset + at, count) : undefined,
       isBrowserDecodableFrame).catch(() => null);
@@ -725,4 +767,142 @@ export function tiffGeoLocation(filePath: string): Promise<GeoLocation | undefin
       asciiParams: await reader.latin1(entries.get(geoTiffTag.geoAsciiParams), maxGeoAsciiBytes),
     });
   });
+}
+
+/**
+ * The fields of a TIFF structure's EXIF data that readExif() gives (src-main/exif/read-exif.ts), as exifr gave them: of
+ * its first directory, its EXIF directory and its GPS directory. The photo data cache keeps what readExif() gives: bump
+ * readerVersion (src-main/exif/photo-data-cache.ts) when this changes.
+ */
+export interface TiffExif {
+  /** Make, the camera's maker. */
+  readonly make?: string;
+  readonly orientation?: number;
+  /** DateTimeOriginal, as EXIF writes it: "YYYY:MM:DD HH:MM:SS". */
+  readonly dateTimeOriginal?: string;
+  /** PixelXDimension and PixelYDimension, which exifr named ExifImageWidth and ExifImageHeight. */
+  readonly pixelXDimension?: number;
+  readonly pixelYDimension?: number;
+  /** In degrees, negative in the south and in the west. */
+  readonly latitude?: number;
+  readonly longitude?: number;
+}
+
+/** The fields of the first directory, at `offset`, and where its EXIF and GPS directories are. */
+async function firstDirectoryExif(reader: TiffReader, offset: number): Promise<TiffExif & { exifIfd?: number, gpsIfd?: number }> {
+  const { entries } = await reader.directory(offset, exifTags);
+  const number = async (tag: number) => (await reader.numbers(entries.get(tag), 1))?.[0];
+  return {
+    make: await reader.text(entries.get(exifTag.make)), orientation: await number(exifTag.orientation),
+    exifIfd: await number(exifTag.exifIfd), gpsIfd: await number(exifTag.gpsIfd),
+  };
+}
+
+/** The fields of the EXIF directory at `offset`. */
+async function exifDirectoryExif(reader: TiffReader, offset: number): Promise<TiffExif> {
+  const { entries } = await reader.directory(offset, exifTags);
+  const number = async (tag: number) => (await reader.numbers(entries.get(tag), 1))?.[0];
+  return {
+    dateTimeOriginal: await reader.text(entries.get(exifTag.dateTimeOriginal)),
+    pixelXDimension: await number(exifTag.pixelXDimension), pixelYDimension: await number(exifTag.pixelYDimension),
+  };
+}
+
+/**
+ * The degrees of a latitude or a longitude of GPS data, as exifr gave them (ConvertDMSToDD in its
+ * src/segment-parsers/tiff-exif.mjs): its degrees, minutes and seconds, negative where `reference` is S or W.
+ * Undefined but for three values, of which exifr made NaN or threw.
+ */
+function degreesOf(values: number[] | undefined, reference: string | undefined): number | undefined {
+  if (values?.length !== 3)
+    return undefined;
+  const [degrees, minutes, seconds] = values;
+  const value = degrees + (minutes / 60) + (seconds / (60 * 60));
+  return reference === 'S' || reference === 'W' ? value * -1 : value;
+}
+
+/** The location of the GPS directory at `offset`, where it has both its latitude and its longitude, as exifr gave one. */
+async function gpsDirectoryExif(reader: TiffReader, offset: number): Promise<TiffExif> {
+  const { entries } = await reader.directory(offset, gpsTags);
+  if (!entries.has(gpsTag.latitude) || !entries.has(gpsTag.longitude))
+    return {};
+  return {
+    latitude: degreesOf(await reader.rationals(entries.get(gpsTag.latitude)), await reader.text(entries.get(gpsTag.latitudeRef))),
+    longitude: degreesOf(await reader.rationals(entries.get(gpsTag.longitude)), await reader.text(entries.get(gpsTag.longitudeRef))),
+  };
+}
+
+/**
+ * What `read` gives of a directory of EXIF data; nothing for one that cannot be read, so that the fields of the others
+ * are still given, as exifr gave them.
+ */
+async function partOf(read: () => Promise<TiffExif>): Promise<TiffExif> {
+  try {
+    return await read();
+  } catch (error) {
+    if (error instanceof TiffFormatError || error instanceof RangeError)
+      return {};
+    throw error;
+  }
+}
+
+/** `fields` without those that are undefined, as the photo data cache keeps them. */
+const definedOf = (fields: TiffExif): TiffExif => Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
+
+/**
+ * The EXIF fields of the TIFF file at `filePath`, of its first page (TiffExif); null for a file that is not a TIFF
+ * file, whatever its name says, or whose first directory cannot be read. Its EXIF and GPS directories are read where
+ * the first directory says that they are; one of them that cannot be read gives nothing.
+ * TL;DR: Read by the app rather than by exifr, which read a TIFF file's first 64 KB and each of its directories from
+ * its start, and gave nothing where the values or the directories were elsewhere: no date or make of MicaSense's
+ * bands, whose values come right before their directories; nothing of a BigTIFF file; and nothing of a file whose
+ * directories come after its first 64 KB, with a GPS directory but no EXIF directory
+ * (docs/tasks/20261201_exif-library/STATUS.md).
+ */
+export async function tiffExif(filePath: string): Promise<TiffExif | null> {
+  const handle = await open(filePath, 'r');
+  try {
+    const reader = await TiffReader.open(handle);
+    if (!reader)
+      return null;
+    const { exifIfd, gpsIfd, ...first } = await firstDirectoryExif(reader, await reader.firstDirectory());
+    return definedOf({
+      ...first,
+      ...exifIfd ? await partOf(() => exifDirectoryExif(reader, exifIfd)) : {},
+      ...gpsIfd ? await partOf(() => gpsDirectoryExif(reader, gpsIfd)) : {},
+    });
+  } catch (error) {
+    if (error instanceof TiffFormatError || error instanceof RangeError)
+      return null;
+    throw error;
+  } finally {
+    await handle.close();
+  }
+}
+
+/** The TIFF blocks of a CR3 file's metadata (src-main/cr3/cr3-metadata.ts), as Canon writes them, each a TIFF structure of its own. */
+export interface TiffExifBlocks {
+  /** Whose first directory is the photo's first directory (CMT1). */
+  readonly ifd0?: Uint8Array;
+  /** Whose first directory is the EXIF directory (CMT2). */
+  readonly exif?: Uint8Array;
+  /** Whose first directory is the GPS directory (CMT4). */
+  readonly gps?: Uint8Array;
+}
+
+/**
+ * The EXIF fields of `blocks` (TiffExif): those of a CR3 file's metadata. A block that is missing, or that cannot be
+ * read, gives nothing, as a damaged directory can leave the others, the location among them, readable. Its pointers
+ * to the EXIF and GPS directories are not followed, as those are blocks of their own.
+ */
+export async function tiffExifOfBlocks(blocks: TiffExifBlocks): Promise<TiffExif> {
+  const read = (bytes: Uint8Array | undefined, readDirectory: (reader: TiffReader, offset: number) => Promise<TiffExif>) =>
+    partOf(async () => {
+      const reader = bytes && await TiffReader.ofBytes(bytes);
+      return reader ? readDirectory(reader, await reader.firstDirectory()) : {};
+    });
+  const [first, exif, gps] = await Promise.all([read(blocks.ifd0, firstDirectoryExif), read(blocks.exif, exifDirectoryExif),
+    read(blocks.gps, gpsDirectoryExif)]);
+  const { make, orientation } = first;
+  return definedOf({ make, orientation, ...exif, ...gps });
 }
