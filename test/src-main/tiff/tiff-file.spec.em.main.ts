@@ -4,11 +4,8 @@ import * as os from 'os';
 import * as path from 'path';
 import type { GeoLocation } from '../../../src-main/tiff/geotiff-location.js';
 import { maxIccProfileBytes } from '../../../src-main/tiff/icc-profile.js';
-import { managedExifr } from '../../../electron-util/managed-exifr.js';
-import { exifOutputOf } from '../../../src-main/exif/exif-output.js';
-import { exifrOptions } from '../../../src-main/exif/exifr-options.js';
 import { exifThumbnailOf, isDecodable, readTiffStructure, sourceForThumbnail, tiffExif, tiffExifOfBlocks, tiffExifThumbnail,
-  tiffGeoLocation, type TiffStructure } from '../../../src-main/tiff/tiff-file.js';
+  tiffGeoLocation, type TiffExif, type TiffStructure } from '../../../src-main/tiff/tiff-file.js';
 import { rgbIccProfile, srgbColorants } from '../../test-util/icc-profile.mjs';
 import { geoTiffAsGdalWrites, jpegOfColor, multispectralBand, tiffFile } from '../../test-util/tiff-file.mjs';
 
@@ -441,25 +438,28 @@ describe('The EXIF data of a TIFF file, as readExif() gives them (in main proces
     fs.writeFileSync(file, bytes);
     return file;
   };
-  /** What readExif() gave of the file with exifr, its fields of the photo data cache (src-main/exif/read-exif.ts). */
-  const byExifr = async (file: string) => Object.fromEntries(Object.entries(await managedExifr.parse(file, exifrOptions) ?? {})
-    .filter(([key]) => ['DateTimeOriginal', 'ExifImageHeight', 'ExifImageWidth', 'latitude', 'longitude', 'Orientation', 'Make'].includes(key)));
   const located = (latitude: number, longitude: number) => ({ location: { latitude, longitude } });
+  /** The fields that tiffExif gave, the location in millionths of a degree. */
+  const roundedOf = (exif: TiffExif | null) => exif && Object.fromEntries(Object.entries(exif)
+    .map(([key, value]) => [key, key === 'latitude' || key === 'longitude' ? Math.round(value as number * 1e6) : value]));
 
-  it('gives what exifr gave of the first directory, the EXIF directory and the GPS directory where exifr read them', async () => {
-    const fieldsOfFiles = [
-      { make: 'Apple', dateTime: '2019:03:16 17:29:58', orientation: 6, ...located(37.33255833333334, -122.00566111111111) },
-      { ...located(-28.006441666666667, 153.42967222222222) },
-      { ...located(34.688075, 135.195861), dateTime: '2024:04:01 09:30:00' },
-      { orientation: 3, make: 'DJI' },
-      { dateTime: '2003:08:30' },
-      {},
+  // tiffExif gave what exifr 7.1.3 gave of each of these, in either byte order, when it was compared with exifr, before
+  // exifr was removed (docs/tasks/20261201_exif-library/STATUS.md).
+  it('gives the fields of the first directory, the EXIF directory and the GPS directory, in either byte order', async () => {
+    const files: [Record<string, unknown>, TiffExif][] = [
+      [{ make: 'Apple', dateTime: '2019:03:16 17:29:58', orientation: 6, ...located(37.33255833333334, -122.00566111111111) },
+        { make: 'Apple', orientation: 6, dateTimeOriginal: '2019:03:16 17:29:58', latitude: 37332558, longitude: -122005661 }],
+      [located(-28.006441666666667, 153.42967222222222), { latitude: -28006442, longitude: 153429672 }],
+      [{ ...located(34.688075, 135.195861), dateTime: '2024:04:01 09:30:00' },
+        { dateTimeOriginal: '2024:04:01 09:30:00', latitude: 34688075, longitude: 135195861 }],
+      [{ orientation: 3, make: 'DJI' }, { make: 'DJI', orientation: 3 }],
+      [{ dateTime: '2003:08:30' }, { dateTimeOriginal: '2003:08:30' }],
+      [{}, {}],
     ];
     for (const littleEndian of [true, false]) {
-      for (const fields of fieldsOfFiles) {
-        const file = write(tiffFile({ littleEndian, ...fields, pages: [grey(64, 48)] }));
-        assert.deepStrictEqual(exifOutputOf(await tiffExif(file)), await byExifr(file), JSON.stringify({ littleEndian, ...fields }));
-      }
+      for (const [fields, expected] of files)
+        assert.deepStrictEqual(roundedOf(await tiffExif(write(tiffFile({ littleEndian, ...fields, pages: [grey(64, 48)] })))), expected,
+          JSON.stringify({ littleEndian, ...fields }));
     }
   });
 
@@ -469,15 +469,12 @@ describe('The EXIF data of a TIFF file, as readExif() gives them (in main proces
     const exif = await tiffExif(file);
     assert.deepStrictEqual({ ...exif, latitude: Math.round(exif.latitude * 1e6), longitude: Math.round(exif.longitude * 1e6) },
       { make: 'MicaSense', orientation: 1, dateTimeOriginal: '2022:04:06 18:50:25', latitude: 47703614, longitude: -122141436 });
-    const exifr = await byExifr(file);
-    assert.deepStrictEqual([exifr.DateTimeOriginal, exifr.Make], [undefined, undefined], 'exifr 7.1.3 leaves them out.');
   });
 
   it('gives the location of a file whose directories come after its first 64 KB, with a GPS directory but no EXIF directory, of which exifr gave nothing', async () => {
     const file = write(tiffFile({ ...located(-33.8568, 151.2153), pages: [multispectralBand()] }));
     const { latitude, longitude } = await tiffExif(file);
     assert.deepStrictEqual([Math.round(latitude * 1e4), Math.round(longitude * 1e4)], [-338568, 1512153]);
-    assert.deepStrictEqual(await byExifr(file), {}, 'exifr 7.1.3 gives nothing of it.');
   });
 
   it('gives the EXIF data of a BigTIFF file, of which exifr gave nothing', async () => {

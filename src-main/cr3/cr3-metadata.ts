@@ -1,6 +1,7 @@
+import ExifReader, { type ExpandedTags } from 'exifreader';
 import type { FileHandle } from 'node:fs/promises';
-import { managedExifr } from '../../electron-util/managed-exifr.js';
 import { exifOutputOf } from '../exif/exif-output.js';
+import { exifOutputOfTags } from '../exif/photo-tags.js';
 import { tiffExifOfBlocks } from '../tiff/tiff-file.js';
 import { Cr3Container, Cr3FileRange, readCr3Range } from './cr3-container.js';
 
@@ -25,9 +26,10 @@ export async function readCr3Metadata(handle: FileHandle, metadata: Cr3Container
 }
 
 /**
- * A Canon CR3 stores IFD0, ExifIFD and GPSInfo in separate TIFF blocks. Exifr expects a TIFF's first IFD to point at its
- * Exif and GPS subdirectories. Add that first IFD at the end of a block and point its header there, so the offsets of
- * the existing directory and its values stay relative to the same TIFF header.
+ * A Canon CR3 stores IFD0, ExifIFD and GPSInfo in separate TIFF blocks. ExifReader names the tags of a block's first
+ * directory as those of IFD0 and of the EXIF directory, but takes a GPS directory's tags for others: it expects a TIFF's
+ * first IFD to point at its GPS subdirectory. Add that first IFD at the end of a block and point its header there, so
+ * the offsets of the existing directory and its values stay relative to the same TIFF header.
  */
 function withSubdirectory(bytes: Buffer, tag: number): Buffer | undefined {
   if (bytes.length < 8)
@@ -55,16 +57,28 @@ function withSubdirectory(bytes: Buffer, tag: number): Buffer | undefined {
 }
 
 /**
- * Every tag of a CR3's IFD0, ExifIFD and GPSInfo, as exifr reads them with its options of `true`, which Photo Data
- * Viewer shows of a CR3 photo (src-main/photo-data-viewer/cr3-photo-for-viewer.ts). The app's own reader reads only the
- * fields that readExif() gives; this goes with exifr (docs/tasks/20261201_exif-library/STATUS.md).
+ * Every tag of a CR3's IFD0, ExifIFD and GPSInfo, read with ExifReader, by its name and its description, which Photo
+ * Data Viewer shows of a CR3 photo (src-main/photo-data-viewer/cr3-photo-for-viewer.ts); with DateTimeOriginal as a
+ * Date, and the latitude and the longitude, as exifr gave them (exifOutputOfTags in src-main/exif/photo-tags.ts), by
+ * which the viewer shows the photo's date and its place (createLoadedPhotoExifDataFromFields in its
+ * src/context/photo/loaded-photo-exif-data.ts). A block that is missing or cannot be read gives nothing.
  */
 export async function readCr3MetadataForViewer(handle: FileHandle, metadata: Cr3Container['metadata']): Promise<Record<string, unknown>> {
-  const read = async (range: Cr3FileRange | undefined, tag?: number) => {
+  const read = async (range: Cr3FileRange | undefined, tag?: number): Promise<ExpandedTags['exif']> => {
     const bytes = await blockOf(handle, range);
     const tiff = bytes && (tag === undefined ? bytes : withSubdirectory(bytes, tag));
-    return tiff ? await managedExifr.parse(tiff, true).catch(() => undefined) : undefined;
+    try {
+      return tiff ? ExifReader.load(tiff, { expanded: true, excludeTags: { thumbnail: true } }).exif : undefined;
+    } catch {
+      return undefined;
+    }
   };
-  const [ifd0, exif, gps] = await Promise.all([read(metadata.ifd0), read(metadata.exif, 0x8769), read(metadata.gps, 0x8825)]);
-  return { ...ifd0, ...exif, ...gps };
+  const [ifd0, exif, gps] = await Promise.all([read(metadata.ifd0), read(metadata.exif), read(metadata.gps, 0x8825)]);
+  const tags = { ...ifd0, ...exif, ...gps } as Record<string, { description?: unknown } | undefined>;
+  const viewed: Record<string, unknown> = Object.fromEntries(Object.entries(tags)
+    // The pointer that withSubdirectory adds.
+    .filter(([name]) => !name.endsWith('Pointer'))
+    .map(([name, tag]) => [name, tag?.description]));
+  const { DateTimeOriginal, latitude, longitude } = exifOutputOfTags({ exif: tags } as ExpandedTags);
+  return { ...viewed, ...DateTimeOriginal instanceof Date ? { DateTimeOriginal } : {}, ...latitude === undefined ? {} : { latitude, longitude } };
 }

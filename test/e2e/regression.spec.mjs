@@ -4820,9 +4820,9 @@ test('a photo dropped on the window opens its folder once the user confirms, wit
   await expectRepresentedPhotos(1);
 });
 test('a photo whose GPS values are empty leaves the other photos on the map', async () => {
-  // exifr gives such a photo's latitude and longitude as the text "NaNNaN", and Leaflet threw on its marker. The
+  // exifr 7.1.3 gave such a photo's latitude and longitude as the text "NaNNaN", and Leaflet threw on its marker. The
   // error ended the loop that added the markers, so the folder had no markers at all. The photo sorts first, so that
-  // the loop would end before any marker.
+  // the loop would end before any marker. ExifReader, which replaced exifr, gives it no location.
   const folder = path.join(profile, 'empty GPS values');
   await mkdir(folder);
   await writeFile(path.join(folder, '1 empty GPS values.JPG'),

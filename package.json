@@ -73,7 +73,7 @@
     "directory-tree": "3.6.0",
     "electron-updater": "6.8.12",
     "electron-window-state": "5.0.3",
-    "exifr": "7.1.3",
+    "exifreader": "4.57.0",
     "heic-decode": "2.1.0",
     "i18next": "27.0.1",
     "jimp": "1.6.1",
@@ -163,6 +163,7 @@
     "lmdb@3.5.6": true,
     "msgpackr-extract@3.0.4": true,
     "electron-winstaller@5.4.0": false,
+    "exifreader@4.57.0": false,
     "protobufjs@7.6.6": false
   }
 }
