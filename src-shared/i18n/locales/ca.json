@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "Obre una carpeta",
-    "cannotOpenWhileGeneratingThumbnails": "No es pot obrir cap carpeta mentre es generen les miniatures.",
     "openFolderToSeePhotos": "Obriu una carpeta per veure on es van fer les fotos.",
     "sort": {
       "title": "Ordena",
@@ -180,26 +179,6 @@
     "loaded": "Fitxers carregats: {{count}}.",
     "withLocationData": "Fitxers amb dades d’ubicació: {{count}}.",
     "total": "Total"
-  },
-  "thumbnailGeneration": {
-    "generating": "S’estan generant les miniatures dels fitxers HEIF...",
-    "fasterInSettings": "Per mostrar-les abans, <settingsLink>trieu «Prioritza el rendiment de l’aplicació» a la configuració</settingsLink>.",
-    "completed": "S’han generat les miniatures dels fitxers HEIF.",
-    "finishedWithErrors": "La generació de miniatures dels fitxers HEIF ha acabat amb errors.",
-    "showDetails": "Mostra els detalls",
-    "processed": "Fitxers processats: {{processed}} de {{total}}.",
-    "processedWithErrors": "Fitxers processats: {{processed}} de {{total}}, amb errors.",
-    "seeFilesWithErrors": "Feu clic aquí per veure els fitxers amb errors.",
-    "seeFilesWithErrorsTitle": "Mostra els fitxers amb errors",
-    "closeStatusBar": "Tanca la barra d’estat de la generació de miniatures",
-    "errorDialog": {
-      "message": "No s’han pogut generar les miniatures dels fitxers següents ({{count}} en total):",
-      "filter": "Filtra",
-      "number": "Núm.",
-      "file": "Fitxer",
-      "openFile": "Obre el fitxer",
-      "openFolder": "Obre la carpeta"
-    }
   },
   "faceSearch": {
     "looking": "S’estan detectant cares...",

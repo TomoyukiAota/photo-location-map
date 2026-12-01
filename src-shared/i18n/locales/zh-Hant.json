@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "開啟資料夾",
-    "cannotOpenWhileGeneratingThumbnails": "正在產生縮圖時無法開啟資料夾。",
     "openFolderToSeePhotos": "開啟資料夾即可查看照片的拍攝地點。",
     "sort": {
       "title": "排序",
@@ -180,26 +179,6 @@
     "loaded": "已載入 {{count}} 個檔案。",
     "withLocationData": "{{count}} 個檔案含有位置資料。",
     "total": "總計"
-  },
-  "thumbnailGeneration": {
-    "generating": "正在為 HEIF 檔案產生縮圖...",
-    "fasterInSettings": "若要更快顯示，<settingsLink>請在設定中選擇「應用程式效能優先」</settingsLink>。",
-    "completed": "HEIF 檔案的縮圖已產生完畢。",
-    "finishedWithErrors": "HEIF 檔案縮圖的產生已結束，但發生了錯誤。",
-    "showDetails": "顯示詳細資訊",
-    "processed": "已處理 {{processed}} / {{total}} 個檔案。",
-    "processedWithErrors": "已處理 {{processed}} / {{total}} 個檔案，但發生了錯誤。",
-    "seeFilesWithErrors": "按一下這裡查看發生錯誤的檔案。",
-    "seeFilesWithErrorsTitle": "查看發生錯誤的檔案",
-    "closeStatusBar": "關閉縮圖產生狀態列",
-    "errorDialog": {
-      "message": "無法為下列 {{count}} 個檔案產生縮圖：",
-      "filter": "篩選",
-      "number": "編號",
-      "file": "檔案",
-      "openFile": "開啟檔案",
-      "openFolder": "開啟資料夾"
-    }
   },
   "faceSearch": {
     "looking": "正在偵測人臉...",

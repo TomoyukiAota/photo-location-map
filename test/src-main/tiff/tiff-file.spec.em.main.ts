@@ -3,8 +3,10 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import type { GeoLocation } from '../../../src-main/tiff/geotiff-location.js';
+import { maxIccProfileBytes } from '../../../src-main/tiff/icc-profile.js';
 import { exifThumbnailOf, isDecodable, readTiffStructure, sourceForThumbnail, tiffExifTexts, tiffExifThumbnail, tiffGeoLocation, type TiffStructure }
   from '../../../src-main/tiff/tiff-file.js';
+import { rgbIccProfile, srgbColorants } from '../../test-util/icc-profile.mjs';
 import { geoTiffAsGdalWrites, jpegOfColor, tiffFile } from '../../test-util/tiff-file.mjs';
 
 /** An image of one grey, as the test-util writes it, with what else `extra` says. */
@@ -66,6 +68,57 @@ describe('The structure of a TIFF file for its thumbnail (in main process)', () 
       assert.deepStrictEqual([sub.compression, sub.blockHeight, sub.offsets.length], [8, 150, 1]);
       assert.deepStrictEqual([page.tiled, page.blockWidth, page.blockHeight, page.offsets.length], [true, 16, 16, 35]);
     }
+  });
+
+  it('finds where the first page\'s ICC profile is, in either byte order and in BigTIFF, without reading it', async () => {
+    const profile = rgbIccProfile(srgbColorants);
+    for (const layout of [{}, { littleEndian: false }, { bigTiff: true }]) {
+      const bytes = tiffFile({ ...layout, iccProfile: profile, pages: [grey(64, 48), grey(32, 24, { subfileType: 1 })] });
+      const { iccProfile } = await structureOf(bytes);
+      assert.deepStrictEqual(bytes.subarray(iccProfile.offset, iccProfile.offset + iccProfile.length), profile, JSON.stringify(layout));
+    }
+    assert.strictEqual((await structureOf(tiffFile({ pages: [grey(64, 48)] }))).iccProfile, undefined);
+  });
+
+  it('takes no ICC profile past the end of the file, larger than a JPEG holds, or of another type than UNDEFINED or BYTE', async () => {
+    const bytes = tiffFile({ iccProfile: rgbIccProfile(srgbColorants), pages: [grey(64, 48)] });
+    const at = firstDirectoryEntries(bytes).entries.get(34675);
+    const changed = (change: (copy: Buffer) => void) => {
+      const copy = Buffer.from(bytes);
+      change(copy);
+      return copy;
+    };
+    assert.notStrictEqual((await structureOf(changed(copy => copy.writeUInt16LE(1, at + 2)))).iccProfile, undefined, 'BYTE');
+    assert.strictEqual((await structureOf(changed(copy => copy.writeUInt16LE(3, at + 2)))).iccProfile, undefined, 'SHORT');
+    assert.strictEqual((await structureOf(changed(copy => copy.writeUInt32LE(bytes.length - 100, at + 8)))).iccProfile, undefined, 'past the end');
+    // In a file large enough to hold it.
+    const file = write(changed(copy => copy.writeUInt32LE(maxIccProfileBytes + 1, at + 4)));
+    fs.truncateSync(file, maxIccProfileBytes + 2 * bytes.length);
+    const handle = await fs.promises.open(file, 'r');
+    try {
+      assert.strictEqual((await readTiffStructure(handle)).iccProfile, undefined, 'larger than a JPEG holds');
+    } finally {
+      await handle.close();
+    }
+  });
+
+  it('leaves out the ICC profile, rather than the file, where its entry\'s count or offset is past what a number holds, as of a broken BigTIFF file', async () => {
+    const bytes = tiffFile({ bigTiff: true, iccProfile: rgbIccProfile(srgbColorants), pages: [grey(64, 48)] });
+    // BigTIFF's first directory: its count of 8 bytes, then entries of 20, each a tag, a type, a count and an offset.
+    const directory = Number(bytes.readBigUInt64LE(8));
+    const entryOf = (tag: number) => Array.from({ length: Number(bytes.readBigUInt64LE(directory)) }, (_, index) => directory + 8 + 20 * index)
+      .find(at => bytes.readUInt16LE(at) === tag);
+    const broken = (tag: number, field: number) => {
+      const copy = Buffer.from(bytes);
+      copy.writeBigUInt64LE(2n ** 53n, entryOf(tag) + field);
+      return copy;
+    };
+    for (const field of [4, 12]) {
+      const structure = await structureOf(broken(34675, field));
+      assert.deepStrictEqual([structure.images.length, structure.iccProfile], [1, undefined], `the profile's ${field === 4 ? 'count' : 'offset'}`);
+    }
+    // The strips' offsets, which the image needs, as before.
+    assert.strictEqual(await structureOf(broken(273, 4)), null);
   });
 
   it('finds Photoshop\'s thumbnail and the JPEG that an IFD1 points to as EXIF puts one, and the JPEG that a place shows as the thumbnail that the file holds', async () => {
@@ -336,6 +389,21 @@ describe('Where a GeoTIFF is, by the tags of GeoTIFF of its first page (in main 
     for (const layout of [{}, { bigTiff: true }])
       assert.deepStrictEqual(await locationOf(tiffFile({ ...layout, geoTiff: geographic, pages: [grey(4, 4)] })), { latitude: 34.5, longitude: 135.5 },
         JSON.stringify(layout));
+  });
+
+  it('reads where a GeoTIFF is beside the other tags of its first directory, and leaves them to the reader of the thumbnail, an ICC profile among them', async () => {
+    const profile = rgbIccProfile(srgbColorants);
+    const bytes = tiffFile({ iccProfile: profile, geoTiff: kobeInUtm, pages: [grey(64, 48)] });
+    assertAtKobe(await locationOf(bytes), 'With an ICC profile');
+    const file = path.join(folder, `${files++}.tif`);
+    fs.writeFileSync(file, bytes);
+    const handle = await fs.promises.open(file, 'r');
+    try {
+      const structure = await readTiffStructure(handle);
+      assert.deepStrictEqual([structure.images.length, structure.iccProfile?.length], [1, profile.length]);
+    } finally {
+      await handle.close();
+    }
   });
 
   it('gives no location for a TIFF file without tags of GeoTIFF, and null for a file that is not TIFF, or whose tags are not in it', async () => {

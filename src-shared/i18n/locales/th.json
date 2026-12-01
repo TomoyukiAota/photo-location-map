@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "เปิดโฟลเดอร์",
-    "cannotOpenWhileGeneratingThumbnails": "ไม่สามารถเปิดโฟลเดอร์ได้ขณะกำลังสร้างภาพขนาดย่อ",
     "openFolderToSeePhotos": "เปิดโฟลเดอร์เพื่อดูตำแหน่งที่ถ่ายรูปภาพ",
     "sort": {
       "title": "เรียงลำดับ",
@@ -180,26 +179,6 @@
     "loaded": "ไฟล์ที่โหลดแล้ว: {{count}}",
     "withLocationData": "ไฟล์ที่มีข้อมูลตำแหน่ง: {{count}}",
     "total": "รวม"
-  },
-  "thumbnailGeneration": {
-    "generating": "กำลังสร้างภาพขนาดย่อสำหรับไฟล์ HEIF...",
-    "fasterInSettings": "หากต้องการแสดงเร็วขึ้น <settingsLink>ให้เลือก “เน้นประสิทธิภาพของแอป” ในการตั้งค่า</settingsLink>",
-    "completed": "สร้างภาพขนาดย่อสำหรับไฟล์ HEIF เสร็จแล้ว",
-    "finishedWithErrors": "การสร้างภาพขนาดย่อสำหรับไฟล์ HEIF สิ้นสุดลงโดยมีข้อผิดพลาด",
-    "showDetails": "แสดงรายละเอียด",
-    "processed": "ไฟล์ที่ประมวลผลแล้ว: {{processed}} / {{total}}",
-    "processedWithErrors": "ไฟล์ที่ประมวลผลแล้ว: {{processed}} / {{total}} โดยมีข้อผิดพลาด",
-    "seeFilesWithErrors": "คลิกที่นี่เพื่อดูไฟล์ที่มีข้อผิดพลาด",
-    "seeFilesWithErrorsTitle": "ดูไฟล์ที่มีข้อผิดพลาด",
-    "closeStatusBar": "ปิดแถบสถานะการสร้างภาพขนาดย่อ",
-    "errorDialog": {
-      "message": "ไม่สามารถสร้างภาพขนาดย่อสำหรับ {{count}} ไฟล์ต่อไปนี้:",
-      "filter": "กรอง",
-      "number": "ลำดับ",
-      "file": "ไฟล์",
-      "openFile": "เปิดไฟล์",
-      "openFolder": "เปิดโฟลเดอร์"
-    }
   },
   "faceSearch": {
     "looking": "กำลังตรวจจับใบหน้า...",

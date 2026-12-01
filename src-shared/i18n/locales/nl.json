@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "Open map",
-    "cannotOpenWhileGeneratingThumbnails": "Tijdens het aanmaken van miniaturen kan geen map worden geopend.",
     "openFolderToSeePhotos": "Open een map om te zien waar de foto’s zijn gemaakt.",
     "sort": {
       "title": "Sorteer",
@@ -180,26 +179,6 @@
     "loaded": "Geladen bestanden: {{count}}.",
     "withLocationData": "Bestanden met locatiegegevens: {{count}}.",
     "total": "Totaal"
-  },
-  "thumbnailGeneration": {
-    "generating": "Miniaturen voor HEIF-bestanden worden aangemaakt...",
-    "fasterInSettings": "Als u ze eerder wilt zien, <settingsLink>kiest u ‘Voorrang aan de prestaties van de app’ in de instellingen</settingsLink>.",
-    "completed": "De miniaturen voor HEIF-bestanden zijn aangemaakt.",
-    "finishedWithErrors": "Het aanmaken van miniaturen voor HEIF-bestanden is beëindigd met fouten.",
-    "showDetails": "Toon details",
-    "processed": "Verwerkte bestanden: {{processed}} van {{total}}.",
-    "processedWithErrors": "Verwerkte bestanden: {{processed}} van {{total}}, met fouten.",
-    "seeFilesWithErrors": "Klik hier om de bestanden met fouten te bekijken.",
-    "seeFilesWithErrorsTitle": "Bekijk de bestanden met fouten",
-    "closeStatusBar": "Sluit de statusbalk van het aanmaken van miniaturen",
-    "errorDialog": {
-      "message": "Voor de volgende bestanden konden geen miniaturen worden aangemaakt (in totaal {{count}}):",
-      "filter": "Filter",
-      "number": "Nr.",
-      "file": "Bestand",
-      "openFile": "Open bestand",
-      "openFolder": "Open map"
-    }
   },
   "faceSearch": {
     "looking": "Gezichten detecteren...",

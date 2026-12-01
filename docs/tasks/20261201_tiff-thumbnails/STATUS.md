@@ -116,7 +116,9 @@ time / the most memory of the process.
 ## Left for later
 
 - The colors of a TIFF file's ICC profile are not applied: a photo exported in ProPhoto RGB shows a little greyer, and
-  CMYK a little more cyan. The page's ImageDecoder could apply the profile if the JPEG carried it.
+  CMYK a little more cyan. The page's ImageDecoder could apply the profile if the JPEG carried it. Done since: the JPEG
+  carries a profile of RGB, and the utility process applies one of CMYK or grey, which Chromium applies only roughly or
+  not at all (`docs/tasks/20261201_tiff-color-profiles/STATUS.md`).
 - exifr reads the location of MicaSense's TIFF files, but not their DateTimeOriginal, which exiftool reads. Done
   since: the app reads it, and their Make, itself where exifr leaves them out (`withTiffExifTexts` in
   `src-main/exif/read-exif.ts`).

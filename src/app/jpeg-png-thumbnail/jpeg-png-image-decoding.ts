@@ -15,6 +15,9 @@ import { orientedJpeg } from '../../../src-shared/jpeg/oriented-jpeg.js';
 //   12 megapixels at 400, 600 and 800 pixels on a busy computer (docs/tasks/20261123_thumbnail-size/STATUS.md).
 // - The frame is turned as the photo's EXIF orientation says (VideoFrame.rotation and flip), which drawImage applies,
 //   as an img element shows the photo.
+// - The frame is in the colors of the photo's ICC profile, which ImageDecoder applies (its colorSpaceConversion left at
+//   "default"), and drawImage converts them to the canvas's sRGB, as an img element shows the photo. The JPEG of a TIFF
+//   photo carries its file's profile of RGB so, as ProPhoto RGB or Display P3 (src-main/tiff/icc-profile.ts).
 // - ImageDecoder exists only in a secure context, as the app's page is (src-main/privileged-schemes-setup.ts).
 
 /**
@@ -58,8 +61,9 @@ export function pageHasImageDecoder(): boolean {
  * TL;DR: ImageDecoder turns the frame as the segment says, as it does that of a JPEG photo.
  * Details: A CR3 camera's JPEGs hold no EXIF data, and their pixels lie as the sensor's do: the photo's orientation is
  * in the CR3 file's own metadata. A TIFF file's orientation is in its first directory, and its JPEGs, those that it
- * holds and those that the main process makes of its images, lie as its pixels do. The bytes are in a buffer of their
- * own, which the decoder then takes rather than a copy.
+ * holds and those that the main process makes of its images, lie as its pixels do. The JPEG's other segments are kept,
+ * as the ICC profile that the JPEG made of a TIFF photo's image carries. The bytes are in a buffer of their own, which
+ * the decoder then takes rather than a copy.
  */
 export function orientedJpegToDecode({ bytes, orientation }: { bytes: Uint8Array, orientation: number }): Uint8Array | null {
   const oriented = orientedJpeg(bytes, orientation);

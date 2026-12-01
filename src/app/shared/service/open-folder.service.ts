@@ -15,7 +15,6 @@ import { GeneratedThumbnailService } from '../../photo-info-viewer/generated-thu
 import { ThumbnailRotationService } from '../../photo-info-viewer/thumbnail-rotation.service';
 import { OpenFolderRecorder } from '../../sidebar/upper-pane/open-folder-recorder';
 import { ThumbnailGenerationService } from '../../thumbnail-generation/service/thumbnail-generation.service';
-import { ThumbnailGenerationStatusBarService } from '../../thumbnail-generation/status-bar/service/thumbnail-generation-status-bar.service';
 import { LoadingFolderProgress } from '../loading-folder-progress';
 import { OpenedDirectory } from '../opened-directory';
 import { ThumbnailObjectUrlStorage } from '../thumbnail-object-url-storage';
@@ -28,7 +27,6 @@ export class OpenFolderService {
   private photoDataService = inject(PhotoDataService);
   private directoryTreeViewDataService = inject(DirectoryTreeViewDataService);
   public thumbnailGenerationService = inject(ThumbnailGenerationService);
-  private thumbnailGenerationStatusBarService = inject(ThumbnailGenerationStatusBarService);
   private photoSelectionHistoryService = inject(PhotoSelectionHistoryService);
   private generatedThumbnailService = inject(GeneratedThumbnailService);
   private heifThumbnailService = inject(HeifThumbnailService);
@@ -54,9 +52,6 @@ export class OpenFolderService {
       this.photoSelectionHistoryService.reset();
       ThumbnailObjectUrlStorage.revokeObjectUrls();
       this.isFolderOpenedState.set(true);
-      // Every open hides the thumbnail status bar of the previous folder, the second open too. This is a call rather
-      // than something derived from isFolderOpened: a signal set to the value it already has notifies no one.
-      this.thumbnailGenerationStatusBarService.hide();
 
       loadingFolderDialogRef = this.showLoadingFolderDialog();
 

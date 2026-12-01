@@ -170,3 +170,23 @@ lanes; `main` had made them in the background before the scroll, which comes abo
 
 - Windows and Linux, and a hard disk.
 - A computer where the page cannot decode HEVC, but through the e2e cases that turn it off.
+
+## The status bar of the generation, removed (2026-12-01)
+
+Once the change was merged, the owner saw that the status bar of the generation of HEIF thumbnails, under the map,
+had little left to do, as the thumbnails of the photos shown only are made, and asked for it to be removed, with the
+list of the files whose thumbnails could not be made kept in the log. It showed where the page cannot decode HEVC, and
+on any computer for a HEIF file that the page could not decode, as one cut short:
+
+| What it did | Now |
+| --- | --- |
+| How many of the thumbnails were made, from a poll of the cache every 5 s | Each place shows its photo's small thumbnail while its own is made, or the image that says that one is being made (`GeneratedThumbnailService` asks the main process every second for the photos that it waits for) |
+| Offered "Prefer app performance" while thumbnails of high quality were made | The Thumbnails tab of the Settings dialog only |
+| Listed in a dialog the files whose thumbnails could not be made, with buttons that opened them and their folders | Each such photo shows the image that says that it has no thumbnail, and the main process logs the files of each generation together, at its end (`logFilesWithoutThumbnail` in `src-main/thumbnail-generation/thumbnail-generation.ts`), besides each file's line with its reason, as before; "Thumbnail Generation Failed" still records the reasons, without paths |
+| Open Folder could not be clicked, nor a folder dropped, while thumbnails were made ("Cannot open a folder when generating thumbnails.") | Both can, as the thumbnails of the photos shown are made in seconds; opening another folder drops the thumbnails that wait to be made, as before |
+| "Thumbnail Generation Started", "Finished" and the counts of the folder's HEIF files, in analytics | Not sent: the page no longer follows a generation to its end |
+
+The texts of the status bar and the dialog (`thumbnailGeneration`) and the Open Folder button's
+(`sidebar.cannotOpenWhileGeneratingThumbnails`) are removed from every language, and `ng-table-virtual-scroll`, which
+only the dialog's table used, from the dependencies. The Settings dialog can still be opened on a tab of its choosing
+(`SettingsDialogService.open()`), which only the status bar did.

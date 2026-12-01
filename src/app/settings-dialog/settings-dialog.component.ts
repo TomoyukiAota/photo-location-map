@@ -46,7 +46,7 @@ const settingsTabs = [
 type SettingsTab = typeof settingsTabs[number];
 export type SettingsTabId = SettingsTab['id'];
 
-/** What opens the dialog may choose the tab that it opens on, as the status bar of thumbnails does (SettingsDialogService). */
+/** What opens the dialog may choose the tab that it opens on (SettingsDialogService). */
 export interface SettingsDialogData {
   readonly initialTab?: SettingsTabId;
 }

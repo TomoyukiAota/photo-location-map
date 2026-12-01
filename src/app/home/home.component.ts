@@ -5,13 +5,11 @@ import { perfMark } from '../../../src-shared/perf/perf-mark';
 import { UserDataStorage } from '../../../src-shared/user-data-storage/user-data-storage';
 import { UserDataStoragePath } from '../../../src-shared/user-data-storage/user-data-stroage-path';
 import { LoadedFilesStatusBarService } from '../loaded-files-status-bar/service/loaded-files-status-bar.service';
-import { ThumbnailGenerationStatusBarService } from '../thumbnail-generation/status-bar/service/thumbnail-generation-status-bar.service';
 import { SidebarUpperPaneComponent } from '../sidebar/upper-pane/sidebar-upper-pane.component';
 import { SidebarLowerPaneComponent } from '../sidebar/lower-pane/sidebar-lower-pane.component';
 import { MapFullScreenService } from '../map/leaflet-map/full-screen/map-full-screen.service';
 import { LeafletMapComponent } from '../map/leaflet-map/leaflet-map.component';
 import { DateTimeTakenChartComponent } from '../date-time-taken-chart/date-time-taken-chart.component';
-import { ThumbnailGenerationStatusBarComponent } from '../thumbnail-generation/status-bar/component/thumbnail-generation-status-bar.component';
 import { LoadedFilesStatusBarComponent } from '../loaded-files-status-bar/component/loaded-files-status-bar.component';
 import { MoreOptionsMenuComponent } from '../photo-info-viewer/more-options-menu/more-options-menu.component';
 import { DirTreeViewStickyRowsService } from '../directory-tree-view/dir-tree-view-sticky-rows/dir-tree-view-sticky-rows.service';
@@ -31,11 +29,10 @@ const sidebarUpperPaneHeight = 66;
   templateUrl: './home.component.html',
   imports: [
     SidebarUpperPaneComponent, SidebarLowerPaneComponent, LeafletMapComponent, DateTimeTakenChartComponent,
-    ThumbnailGenerationStatusBarComponent, LoadedFilesStatusBarComponent, MoreOptionsMenuComponent,
+    LoadedFilesStatusBarComponent, MoreOptionsMenuComponent,
   ]
 })
 export class HomeComponent implements AfterViewInit {
-  public thumbnailGenerationStatusBarService = inject(ThumbnailGenerationStatusBarService);
   public loadedFilesStatusBarService = inject(LoadedFilesStatusBarService);
   /** The rows kept at the top of the folder tree, which cover the top of the sidebar's lower pane. */
   public stickyRowsService = inject(DirTreeViewStickyRowsService);

@@ -7,10 +7,33 @@ import { readShowableIn } from '../../../src-main/file-server/showable-file.js';
 import { fileVersionOf, readTiffStructure } from '../../../src-main/tiff/tiff-file.js';
 import { readTiffJpegForThumbnail } from '../../../src-main/tiff/tiff-thumbnail.js';
 import { decodeToJpeg } from '../../../src-main/tiff/tiff-thumbnail-worker.js';
+import { cmykIccProfile, greyIccProfile, inkColors, labOfInks, rgbIccProfile, srgbColorants } from '../../test-util/icc-profile.mjs';
 import { jpegOfColor, tiffFile } from '../../test-util/tiff-file.mjs';
 
 /** An image whose left half is red and right half blue, so that a turn or a mirror would show. */
 const halves = (width: number) => (x: number) => x < width / 2 ? [220, 40, 40] : [40, 60, 220];
+
+/** The ICC profile that a JPEG holds in its APP2 segments, joined in their order; undefined where it holds none. */
+function iccProfileOf(jpeg: Uint8Array): Buffer | undefined {
+  const bytes = Buffer.from(jpeg);
+  const parts: { number: number, bytes: Buffer }[] = [];
+  for (let at = 2; bytes[at + 1] !== 0xda; at += 2 + bytes.readUInt16BE(at + 2)) {
+    if (bytes[at + 1] === 0xe2 && bytes.toString('latin1', at + 4, at + 16) === 'ICC_PROFILE\0')
+      parts.push({ number: bytes[at + 16], bytes: bytes.subarray(at + 18, at + 2 + bytes.readUInt16BE(at + 2)) });
+  }
+  return parts.length ? Buffer.concat(parts.sort((a, b) => a.number - b.number).map(part => part.bytes)) : undefined;
+}
+
+/** The color at the middle of the left and of the right half of a JPEG, as jpeg-js decodes it, without a profile. */
+function halvesOf(jpeg: Uint8Array): number[][] {
+  const { width, height, data } = jpegJs.decode(jpeg);
+  const at = (x: number) => [...data.subarray((Math.floor(height / 2) * width + x) * 4, (Math.floor(height / 2) * width + x) * 4 + 3)];
+  return [at(Math.floor(width / 4)), at(Math.floor(width * 3 / 4))];
+}
+
+function assertNear(actual: number[], expected: number[], tolerance: number, what: string) {
+  assert(actual.every((value, index) => Math.abs(value - expected[index]) <= tolerance), `${what}: ${actual} against ${expected}`);
+}
 
 describe('The JPEG from which the page makes the thumbnail of a TIFF photo (in main process)', () => {
   let folder: string;
@@ -41,10 +64,61 @@ describe('The JPEG from which the page makes the thumbnail of a TIFF photo (in m
     assert(at(350).every((value, index) => Math.abs(value - [40, 60, 220][index]) <= 8), `right: ${at(350)}`);
   });
 
-  it('is a JPEG that the file holds, as it is, where that one is the smallest as large as the size', async () => {
+  it('is a JPEG that the file holds, as it is, where that one is the smallest as large as the size, without the file\'s ICC profile', async () => {
     const preview = jpegOfColor(1280, 960, [30, 200, 30]);
-    const file = write('preview.tif', tiffFile({ photoshopThumbnail: preview, pages: [{ width: 1600, height: 1200, samples: () => [0, 0, 0], tile: 512, compression: 'deflate' }] }));
+    const file = write('preview.tif', tiffFile({ photoshopThumbnail: preview, iccProfile: rgbIccProfile(srgbColorants, 1.8),
+      pages: [{ width: 1600, height: 1200, samples: () => [0, 0, 0], tile: 512, compression: 'deflate' }] }));
     assert.deepStrictEqual(Buffer.from((await jpegForThumbnailOf(file, 400)).bytes), preview);
+  });
+
+  it('carries the file\'s ICC profile of RGB, which the page\'s decoder applies, with the pixels as the file stores them, of a reduced copy too', async () => {
+    // As Lightroom exports in ProPhoto RGB: of other colorants and gamma than sRGB's.
+    const profile = rgbIccProfile({ red: [0.7977, 0.288, 0], green: [0.1352, 0.7119, 0], blue: [0.0313, 0.0001, 0.8249] }, 1.8);
+    for (const pages of [
+      [{ width: 600, height: 400, samples: halves(600), compression: 'lzw' as const, predictor: true }],
+      [{ width: 1600, height: 1200, samples: () => [0, 0, 0] }, { width: 600, height: 450, samples: halves(600), subfileType: 1 }],
+      [{ width: 600, height: 400, bitsPerSample: 16, samples: (x: number) => halves(600)(x).map(value => value * 257) }],
+    ]) {
+      const jpeg = await jpegForThumbnailOf(write('rgb.tif', tiffFile({ iccProfile: profile, pages })), 400);
+      assert.deepStrictEqual(iccProfileOf(jpeg.bytes), profile, `${pages.length} pages`);
+      const [left, right] = halvesOf(jpeg.bytes);
+      assertNear(left, [220, 40, 40], 8, 'left');
+      assertNear(right, [40, 60, 220], 8, 'right');
+    }
+  });
+
+  it('is in the colors of the file\'s ICC profile of CMYK or of grey, applied here, without the profile', async () => {
+    // Cyan ink on the left, as the profile has it, and black on the right.
+    const cmyk = write('cmyk.tif', tiffFile({ iccProfile: cmykIccProfile(labOfInks), pages: [{ width: 600, height: 400, samplesPerPixel: 4, photometric: 5,
+      compression: 'lzw', samples: (x: number) => x < 300 ? [255, 0, 0, 0] : [0, 0, 0, 255] }] }));
+    const cmykJpeg = await jpegForThumbnailOf(cmyk, 400);
+    assert.strictEqual(iccProfileOf(cmykJpeg.bytes), undefined);
+    const [cyan, black] = halvesOf(cmykJpeg.bytes);
+    assertNear(cyan, inkColors.c, 4, 'cyan');
+    assertNear(black, inkColors.k, 4, 'black');
+
+    // Half as light as white, which sRGB writes as 188.
+    const grey = write('grey.tif', tiffFile({ iccProfile: greyIccProfile(1), pages: [{ width: 600, height: 400, samplesPerPixel: 1, samples: () => [128] }] }));
+    const greyJpeg = await jpegForThumbnailOf(grey, 400);
+    assert.strictEqual(iccProfileOf(greyJpeg.bytes), undefined);
+    assertNear(halvesOf(greyJpeg.bytes)[0], [188, 188, 188], 2, 'grey');
+  });
+
+  it('leaves out a profile of other colors than the image\'s, or that is not one, as Chromium leaves it out', async () => {
+    const rgbImage = { width: 600, height: 400, samples: halves(600) };
+    const cmykImage = { width: 600, height: 400, samplesPerPixel: 4, photometric: 5, samples: () => [255, 0, 0, 0] };
+    const notAProfile = Buffer.from(rgbIccProfile(srgbColorants));
+    notAProfile.write('xxxx', 36, 'latin1');
+    for (const [what, iccProfile, image] of [
+      ['RGB with a profile of CMYK', cmykIccProfile(labOfInks), rgbImage],
+      ['RGB with what is not a profile', notAProfile, rgbImage],
+      ['CMYK with a profile of RGB', rgbIccProfile(srgbColorants), cmykImage],
+    ] as const) {
+      const jpeg = await jpegForThumbnailOf(write('other.tif', tiffFile({ iccProfile, pages: [image] })), 400);
+      assert.strictEqual(iccProfileOf(jpeg.bytes), undefined, what);
+      // As the file stores the pixels, and CMYK without the ink's profile: cyan.
+      assertNear(halvesOf(jpeg.bytes)[0], image === rgbImage ? [220, 40, 40] : [0, 255, 255], 8, what);
+    }
   });
 
   it('is made of a reduced copy that the file holds where it is as large as the size, and of the first page where none is', async () => {

@@ -132,7 +132,6 @@
     "leaflet": "1.9.4",
     "leaflet.markercluster": "1.5.3",
     "mixpanel-browser": "2.84.0",
-    "ng-table-virtual-scroll": "1.6.1",
     "ngx-echarts": "22.0.0",
     "npm-check-updates": "23.1.1",
     "npm-run-all2": "9.0.4",

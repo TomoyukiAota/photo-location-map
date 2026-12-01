@@ -7,7 +7,6 @@ import { logged, shown } from '../../../src-shared/log/logged-line';
 import { Logger } from '../../../src-shared/log/logger';
 import { ConfirmDialogService } from '../shared/confirm-dialog/confirm-dialog.service';
 import { OpenableTarget, OpenTargetService } from '../shared/service/open-target.service';
-import { ThumbnailGenerationService } from '../thumbnail-generation/service/thumbnail-generation.service';
 
 /** Whether a drag carries files or folders, as one from Explorer or Finder does. */
 function carriesFiles(event: DragEvent): boolean {
@@ -59,8 +58,8 @@ function errorOf(target: OpenTarget): string {
  *   becomes one that the page may read once the user has confirmed, as with the folder picker. A File that is not on
  *   the disk opens nothing.
  * - A drop is taken when Open Folder could be clicked: not while a dialog is open, as the loading dialog is while a
- *   folder loads, nor while thumbnails are generated, when Open Folder is disabled. The cursor then says that nothing
- *   can be dropped. Nor is one taken while another drop is still being opened.
+ *   folder loads. The cursor then says that nothing can be dropped. Nor is one taken while another drop is still being
+ *   opened.
  * - While a drop would be taken, a hint over the window says that the folder opens (DropHintComponent), for a file
  *   as for a folder: a file opens its folder too, and until the drop, the page knows only the type of what is dragged,
  *   which does not tell a folder from a file whose type the OS does not know.
@@ -72,7 +71,6 @@ export class DropToOpenService {
   private readonly confirmDialogService = inject(ConfirmDialogService);
   private readonly dialog = inject(MatDialog);
   private readonly openTargetService = inject(OpenTargetService);
-  private readonly thumbnailGenerationService = inject(ThumbnailGenerationService);
 
   /** Whether a drop is being asked about or opened. */
   private isOpeningDrop = false;
@@ -100,7 +98,7 @@ export class DropToOpenService {
 
   /** Whether a folder can be opened now, as Open Folder can be clicked. */
   private canOpenFolderNow(): boolean {
-    return this.dialog.openDialogs.length === 0 && !this.thumbnailGenerationService.isGenerating();
+    return this.dialog.openDialogs.length === 0;
   }
 
   /** Whether a drop is taken now. */
@@ -249,7 +247,7 @@ export class DropToOpenService {
       return;
     }
     if (!this.canOpenFolderNow()) {
-      // Another dialog, or the thumbnails of a folder that --open gave, came while the question was asked.
+      // Another dialog came while the question was asked, as the loading dialog of a folder that --open gave.
       Logger.warn('[Drop to Open] Not opened, as a folder cannot be opened now.');
       return;
     }

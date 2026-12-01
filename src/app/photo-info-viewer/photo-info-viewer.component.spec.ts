@@ -346,10 +346,12 @@ describe('PhotoInfoViewerComponent', () => {
         expect(String(warn.mock.calls[0][0])).toBe('[Photo Info Viewer] The thumbnail in the EXIF data of '
           + '/photos/IMG_0001.JPG could not be decoded. The photo is shown as one without it.');
         await expectMade('/cache/photos/IMG_0001.JPG.plm.jpg');
-        expect(thumbnail().className).toBe('photo-info-viewer-thumbnail');
-        // Another viewer of the photo, as its popup or its row made again, shows it at once.
+        // In place of the image that says that it is being made, which it fades in.
+        expect(thumbnail().className).toBe('photo-info-viewer-thumbnail photo-info-viewer-fade-in-after-thumbnail-generation');
+        // Another viewer of the photo, as its popup or its row made again, shows it at once, without fading it in.
         await show(photo, 'leaflet-map-popup');
         expect(thumbnail().getAttribute('src')).toBe(madeAddress('/cache/photos/IMG_0001.JPG.plm.jpg'));
+        expect(thumbnail().className).toBe('photo-info-viewer-thumbnail');
         warn.mockRestore();
       });
 
@@ -586,19 +588,22 @@ describe('PhotoInfoViewerComponent', () => {
         expect(thumbnail().className).toBe('photo-info-viewer-thumbnail photo-info-viewer-thumbnail-placeholder');
       });
 
-      it('is the thumbnail without fading in, when it comes before the image that says that it is being made shows', async () => {
-        // The main process answers 499 ms after it is asked, with the thumbnail made: as the image that says that it is
-        // being made shows only after 500 ms, which its style waits (generatingThumbnailDelayMs), it was never seen.
+      it('fades in too when it comes before the image that says that it is being made has started to show', async () => {
+        // The main process answers 200 ms after it is asked, with the thumbnail made, before the image that says that it
+        // is being made starts to show, after 1 s (photo-info-viewer.component.scss): the thumbnail fades in all the
+        // same, as every thumbnail that comes in that image's place does.
         vi.mocked(window.plm.thumbnails.state).mockImplementation(photoPaths => new Promise(resolve => setTimeout(() =>
           resolve(photoPaths.map((photoPath): ThumbnailState =>
-            ({ attemptFinished: true, cacheAvailable: true, thumbnailFilePath: `/cache${photoPath}.plm.jpg` }))), 499)));
+            ({ attemptFinished: true, cacheAvailable: true, thumbnailFilePath: `/cache${photoPath}.plm.jpg` }))), 200)));
         await showHeifPhoto();
-        await pass(498);
+        await pass(199);
         expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.generatingThumbnail);
         expect(thumbnail().classList.contains('photo-info-viewer-generating-thumbnail')).toBe(true);
 
         await pass(1);
         expect(thumbnail().getAttribute('src')).toBe(madeAddress('/cache/photos/IMG_0002.HEIC.plm.jpg'));
+        expect(thumbnail().className).toBe('photo-info-viewer-thumbnail photo-info-viewer-fade-in-after-thumbnail-generation');
+        await pass(800);
         expect(thumbnail().className).toBe('photo-info-viewer-thumbnail');
       });
 
@@ -750,39 +755,50 @@ describe('PhotoInfoViewerComponent', () => {
       vi.restoreAllMocks();
     });
 
-    it('is the small thumbnail that the photo holds at once, without the image that says that it is being made', async () => {
+    /** Shows the HEIF photo in a place, with the timers faked from then on. */
+    function showWithFakeTimers(path: string, place: PhotoInfoViewerPlace): void {
       vi.useFakeTimers();
       fixture = TestBed.createComponent(PhotoInfoViewerComponent);
-      fixture.componentRef.setInput('photo', photoAt('/photos/IMG_0004.HEIC'));
-      fixture.componentRef.setInput('place', 'dir-tree-view');
+      fixture.componentRef.setInput('photo', photoAt(path));
+      fixture.componentRef.setInput('place', place);
       element = fixture.nativeElement;
       fixture.detectChanges();
-      // The image that says so is in the page, which its style hides for 500 ms (generatingThumbnailDelayMs).
+    }
+
+    /** Lets the timers run for that long, then renders what they changed. */
+    async function pass(milliseconds: number): Promise<void> {
+      await vi.advanceTimersByTimeAsync(milliseconds);
+      fixture.detectChanges();
+    }
+
+    it('is the small thumbnail that the photo holds, faded in, before the image that says that it is being made shows', async () => {
+      showWithFakeTimers('/photos/IMG_0004.HEIC', 'dir-tree-view');
+      // The image that says so is in the page, which its style hides for 1 s (photo-info-viewer.component.scss).
       expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.generatingThumbnail);
 
-      // The small thumbnail comes within a few milliseconds, with no time passing here.
-      await vi.advanceTimersByTimeAsync(0);
-      fixture.detectChanges();
+      // The small thumbnail comes within a few milliseconds, with no time passing here, and fades in in the image's
+      // place.
+      await pass(0);
 
       // Until the whole image is made, the small thumbnail fills the box, stretched where it is smaller.
       expect(thumbnail().getAttribute('src')).toBe('blob:heif/1');
+      expect(thumbnail().className).toBe('photo-info-viewer-thumbnail photo-info-viewer-provisional-thumbnail '
+        + 'photo-info-viewer-fade-in-after-thumbnail-generation');
+      await pass(800);
       expect(thumbnail().className).toBe('photo-info-viewer-thumbnail photo-info-viewer-provisional-thumbnail');
     });
 
-    it('is the small thumbnail that the photo holds, then the one of high quality, which needs no fading in', async () => {
-      await show(photoAt('/photos/IMG_0003.HEIC'), 'leaflet-map-popup');
-      await vi.waitFor(() => {
-        fixture.detectChanges();
-        expect(thumbnail().getAttribute('src')).toBe('blob:heif/1');
-      });
-      expect(thumbnail().classList.contains('photo-info-viewer-thumbnail-placeholder')).toBe(false);
+    it('is the small thumbnail that the photo holds, then the one of high quality, at once, as the owner chose', async () => {
+      showWithFakeTimers('/photos/IMG_0003.HEIC', 'leaflet-map-popup');
+      await pass(800);
+      expect(thumbnail().getAttribute('src')).toBe('blob:heif/1');
+      expect(thumbnail().className).toBe('photo-info-viewer-thumbnail photo-info-viewer-provisional-thumbnail');
 
+      // It replaces the small one at once: no cross-fade, as the owner chose.
       wholeImage(new Blob(['whole']));
-      await vi.waitFor(() => {
-        fixture.detectChanges();
-        expect(thumbnail().getAttribute('src')).toBe('blob:heif/2');
-      });
-      expect(thumbnail().classList.contains('photo-info-viewer-provisional-thumbnail')).toBe(false);
+      await pass(0);
+      expect(thumbnail().getAttribute('src')).toBe('blob:heif/2');
+      expect(thumbnail().className).toBe('photo-info-viewer-thumbnail');
     });
   });
 

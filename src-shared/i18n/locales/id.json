@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "Buka Folder",
-    "cannotOpenWhileGeneratingThumbnails": "Folder tidak dapat dibuka saat gambar mini sedang dibuat.",
     "openFolderToSeePhotos": "Buka folder untuk melihat tempat foto diambil.",
     "sort": {
       "title": "Urutkan",
@@ -180,26 +179,6 @@
     "loaded": "File yang dimuat: {{count}}.",
     "withLocationData": "File dengan data lokasi: {{count}}.",
     "total": "Total"
-  },
-  "thumbnailGeneration": {
-    "generating": "Membuat gambar mini untuk file HEIF...",
-    "fasterInSettings": "Untuk menampilkannya lebih cepat, <settingsLink>pilih “Utamakan kinerja aplikasi” di Pengaturan</settingsLink>.",
-    "completed": "Gambar mini untuk file HEIF selesai dibuat.",
-    "finishedWithErrors": "Pembuatan gambar mini untuk file HEIF selesai dengan kesalahan.",
-    "showDetails": "Tampilkan detail",
-    "processed": "File yang diproses: {{processed}} dari {{total}}.",
-    "processedWithErrors": "File yang diproses: {{processed}} dari {{total}}, dengan kesalahan.",
-    "seeFilesWithErrors": "Klik di sini untuk melihat file yang mengalami kesalahan.",
-    "seeFilesWithErrorsTitle": "Lihat file yang mengalami kesalahan",
-    "closeStatusBar": "Tutup bilah status pembuatan gambar mini",
-    "errorDialog": {
-      "message": "Gambar mini tidak dapat dibuat untuk {{count}} file berikut:",
-      "filter": "Filter",
-      "number": "No.",
-      "file": "File",
-      "openFile": "Buka file",
-      "openFolder": "Buka folder"
-    }
   },
   "faceSearch": {
     "looking": "Mendeteksi wajah...",
