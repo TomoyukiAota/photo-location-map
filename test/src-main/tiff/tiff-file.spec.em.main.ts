@@ -7,7 +7,7 @@ import { maxIccProfileBytes } from '../../../src-main/tiff/icc-profile.js';
 import { managedExifr } from '../../../electron-util/managed-exifr.js';
 import { exifOutputOf } from '../../../src-main/exif/exif-output.js';
 import { exifrOptions } from '../../../src-main/exif/exifr-options.js';
-import { exifThumbnailOf, isDecodable, readTiffStructure, sourceForThumbnail, tiffExif, tiffExifOfBlocks, tiffExifTexts, tiffExifThumbnail,
+import { exifThumbnailOf, isDecodable, readTiffStructure, sourceForThumbnail, tiffExif, tiffExifOfBlocks, tiffExifThumbnail,
   tiffGeoLocation, type TiffStructure } from '../../../src-main/tiff/tiff-file.js';
 import { rgbIccProfile, srgbColorants } from '../../test-util/icc-profile.mjs';
 import { geoTiffAsGdalWrites, jpegOfColor, multispectralBand, tiffFile } from '../../test-util/tiff-file.mjs';
@@ -325,10 +325,11 @@ describe('The texts of a TIFF file\'s EXIF data (in main process)', () => {
   afterEach(() => fs.rmSync(folder, { recursive: true, force: true }));
 
   let files = 0;
-  const textsOf = (bytes: Uint8Array) => {
+  const textsOf = async (bytes: Uint8Array) => {
     const file = path.join(folder, `${files++}.tif`);
     fs.writeFileSync(file, bytes);
-    return tiffExifTexts(file);
+    const exif = await tiffExif(file);
+    return exif && { make: exif.make, dateTimeOriginal: exif.dateTimeOriginal };
   };
 
   it('reads Make and DateTimeOriginal where their values are, after or before their directories, in either byte order and in BigTIFF', async () => {

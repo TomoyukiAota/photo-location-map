@@ -7,7 +7,7 @@ import { maxIccProfileBytes } from './icc-profile.js';
 // TL;DR: Reads what the thumbnail of a TIFF file is made from: the images that its directories describe, its pages and
 // the images of their SubIFDs, at their sizes, the JPEGs in it that the page decodes, and where its ICC profile is,
 // with as little of the file as they need. tiff-decoding.ts decodes such an image in a utility process. Reads too the
-// texts of its EXIF data that exifr leaves out (tiffExifTexts), and where a GeoTIFF is (tiffGeoLocation).
+// fields of its EXIF data that readExif() gives (tiffExif), and where a GeoTIFF is (tiffGeoLocation).
 // Details:
 // - A TIFF file's directories may be anywhere in it, after the pixels as libtiff and ImageIO write them, so each is read
 //   where the one before it, or the header, says. Only the tags that a thumbnail needs are read of each.
@@ -698,14 +698,6 @@ export async function tiffExifThumbnail(filePath: string, opened?: FileHandle): 
   }
 }
 
-/** Texts of a TIFF file's EXIF data, as exifr gives a text (TiffReader.text). */
-export interface TiffExifTexts {
-  /** Make, the camera's maker, of the first page's directory. */
-  readonly make?: string;
-  /** DateTimeOriginal, of the first page's EXIF directory, as EXIF writes it: "YYYY:MM:DD HH:MM:SS". */
-  readonly dateTimeOriginal?: string;
-}
-
 /**
  * What `read` reads of the TIFF file at `filePath`; null for a file that is not a TIFF file, whatever its name says, or
  * whose directories cannot be read. Throws where the file cannot be opened or read.
@@ -722,22 +714,6 @@ async function readTiffFile<T>(filePath: string, read: (reader: TiffReader) => P
   } finally {
     await handle.close();
   }
-}
-
-/**
- * Make and DateTimeOriginal of the TIFF file at `filePath`, which readExif() takes where exifr left them out
- * (withTiffExifTexts in src-main/exif/read-exif.ts); null for a file that is not a TIFF file, whatever its name says,
- * or whose directories cannot be read. Only the first page's directory and its EXIF directory are read, and the two
- * texts. The photo data cache keeps what readExif() gives: bump readerVersion (src-main/exif/photo-data-cache.ts) when
- * this changes.
- */
-export function tiffExifTexts(filePath: string): Promise<TiffExifTexts | null> {
-  return readTiffFile(filePath, async reader => {
-    const { entries } = await reader.directory(await reader.firstDirectory(), exifTags);
-    const [exifDirectory] = await reader.numbers(entries.get(exifTag.exifIfd), 1) ?? [];
-    const exifEntries = exifDirectory ? (await reader.directory(exifDirectory, exifTags)).entries : undefined;
-    return { make: await reader.text(entries.get(exifTag.make)), dateTimeOriginal: await reader.text(exifEntries?.get(exifTag.dateTimeOriginal)) };
-  });
 }
 
 /**
@@ -857,25 +833,15 @@ const definedOf = (fields: TiffExif): TiffExif => Object.fromEntries(Object.entr
  * directories come after its first 64 KB, with a GPS directory but no EXIF directory
  * (docs/tasks/20261201_exif-library/STATUS.md).
  */
-export async function tiffExif(filePath: string): Promise<TiffExif | null> {
-  const handle = await open(filePath, 'r');
-  try {
-    const reader = await TiffReader.open(handle);
-    if (!reader)
-      return null;
+export function tiffExif(filePath: string): Promise<TiffExif | null> {
+  return readTiffFile(filePath, async reader => {
     const { exifIfd, gpsIfd, ...first } = await firstDirectoryExif(reader, await reader.firstDirectory());
     return definedOf({
       ...first,
       ...exifIfd ? await partOf(() => exifDirectoryExif(reader, exifIfd)) : {},
       ...gpsIfd ? await partOf(() => gpsDirectoryExif(reader, gpsIfd)) : {},
     });
-  } catch (error) {
-    if (error instanceof TiffFormatError || error instanceof RangeError)
-      return null;
-    throw error;
-  } finally {
-    await handle.close();
-  }
+  });
 }
 
 /** The TIFF blocks of a CR3 file's metadata (src-main/cr3/cr3-metadata.ts), as Canon writes them, each a TIFF structure of its own. */
