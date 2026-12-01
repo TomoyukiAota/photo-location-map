@@ -6,7 +6,10 @@
 @if (!shownPhoto?.path) {
   {{ texts.unavailable }}
 } @else if (place() === 'leaflet-map-tile') {
-  <!-- A tile of a cluster's popup. -->
+  <!--
+    A tile of a cluster's popup, which a click on it chooses, on its thumbnail too. It shows no name of its photo, so
+    its thumbnail tells a screen reader the photo's file name, unless it says what stands in for the thumbnail.
+  -->
   @let shownThumbnail = thumbnail();
   <div>
     <div class="photo-info-viewer-thumbnail-container">
@@ -17,10 +20,9 @@
            [class.photo-info-viewer-generating-thumbnail]="shownThumbnail.kind === 'generating'"
            [class.photo-info-viewer-fade-in-after-thumbnail-generation]="fadesInAfterGeneration()"
            [src]="shownThumbnail.src"
-           [attr.alt]="shownThumbnail.alt"
+           [attr.alt]="shownThumbnail.alt ?? shownPhoto.name"
            [style.transform]="thumbnailTransform()"
-           (error)="onThumbnailError(shownThumbnail.src)"
-           (click)="onThumbnailClick()">
+           (error)="onThumbnailError(shownThumbnail.src)">
       <button class="photo-info-viewer-rotate-button-in-thumbnail-container"
               type="button"
               (click)="onRotateButtonClick($event)">
@@ -54,11 +56,16 @@
     <span class="photo-info-viewer-button-room"></span>
   </div>
 } @else {
-  <!-- A row of the folder tree, or a popup of the map, which has the photo's name too. -->
+  <!--
+    A row of the folder tree, or a popup of the map, which has the photo's name too. The photo's name is beside the
+    thumbnail, in the row's checkbox or under it in a popup, and the Open File button opens the file as a click on the
+    thumbnail does, so the thumbnail of a photo tells a screen reader nothing (alt=""). The click is the box's, for the
+    reason in onThumbnailClick().
+  -->
   @let shownThumbnail = thumbnail();
   @let shownDateTimeTaken = dateTimeTaken();
   <div>
-    <div class="photo-info-viewer-thumbnail-container">
+    <div class="photo-info-viewer-thumbnail-container" (click)="onThumbnailClick($event)">
       <img class="photo-info-viewer-thumbnail"
            loading="lazy"
            [class.photo-info-viewer-thumbnail-placeholder]="shownThumbnail.kind !== 'image'"
@@ -66,10 +73,9 @@
            [class.photo-info-viewer-generating-thumbnail]="shownThumbnail.kind === 'generating'"
            [class.photo-info-viewer-fade-in-after-thumbnail-generation]="fadesInAfterGeneration()"
            [src]="shownThumbnail.src"
-           [attr.alt]="shownThumbnail.alt"
+           [attr.alt]="shownThumbnail.alt ?? ''"
            [style.transform]="thumbnailTransform()"
-           (error)="onThumbnailError(shownThumbnail.src)"
-           (click)="onThumbnailClick()">
+           (error)="onThumbnailError(shownThumbnail.src)">
     </div>
     @if (place() === 'leaflet-map-popup') {
       <!-- Written from the side that its first letter says, whatever the direction of the application's language is. -->

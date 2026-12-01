@@ -104,7 +104,8 @@ describe('PhotoInfoViewerComponent', () => {
     // shown filling its box until that one is made.
     expect(thumbnail().getAttribute('src')).toBe('blob:thumbnail-of-IMG_0001');
     expect(thumbnail().getAttribute('loading')).toBe('lazy');
-    expect(thumbnail().hasAttribute('alt')).toBe(false);
+    // Nothing for a screen reader, as the photo's name is under it.
+    expect(thumbnail().getAttribute('alt')).toBe('');
     expect(thumbnail().className).toBe('photo-info-viewer-thumbnail photo-info-viewer-provisional-thumbnail');
     expect(element.querySelector('.photo-info-viewer-name').textContent).toBe('IMG_0001.JPG');
     expect(element.querySelector('.photo-info-viewer-name').getAttribute('dir')).toBe('auto');
@@ -119,6 +120,8 @@ describe('PhotoInfoViewerComponent', () => {
     await show(cameraPhoto(), 'dir-tree-view');
 
     expect(element.querySelector('.photo-info-viewer-name')).toBeNull();
+    // Nothing for a screen reader, as the photo's name is beside it, in the row's checkbox.
+    expect(thumbnail().getAttribute('alt')).toBe('');
     expect(element.querySelector('.photo-info-viewer-date-time-taken').textContent).toBe('2019-03-16 Sat 17:29:58');
     expect(element.querySelector('.photo-info-viewer-date-time-taken-unknown')).toBeNull();
     expect(buttons()).toHaveLength(3);
@@ -129,6 +132,8 @@ describe('PhotoInfoViewerComponent', () => {
 
     expect(element.querySelector('.photo-info-viewer-name')).toBeNull();
     expect(element.querySelector('.photo-info-viewer-lower-div')).toBeNull();
+    // The photo's file name for a screen reader, as the tile shows none.
+    expect(thumbnail().getAttribute('alt')).toBe('IMG_0001.JPG');
     const lines = Array.from(element.querySelectorAll('.photo-info-viewer-date-time-taken > div'), line => line.textContent);
     expect(lines).toEqual(['2019-03-16 Sat', '17:29:58']);
     expect(element.querySelector<HTMLImageElement>('.photo-info-viewer-rotate-button-in-thumbnail-container > img').title).toBe('Rotate Thumbnail');
@@ -566,7 +571,7 @@ describe('PhotoInfoViewerComponent', () => {
         await pass(thumbnailCheckIntervalMs);
         expect(thumbnail().getAttribute('src')).toBe(madeAddress('/cache/photos/IMG_0002.HEIC.plm.jpg'));
         expect(thumbnail().className).toBe('photo-info-viewer-thumbnail photo-info-viewer-fade-in-after-thumbnail-generation');
-        expect(thumbnail().hasAttribute('alt')).toBe(false);
+        expect(thumbnail().getAttribute('alt')).toBe('');
 
         // The class goes once the animation is over, so that the thumbnail does not fade in again in a popup that is
         // opened again.
@@ -825,12 +830,14 @@ describe('PhotoInfoViewerComponent', () => {
       expect(thumbnail().style.transform).toBe('rotate(90deg)');
     });
 
-    it('open the photo with the OS, from the Open File button and from the thumbnail', async () => {
+    it('open the photo with the OS, from the Open File button and from the thumbnail, not from the room around it', async () => {
       const open = vi.spyOn(window.plm.shell, 'openWithAssociatedApp');
       await show(cameraPhoto(), 'leaflet-map-popup');
 
       await click(button('Open File'));
       await click(thumbnail());
+      // The box around the image, whose listener the image's click reaches (onThumbnailClick()).
+      await click(thumbnail().parentElement);
 
       expect(open.mock.calls).toEqual([['/photos/IMG_0001.JPG'], ['/photos/IMG_0001.JPG']]);
     });
