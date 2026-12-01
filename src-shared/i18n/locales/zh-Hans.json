@@ -207,8 +207,8 @@
     "appearance": {
       "title": "外观",
       "showStatusBar": "显示状态栏",
-      "groupPhotoMarkers": "将照片标记分组",
-      "autoOpenSinglePhotoAfterZoomIn": "放大地图后，如果只有一个照片标记，则自动显示该照片",
+      "groupPhotoMarkers": "将照片图钉分组",
+      "autoOpenSinglePhotoAfterZoomIn": "放大地图后，如果只有一个照片图钉，则自动显示该照片",
       "stickyFolders": {
         "title": "置顶文件夹",
         "description": "滚动文件夹树时显示上级文件夹的设置。",

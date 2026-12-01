@@ -207,7 +207,7 @@
     "appearance": {
       "title": "外観",
       "showStatusBar": "ステータスバーを表示",
-      "groupPhotoMarkers": "写真のマーカーをグループ化",
+      "groupPhotoMarkers": "写真ピンをグループ化",
       "autoOpenSinglePhotoAfterZoomIn": "ズームイン後に写真ピンが1つのみの場合に自動で写真を表示",
       "stickyFolders": {
         "title": "スティッキーフォルダー",
