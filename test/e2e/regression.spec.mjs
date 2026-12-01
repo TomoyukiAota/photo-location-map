@@ -5598,7 +5598,8 @@ test('HEIC worker generates the approved bounded JPEG and reports corrupt input'
     .toEqual(require('./approved-references/heic-thumbnail-libheif-1.23.5.json'));
 });
 test('a HEIF thumbnail that cannot be made is recorded with why, without paths', async () => {
-  // "Thumbnail Generation Finished" says only how many failed; this says why, once per reason.
+  // Why the thumbnails could not be made, once per reason, without paths: the files are in the log, which lists those
+  // of each generation (the case of the log's list, src-main/thumbnail-generation/thumbnail-generation.ts).
   const folder = path.join(profile, 'thumbnails that fail');
   await mkdir(folder);
   await copyFile(path.join(root, 'test/test-resources/unsupported-files/Invalid Photo.JPG'), path.join(folder, 'Not a HEIF.HEIC'));
@@ -5623,8 +5624,11 @@ test('a HEIF thumbnail that cannot be made is recorded with why, without paths',
     else process.env.PLM_E2E_OPEN = previousOpen;
   }
 });
-test('the thumbnail status bar follows the generation of HEIF thumbnails from start to end', async () => {
-  // The main process makes the thumbnails, and the status bar learns of them from a poll every 5 seconds.
+test('the main process makes the thumbnail of a HEIF photo that a row shows, which the page cannot decode, while folders can still be opened', async () => {
+  // Where the page cannot decode HEVC, the main process makes the thumbnail of high quality of each HEIF photo that a
+  // place shows, which the place shows once it is in the cache. A status bar showed how far it was, and Open Folder
+  // could not be clicked, nor a folder dropped, until every thumbnail was made: both are gone, as only the thumbnails
+  // of the photos shown are made (src/app/thumbnail-generation/service/thumbnail-generation.service.ts).
   await relaunchWithoutHevcInPage();
   const folder = path.join(profile, 'HEIF to make thumbnails of');
   await mkdir(folder);
@@ -5632,51 +5636,27 @@ test('the thumbnail status bar follows the generation of HEIF thumbnails from st
   // A photo with location data, or a dialog saying there is none covers the window.
   await copyFile(path.join(photoFolder, 'Kobe/IMG_4676.JPG'), path.join(folder, 'Kobe.JPG'));
   await dismissWelcome();
-  const statusBar = page.locator('app-thumbnail-generation-status-bar');
-  await expect(statusBar).toBeHidden();
-  await openFolderWithPicker(folder);
-  await expect(statusBar).toBeVisible();
-  await expect(statusBar).toContainText('Generating thumbnails for HEIF files...');
-  const openFolderButton = page.getByRole('button', { name: 'Open Folder', exact: true });
-  await expect(openFolderButton).toBeDisabled();
-  await expect(statusBar).toContainText('Completed generating thumbnails for HEIF files.', { timeout: 30000 });
-  await expect(statusBar).toContainText('Processed 1 out of 1 files.');
-  // The close button is at the end of the bar, and the room that the bar's parts leave over is before the summary.
-  // The visual run's window leaves some: there, the progress bar is as long as it gets, so that it keeps its length
-  // and its place whatever the summary beside it says.
-  const layout = await statusBar.evaluate(bar => {
-    const end = bar.getBoundingClientRect().right - parseFloat(getComputedStyle(bar).paddingRight);
-    const box = selector => bar.querySelector(selector).getBoundingClientRect();
-    return { roomAfterCloseButton: Math.round(end - box('.close-button').right),
-      progressWidth: Math.round(box('.progress-bar-with-details').width) };
+  // Whether Open Folder was disabled at any frame from the opening until the thumbnail is shown.
+  await page.evaluate(() => {
+    window.__plmOpenFolderDisabled = false;
+    const sample = () => {
+      if (document.querySelector('.open-folder-button button')?.disabled)
+        window.__plmOpenFolderDisabled = true;
+      window.__plmOpenFolderSampling = requestAnimationFrame(sample);
+    };
+    sample();
   });
-  expect(layout.roomAfterCloseButton).toBe(0);
-  if (visual) expect(layout.progressWidth).toBe(800);
-  await expect(openFolderButton).toBeEnabled();
+  await openFolderWithPicker(folder);
   // The photo's row of the tree shows the thumbnail that was made, from the cache, in place of the image that
   // stood in for it.
   const thumbnail = page.locator('mat-tree-node').filter({ hasText: 'demo.heic' }).locator('.photo-info-viewer-thumbnail');
-  await expect(thumbnail).toHaveAttribute('src', /demo\.heic\.plm\.jpg\?size=400$/);
+  await expect(thumbnail).toHaveAttribute('src', /demo\.heic\.plm\.jpg\?size=400$/, { timeout: 30000 });
   await expect(thumbnail).not.toHaveClass(/photo-info-viewer-generating-thumbnail/);
   await expect.poll(() => thumbnail.evaluate(image => image.complete && image.naturalWidth)).toBeGreaterThan(0);
-  await statusBar.getByTitle('Close Thumbnail Generation Status Bar').click();
-  await expect(statusBar).toBeHidden();
-});
-test('opening another folder hides the thumbnail status bar of the previous one', async () => {
-  // Every open hides it, the second one too, although the application then already has a folder open.
-  await relaunchWithoutHevcInPage();
-  const folder = path.join(profile, 'HEIF before another folder');
-  await mkdir(folder);
-  await copyFile(path.join(root, 'test/e2e/fixtures/demo.heic'), path.join(folder, 'demo.heic'));
-  await copyFile(path.join(photoFolder, 'Kobe/IMG_4676.JPG'), path.join(folder, 'Kobe.JPG'));
-  await dismissWelcome();
-  await openFolderWithPicker(folder);
-  const statusBar = page.locator('app-thumbnail-generation-status-bar');
-  await expect(statusBar).toContainText('Completed generating thumbnails for HEIF files.', { timeout: 30000 });
-  await expect(statusBar).toBeVisible();
-  await openFolderWithPicker(photoFolder);
-  await expect(page.locator('app-loaded-files-status-bar')).toContainText('4 files have location data.');
-  await expect(statusBar).toBeHidden();
+  expect(await page.evaluate(() => {
+    cancelAnimationFrame(window.__plmOpenFolderSampling);
+    return window.__plmOpenFolderDisabled;
+  })).toBe(false);
 });
 test('a HEIF photo shows the thumbnail that it holds at once, then the one of high quality', async () => {
   // demo-with-thumbnail.heic holds a thumbnail of 320x240, turned upright as the photo is, and the thumbnail of high
@@ -5703,12 +5683,11 @@ test('a HEIF photo shows the thumbnail that it holds at once, then the one of hi
   await expect(thumbnail).not.toHaveClass(/photo-info-viewer-generating-thumbnail/);
   // The small thumbnail came first, unless the one of high quality was made before the page had loaded it.
   expect(sizes.filter(size => size !== '300x400')).toEqual(sizes.filter(size => size === '240x320'));
-  // Made by the page, without the status bar of the generation, where its Chromium decodes HEVC, as on macOS.
+  // Made by the page where its Chromium decodes HEVC, as on macOS, and by the main process elsewhere.
   const pageDecodesHevc = await page.evaluate(async () => typeof VideoDecoder !== 'undefined'
     && (await VideoDecoder.isConfigSupported({ codec: 'hvc1.1.6.L93.B0' })).supported === true);
   if (pageDecodesHevc) {
     await expect(thumbnail).toHaveAttribute('src', /^blob:/);
-    await expect(page.locator('app-thumbnail-generation-status-bar')).toBeHidden();
   } else {
     await expect(thumbnail).toHaveAttribute('src', /demo-with-thumbnail\.heic\.plm\.jpg\?size=400$/);
   }
@@ -6211,23 +6190,22 @@ test('the Thumbnails tab chooses the sizes of the thumbnails in the sidebar and 
   }));
   await expect.poll(async () => (await shown(inPopup))?.box).toBe(200);
 });
-test('the thumbnail status bar offers the fast thumbnails, which are the thumbnails that the photos hold', async () => {
-  // Where the main process makes the thumbnails of high quality, the status bar says that the fast ones can be
-  // chosen, and its link opens the Settings dialog on the Thumbnails tab. Saved, the fast thumbnails apply at once:
-  // the main process drops the thumbnails that wait to be made, and the photo shows its own small thumbnail.
+test('Fast, chosen while the main process makes thumbnails of high quality, drops those that wait and shows the thumbnails that the photos hold', async () => {
+  // Where the main process makes the thumbnails of high quality, the fast ones apply at once once saved: the main
+  // process drops the thumbnails that wait to be made, and the photo shows its own small thumbnail
+  // (HeifThumbnailService.applyThumbnailSettings).
   await relaunchWithoutHevcInPage();
   const folder = path.join(profile, 'HEIF to make fast thumbnails of');
   await mkdir(folder);
   await copyFile(path.join(root, 'test/e2e/fixtures/demo-with-thumbnail.heic'), path.join(folder, 'a with its own thumbnail.heic'));
   // Enough photos to make for the generation to last while the dialog is used, each with a thumbnail of its own: the
-  // fast quality makes the thumbnail of a photo that holds none from the whole image, and the status bar would show it.
+  // fast quality makes the thumbnail of a photo that holds none from the whole image.
   for (let index = 1; index <= 150; index++)
     await copyFile(path.join(root, 'test/e2e/fixtures/demo-with-thumbnail.heic'), path.join(folder, `b ${index}.heic`));
   await copyFile(path.join(photoFolder, 'Kobe/IMG_4676.JPG'), path.join(folder, 'Kobe.JPG'));
   await dismissWelcome();
   await openFolderWithPicker(folder);
-  const statusBar = page.locator('app-thumbnail-generation-status-bar');
-  await expect(statusBar).toContainText('Generating thumbnails for HEIF files... To show them sooner, choose “Prefer app performance” in Settings.');
+  await expect(page.locator('mat-tree-node.leaf-tree-node')).toHaveCount(152);
   // The main process makes the thumbnails of the photos that the tree shows only, those of about eight rows near the
   // view at first. So that it makes thumbnails while the dialog is used, the tree goes on scrolling down meanwhile, half
   // a view every 50 ms, more than 5 s for the 152 rows, each of which asks for its photo's as it comes near the view.
@@ -6241,14 +6219,11 @@ test('the thumbnail status bar offers the fast thumbnails, which are the thumbna
     };
     step();
   });
-  await statusBar.getByText('choose “Prefer app performance” in Settings', { exact: true }).click();
+  await settings('Thumbnails');
   const dialog = page.locator('app-settings-dialog');
-  await expect(dialog.locator('mat-list-item.selected-tab')).toHaveText('Thumbnails');
-  await expect(dialog.locator('app-thumbnail-settings')).toBeVisible();
   await dialog.getByRole('radio', { name: /^Prefer app performance/ }).check();
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(statusBar).toBeHidden();
   const userData = await app.evaluate(({ app }) => app.getPath('userData'));
   await expect.poll(() => savedSetting(userData, ['UserSettings', 'ThumbnailQuality'])).toBe('fast');
   // Back at the top, where the first row is.
@@ -6296,49 +6271,36 @@ test('Fast shows the thumbnail that a HEIF photo holds, though the folder was op
   await expect.poll(async () => (await shown())?.size, { timeout: 30000 }).toBe('240x320');
   expect((await shown()).src).toMatch(/^blob:/);
 });
-test('the thumbnail error dialog lists, sorts and filters the HEIF files without a thumbnail', async () => {
-  // Its table gets its rows from ng-table-virtual-scroll, which says nothing about zoneless Angular.
+test('the log lists the HEIF files whose thumbnails the main process could not make', async () => {
+  // Each such photo shows the image that says that it has no thumbnail (the case of a photo of which the app can show
+  // no thumbnail), and the main process logs the files of each generation together, as a dialog of the status bar of
+  // the generation listed them before it was removed (src-main/thumbnail-generation/thumbnail-generation.ts).
   const folder = path.join(profile, 'HEIF without thumbnails');
   await mkdir(folder);
-  for (const name of ['A broken.HEIC', 'B broken.HEIC'])
-    await copyFile(path.join(root, 'test/test-resources/unsupported-files/Invalid Photo.JPG'), path.join(folder, name));
+  const broken = ['A broken.HEIC', 'B broken.HEIC'].map(name => path.join(folder, name));
+  for (const file of broken)
+    await copyFile(path.join(root, 'test/test-resources/unsupported-files/Invalid Photo.JPG'), file);
   await copyFile(path.join(photoFolder, 'Kobe/IMG_4676.JPG'), path.join(folder, 'Kobe.JPG'));
   await dismissWelcome();
   await openFolderWithPicker(folder);
-  const statusBar = page.locator('app-thumbnail-generation-status-bar');
-  await expect(statusBar).toContainText('Finished generating thumbnails for HEIF files with errors.', { timeout: 30000 });
-  // The link is in the details, which a click on the progress bar opens.
-  const details = statusBar.locator('.progress-bar-with-details');
-  await details.click();
-  await expect(details).toHaveClass(/expanded-progress-bar-with-details/);
-  await statusBar.getByText('Click here to see the files with errors.').click();
-  const dialog = page.locator('app-thumbnail-generation-error-dialog');
-  await expect(dialog).toContainText('Failed to generate thumbnails for the following 2 files:');
-  const fileNames = async () => (await dialog.locator('tr[mat-row] .file-path').allTextContents())
-    .map(text => path.basename(text.trim()));
-  await expect.poll(fileNames).toHaveLength(2);
-  const fileHeader = dialog.locator('th').filter({ hasText: 'File' });
-  await fileHeader.click();
-  await expect.poll(fileNames).toEqual(['A broken.HEIC', 'B broken.HEIC']);
-  await fileHeader.click();
-  await expect.poll(fileNames).toEqual(['B broken.HEIC', 'A broken.HEIC']);
-  await dialog.getByPlaceholder('Filter').pressSequentially('A broken');
-  await expect.poll(fileNames).toEqual(['A broken.HEIC']);
-  // Its buttons open the file and its folder with the OS, which nothing does here.
-  const openCommands = await recordOpenCommands();
-  const row = dialog.locator('tr[mat-row]').filter({ hasText: 'A broken.HEIC' });
-  await row.getByRole('button', { name: 'Open File', exact: true }).click();
-  await row.getByRole('button', { name: 'Open Folder', exact: true }).click();
-  const brokenFile = path.join(folder, 'A broken.HEIC');
-  await expect.poll(openCommands).toEqual([osOpenCommand(brokenFile), osOpenCommand(brokenFile, { containingFolder: true })]);
-  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
-  await expect(dialog).toHaveCount(0);
-  // In a narrow window, the details take more lines, and their area is as tall as they are: none of them is under
-  // the status bar of the loaded files, as the ones past a height of 150px were.
-  await inTaskOfItsOwn(await app.browserWindow(page), window => window.setContentSize(400, 800));
-  await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(400);
-  await expect.poll(() => details.evaluate(area => Math.round(area.querySelector('.details').getBoundingClientRect().bottom
-    - area.getBoundingClientRect().bottom))).toBeLessThanOrEqual(0);
+  const logFile = await app.evaluate(({ app }) => {
+    const require = globalThis.__plmTestRequire;
+    const configPath = require('node:path').join(app.getAppPath(), 'out/app/src-shared/log/file-config/log-file-config.js');
+    return require(configPath).LogFileConfig.filePath;
+  });
+  /** The files of every list of the log, each a line under the line that says how many could not be made. */
+  const listed = async () => {
+    const lines = (await readFile(logFile, 'utf8')).split(/\r?\n/);
+    const files = [];
+    lines.forEach((line, index) => {
+      if (!/The thumbnails of the following \d+ files could not be made:$/.test(line))
+        return;
+      for (let next = index + 1; next < lines.length && lines[next].startsWith('  '); next++)
+        files.push(lines[next].slice(2));
+    });
+    return files.sort();
+  };
+  await expect.poll(listed, { timeout: 30000 }).toEqual(broken);
 });
 /** The value of a setting in the test profile's files, or undefined. */
 async function savedSetting(userData, storagePath) {

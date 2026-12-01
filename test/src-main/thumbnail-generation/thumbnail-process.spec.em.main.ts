@@ -61,14 +61,20 @@ describe('generateThumbnailInProcess (in main process)', () => {
     });
 
     it('keeps the thumbnail that the worker made, with a log of its size', async () => {
-      await generateThumbnailAndLog(next, new ThumbnailFailures(), path.join(folder, 'making-worker.mjs'));
+      const failures = new ThumbnailFailures();
+      await generateThumbnailAndLog(next, failures, path.join(folder, 'making-worker.mjs'));
+      assert.deepStrictEqual(failures.filePaths, []);
       assert.strictEqual(fs.readFileSync(thumbnail(), 'utf8'), 'new');
       assert.deepStrictEqual(JSON.parse(fs.readFileSync(log(), 'utf8')),
         { LastModified: fs.statSync(photo).mtime.toISOString(), IsThumbnailFileCreated: true, LongerSide: 800 });
     });
 
     it('leaves neither the previous thumbnail nor a log that says that one was made, when the worker fails', async () => {
-      await generateThumbnailAndLog(next, new ThumbnailFailures(), path.join(folder, 'failing-worker.mjs'));
+      const failures = new ThumbnailFailures();
+      await generateThumbnailAndLog(next, failures, path.join(folder, 'failing-worker.mjs'));
+      // The photo, for the list of the log, and why, for the record.
+      assert.deepStrictEqual(failures.filePaths, [photo]);
+      assert.deepStrictEqual(failures.reasons, [{ reason: 'failed-in-heic-convert: Error: cannot decode', files: 1 }]);
       assert.strictEqual(fs.existsSync(thumbnail()), false);
       assert.deepStrictEqual(JSON.parse(fs.readFileSync(log(), 'utf8')),
         { LastModified: fs.statSync(photo).mtime.toISOString(), IsThumbnailFileCreated: false, LongerSide: 800 });

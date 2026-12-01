@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "פתיחת תיקייה",
-    "cannotOpenWhileGeneratingThumbnails": "אי אפשר לפתוח תיקייה בזמן יצירת תמונות ממוזערות.",
     "openFolderToSeePhotos": "יש לפתוח תיקייה כדי לראות היכן צולמו התמונות.",
     "sort": {
       "title": "מיון",
@@ -180,26 +179,6 @@
     "loaded": "קבצים שנטענו: {{count}}.",
     "withLocationData": "קבצים עם נתוני מיקום: {{count}}.",
     "total": "סך הכול"
-  },
-  "thumbnailGeneration": {
-    "generating": "יוצר תמונות ממוזערות לקובצי HEIF...",
-    "fasterInSettings": "כדי להציג אותן מוקדם יותר, <settingsLink>בחרו ב״עדיפות לביצועי היישום״ בהגדרות</settingsLink>.",
-    "completed": "יצירת התמונות הממוזערות לקובצי HEIF הושלמה.",
-    "finishedWithErrors": "יצירת התמונות הממוזערות לקובצי HEIF הסתיימה עם שגיאות.",
-    "showDetails": "הצגת פרטים",
-    "processed": "קבצים שעובדו: {{processed}} מתוך {{total}}.",
-    "processedWithErrors": "קבצים שעובדו: {{processed}} מתוך {{total}}, עם שגיאות.",
-    "seeFilesWithErrors": "יש ללחוץ כאן כדי לראות את הקבצים שבהם אירעו שגיאות.",
-    "seeFilesWithErrorsTitle": "הצגת הקבצים שבהם אירעו שגיאות",
-    "closeStatusBar": "סגירת שורת המצב של יצירת התמונות הממוזערות",
-    "errorDialog": {
-      "message": "לא ניתן היה ליצור תמונות ממוזערות לקבצים הבאים ({{count}} בסך הכול):",
-      "filter": "סינון",
-      "number": "מס׳",
-      "file": "קובץ",
-      "openFile": "פתיחת הקובץ",
-      "openFolder": "פתיחת התיקייה"
-    }
   },
   "faceSearch": {
     "looking": "מאתר פנים...",

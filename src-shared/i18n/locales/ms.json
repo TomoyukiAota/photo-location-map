@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "Buka Folder",
-    "cannotOpenWhileGeneratingThumbnails": "Folder tidak boleh dibuka semasa lakaran kecil sedang dijana.",
     "openFolderToSeePhotos": "Buka folder untuk melihat tempat foto diambil.",
     "sort": {
       "title": "Isih",
@@ -180,26 +179,6 @@
     "loaded": "Fail yang dimuatkan: {{count}}.",
     "withLocationData": "Fail dengan data lokasi: {{count}}.",
     "total": "Jumlah"
-  },
-  "thumbnailGeneration": {
-    "generating": "Menjana lakaran kecil untuk fail HEIF...",
-    "fasterInSettings": "Untuk memaparkannya lebih awal, <settingsLink>pilih “Utamakan prestasi aplikasi” dalam Tetapan</settingsLink>.",
-    "completed": "Lakaran kecil untuk fail HEIF telah siap dijana.",
-    "finishedWithErrors": "Penjanaan lakaran kecil untuk fail HEIF selesai dengan ralat.",
-    "showDetails": "Tunjukkan butiran",
-    "processed": "Fail yang diproses: {{processed}} daripada {{total}}.",
-    "processedWithErrors": "Fail yang diproses: {{processed}} daripada {{total}}, dengan ralat.",
-    "seeFilesWithErrors": "Klik di sini untuk melihat fail yang mempunyai ralat.",
-    "seeFilesWithErrorsTitle": "Lihat fail yang mempunyai ralat",
-    "closeStatusBar": "Tutup bar status penjanaan lakaran kecil",
-    "errorDialog": {
-      "message": "Lakaran kecil tidak dapat dijana untuk {{count}} fail berikut:",
-      "filter": "Tapis",
-      "number": "No.",
-      "file": "Fail",
-      "openFile": "Buka fail",
-      "openFolder": "Buka folder"
-    }
   },
   "faceSearch": {
     "looking": "Mengesan wajah...",

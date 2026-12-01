@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "Ireki karpeta",
-    "cannotOpenWhileGeneratingThumbnails": "Ezin da karpetarik ireki miniaturak sortzen diren bitartean.",
     "openFolderToSeePhotos": "Ireki karpeta bat argazkiak non atera ziren ikusteko.",
     "sort": {
       "title": "Ordenatu",
@@ -180,26 +179,6 @@
     "loaded": "Kargatutako fitxategiak: {{count}}.",
     "withLocationData": "Kokapen-datuak dituzten fitxategiak: {{count}}.",
     "total": "Guztira"
-  },
-  "thumbnailGeneration": {
-    "generating": "HEIF fitxategien miniaturak sortzen...",
-    "fasterInSettings": "Lehenago erakusteko, <settingsLink>aukeratu «Lehenetsi aplikazioaren errendimendua» ezarpenetan</settingsLink>.",
-    "completed": "HEIF fitxategien miniaturak sortu dira.",
-    "finishedWithErrors": "HEIF fitxategien miniaturen sorrera erroreekin amaitu da.",
-    "showDetails": "Erakutsi xehetasunak",
-    "processed": "Prozesatutako fitxategiak: {{processed}} / {{total}}.",
-    "processedWithErrors": "Prozesatutako fitxategiak: {{processed}} / {{total}}, erroreekin.",
-    "seeFilesWithErrors": "Egin klik hemen erroreak dituzten fitxategiak ikusteko.",
-    "seeFilesWithErrorsTitle": "Ikusi erroreak dituzten fitxategiak",
-    "closeStatusBar": "Itxi miniaturen sorreraren egoera-barra",
-    "errorDialog": {
-      "message": "Ezin izan dira fitxategi hauen miniaturak sortu ({{count}} guztira):",
-      "filter": "Iragazi",
-      "number": "Zk.",
-      "file": "Fitxategia",
-      "openFile": "Ireki fitxategia",
-      "openFolder": "Ireki karpeta"
-    }
   },
   "faceSearch": {
     "looking": "Aurpegiak detektatzen...",

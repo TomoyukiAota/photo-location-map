@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "Mappa megnyitása",
-    "cannotOpenWhileGeneratingThumbnails": "Bélyegképek készítése közben nem nyitható meg mappa.",
     "openFolderToSeePhotos": "Nyisson meg egy mappát, hogy lássa, hol készültek a fotók.",
     "sort": {
       "title": "Rendezés",
@@ -180,26 +179,6 @@
     "loaded": "Betöltött fájlok: {{count}}.",
     "withLocationData": "Helyadatokat tartalmazó fájlok: {{count}}.",
     "total": "Összesen"
-  },
-  "thumbnailGeneration": {
-    "generating": "Bélyegképek készítése a HEIF-fájlokhoz...",
-    "fasterInSettings": "Ha hamarabb szeretné látni őket, <settingsLink>válassza „Az alkalmazás teljesítménye az első” lehetőséget a beállításokban</settingsLink>.",
-    "completed": "A HEIF-fájlok bélyegképei elkészültek.",
-    "finishedWithErrors": "A HEIF-fájlok bélyegképeinek készítése hibákkal fejeződött be.",
-    "showDetails": "Részletek megjelenítése",
-    "processed": "Feldolgozott fájlok: {{processed}} / {{total}}.",
-    "processedWithErrors": "Feldolgozott fájlok: {{processed}} / {{total}}, hibákkal.",
-    "seeFilesWithErrors": "Kattintson ide a hibás fájlok megtekintéséhez.",
-    "seeFilesWithErrorsTitle": "A hibás fájlok megtekintése",
-    "closeStatusBar": "A bélyegképkészítés állapotsorának bezárása",
-    "errorDialog": {
-      "message": "A következő {{count}} fájl bélyegképét nem sikerült elkészíteni:",
-      "filter": "Szűrés",
-      "number": "Sorsz.",
-      "file": "Fájl",
-      "openFile": "Fájl megnyitása",
-      "openFolder": "Mappa megnyitása"
-    }
   },
   "faceSearch": {
     "looking": "Arcok észlelése...",

@@ -246,11 +246,10 @@ npm run test:unit:ng
   a small icon: two short lines.
 - `photoInfo.generatingThumbnail` is shown under the picture that stands in for
   a photo's thumbnail while the application makes it, in a box as small as 100
-  pixels, and screen readers read it as that picture's description. It says of
-  one thumbnail what `thumbnailGeneration.generating` says of many: use the
-  same words and the same "..." at its end. `photoInfo.noThumbnail` is shown
-  in the same place, and read in the same way, for a photo of which the
-  application can show no thumbnail: say it with the same word for a thumbnail.
+  pixels, and screen readers read it as that picture's description: keep the
+  "..." at its end. `photoInfo.noThumbnail` is shown in the same place, and read
+  in the same way, for a photo of which the application can show no thumbnail:
+  say it with the same word for a thumbnail.
 - `unhandledError.message` is shown in a dialog when an error occurs that the
   application did not handle, above the error's details, which stay in English.
   `unhandledError.copyError` is the dialog's button that copies the message and

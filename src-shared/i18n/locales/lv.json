@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "Atvērt mapi",
-    "cannotOpenWhileGeneratingThumbnails": "Sīktēlu veidošanas laikā mapi nevar atvērt.",
     "openFolderToSeePhotos": "Atveriet mapi, lai redzētu, kur fotoattēli ir uzņemti.",
     "sort": {
       "title": "Kārtot",
@@ -180,26 +179,6 @@
     "loaded": "Ielādēti faili: {{count}}.",
     "withLocationData": "Faili ar atrašanās vietas datiem: {{count}}.",
     "total": "Kopā"
-  },
-  "thumbnailGeneration": {
-    "generating": "Notiek HEIF failu sīktēlu veidošana...",
-    "fasterInSettings": "Lai tos parādītu ātrāk, <settingsLink>iestatījumos izvēlieties “Priekšroka lietotnes veiktspējai”</settingsLink>.",
-    "completed": "HEIF failu sīktēli ir izveidoti.",
-    "finishedWithErrors": "HEIF failu sīktēlu veidošana ir pabeigta ar kļūdām.",
-    "showDetails": "Rādīt detalizētu informāciju",
-    "processed": "Apstrādāti faili: {{processed}} no {{total}}.",
-    "processedWithErrors": "Apstrādāti faili: {{processed}} no {{total}}, ar kļūdām.",
-    "seeFilesWithErrors": "Noklikšķiniet šeit, lai skatītu failus ar kļūdām.",
-    "seeFilesWithErrorsTitle": "Skatīt failus ar kļūdām",
-    "closeStatusBar": "Aizvērt sīktēlu veidošanas statusa joslu",
-    "errorDialog": {
-      "message": "Neizdevās izveidot sīktēlus šiem failiem (kopā {{count}}):",
-      "filter": "Filtrēt",
-      "number": "Nr.",
-      "file": "Fails",
-      "openFile": "Atvērt failu",
-      "openFolder": "Atvērt mapi"
-    }
   },
   "faceSearch": {
     "looking": "Notiek seju noteikšana...",

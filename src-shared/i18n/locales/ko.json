@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "폴더 열기",
-    "cannotOpenWhileGeneratingThumbnails": "썸네일을 생성하는 동안에는 폴더를 열 수 없습니다.",
     "openFolderToSeePhotos": "폴더를 열면 사진을 촬영한 위치가 표시됩니다.",
     "sort": {
       "title": "정렬",
@@ -180,26 +179,6 @@
     "loaded": "파일 {{count}}개를 불러왔습니다.",
     "withLocationData": "파일 {{count}}개에 위치 정보가 있습니다.",
     "total": "합계"
-  },
-  "thumbnailGeneration": {
-    "generating": "HEIF 파일의 썸네일을 생성하는 중...",
-    "fasterInSettings": "더 빨리 표시하려면 <settingsLink>설정에서 “앱 성능 우선”을 선택하세요</settingsLink>.",
-    "completed": "HEIF 파일의 썸네일 생성을 완료했습니다.",
-    "finishedWithErrors": "HEIF 파일의 썸네일 생성이 끝났지만 오류가 있었습니다.",
-    "showDetails": "세부 정보 표시",
-    "processed": "파일 {{total}}개 중 {{processed}}개를 처리했습니다.",
-    "processedWithErrors": "파일 {{total}}개 중 {{processed}}개를 처리했지만 오류가 있었습니다.",
-    "seeFilesWithErrors": "오류가 발생한 파일을 보려면 여기를 클릭하세요.",
-    "seeFilesWithErrorsTitle": "오류가 발생한 파일 보기",
-    "closeStatusBar": "썸네일 생성 상태 표시줄 닫기",
-    "errorDialog": {
-      "message": "다음 파일 {{count}}개의 썸네일을 생성하지 못했습니다:",
-      "filter": "필터",
-      "number": "번호",
-      "file": "파일",
-      "openFile": "파일 열기",
-      "openFolder": "폴더 열기"
-    }
   },
   "faceSearch": {
     "looking": "얼굴을 감지하는 중...",

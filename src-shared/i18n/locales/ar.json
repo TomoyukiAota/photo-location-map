@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "فتح مجلد",
-    "cannotOpenWhileGeneratingThumbnails": "لا يمكن فتح مجلد أثناء إنشاء الصور المصغّرة.",
     "openFolderToSeePhotos": "افتح مجلدًا لترى أماكن التقاط الصور.",
     "sort": {
       "title": "فرز",
@@ -180,26 +179,6 @@
     "loaded": "الملفات المحمَّلة: {{count}}.",
     "withLocationData": "الملفات التي تحتوي على بيانات الموقع: {{count}}.",
     "total": "الإجمالي"
-  },
-  "thumbnailGeneration": {
-    "generating": "جارٍ إنشاء الصور المصغّرة لملفات HEIF...",
-    "fasterInSettings": "لعرضها أسرع، <settingsLink>اختر «إعطاء الأولوية لأداء التطبيق» في الإعدادات</settingsLink>.",
-    "completed": "اكتمل إنشاء الصور المصغّرة لملفات HEIF.",
-    "finishedWithErrors": "انتهى إنشاء الصور المصغّرة لملفات HEIF مع وجود أخطاء.",
-    "showDetails": "عرض التفاصيل",
-    "processed": "الملفات المعالَجة: {{processed}} من {{total}}.",
-    "processedWithErrors": "الملفات المعالَجة: {{processed}} من {{total}}، مع وجود أخطاء.",
-    "seeFilesWithErrors": "انقر هنا لعرض الملفات التي حدثت فيها أخطاء.",
-    "seeFilesWithErrorsTitle": "عرض الملفات التي حدثت فيها أخطاء",
-    "closeStatusBar": "إغلاق شريط حالة إنشاء الصور المصغّرة",
-    "errorDialog": {
-      "message": "تعذّر إنشاء الصور المصغّرة للملفات التالية (عددها {{count}}):",
-      "filter": "تصفية",
-      "number": "الرقم",
-      "file": "الملف",
-      "openFile": "فتح الملف",
-      "openFolder": "فتح المجلد"
-    }
   },
   "faceSearch": {
     "looking": "جارٍ اكتشاف الوجوه...",

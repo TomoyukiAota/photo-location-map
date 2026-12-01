@@ -2,14 +2,12 @@
   height: 100%;
   overflow: hidden;
   display: grid;
-  grid: "sidebar-and-map                " minmax(0, 1fr)
-        "thumbnail-generation-status-bar" auto
-        "app-loaded-files-status-bar    " auto
+  grid: "sidebar-and-map            " minmax(0, 1fr)
+        "app-loaded-files-status-bar" auto
         /100%;
 
-  .sidebar-and-map-container          { grid-area: sidebar-and-map;                 }
-  app-thumbnail-generation-status-bar { grid-area: thumbnail-generation-status-bar; }
-  app-loaded-files-status-bar         { grid-area: app-loaded-files-status-bar;     }
+  .sidebar-and-map-container  { grid-area: sidebar-and-map;             }
+  app-loaded-files-status-bar { grid-area: app-loaded-files-status-bar; }
 }
 
 .sidebar-and-map-container {
@@ -75,7 +73,6 @@
   height: 100%;
 }
 
-app-thumbnail-generation-status-bar,
 app-loaded-files-status-bar
 {
   z-index: 10;        // To hide app-date-time-taken-chart when its height is decreased by dragging the splitter.

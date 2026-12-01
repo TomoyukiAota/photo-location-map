@@ -2,7 +2,7 @@ import { utilityProcess, UtilityProcess } from 'electron';
 import * as pathModule from 'path';
 import { logged, shown } from '../../src-shared/log/logged-line.js';
 import { Logger } from '../../src-shared/log/logger.js';
-import type { TiffFileVersion, TiffImage } from './tiff-file.js';
+import type { TiffFileVersion, TiffIccProfile, TiffImage } from './tiff-file.js';
 import type { TiffThumbnailAnswer, TiffThumbnailRequest } from './tiff-thumbnail-worker.js';
 
 // TL;DR: The utility process that decodes images of TIFF files (tiff-thumbnail-worker.ts): started at the first
@@ -79,11 +79,11 @@ function end(): void {
 }
 
 /**
- * A JPEG of the image of the TIFF file at `filePath`, of at most `longerSide` pixels on its longer side, unturned;
- * rejects where the file is no longer of `version`.
+ * A JPEG of the image of the TIFF file at `filePath`, of at most `longerSide` pixels on its longer side, unturned, in
+ * the colors of the file's ICC profile where it has one; rejects where the file is no longer of `version`.
  */
 export function decodeTiffThumbnail(filePath: string, image: TiffImage, littleEndian: boolean, longerSide: number,
-                                    version: TiffFileVersion): Promise<Uint8Array> {
+                                    version: TiffFileVersion, iccProfile?: TiffIccProfile): Promise<Uint8Array> {
   clearTimeout(idleTimer);
   worker ??= start();
   worker.decodes++;
@@ -91,7 +91,7 @@ export function decodeTiffThumbnail(filePath: string, image: TiffImage, littleEn
   const { process, spawned, pending } = worker;
   // Answered by the process, or rejected when it exits first, as one that could not start does.
   const answer = new Promise<Uint8Array>((resolve, reject) => pending.set(id, { resolve, reject }));
-  const request: TiffThumbnailRequest = { id, filePath, image, littleEndian, longerSide, version };
+  const request: TiffThumbnailRequest = { id, filePath, image, littleEndian, longerSide, version, iccProfile };
   void spawned.then(() => process.postMessage(request));
   return answer;
 }

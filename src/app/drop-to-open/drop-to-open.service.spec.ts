@@ -1,11 +1,9 @@
-import { signal, WritableSignal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import type { OpenTarget } from '../../../src-shared/bridge/plm-bridge';
 import { Logger } from '../../../src-shared/log/logger';
 import { ConfirmDialogService } from '../shared/confirm-dialog/confirm-dialog.service';
 import { OpenTargetService } from '../shared/service/open-target.service';
-import { ThumbnailGenerationService } from '../thumbnail-generation/service/thumbnail-generation.service';
 import { DropToOpenService } from './drop-to-open.service';
 import type { Mock } from 'vitest';
 
@@ -37,7 +35,6 @@ const dropped = (name: string) => new File([], name);
 describe('DropToOpenService', () => {
   let service: DropToOpenService;
   let openDialogs: unknown[];
-  let isGenerating: WritableSignal<boolean>;
   let confirm: Mock<ConfirmDialogService['confirm']>;
   let open: Mock<OpenTargetService['open']>;
   /** What the main process answers for each dropped File, by its name. */
@@ -47,7 +44,6 @@ describe('DropToOpenService', () => {
 
   beforeEach(() => {
     openDialogs = [];
-    isGenerating = signal(false);
     confirm = vi.fn(async () => true);
     open = vi.fn(async () => {});
     targets = {
@@ -61,7 +57,6 @@ describe('DropToOpenService', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: MatDialog, useValue: { get openDialogs() { return openDialogs; } } },
-        { provide: ThumbnailGenerationService, useValue: { isGenerating } },
         { provide: ConfirmDialogService, useValue: { confirm } },
         { provide: OpenTargetService, useValue: { open } },
       ],
@@ -252,20 +247,17 @@ describe('DropToOpenService', () => {
     expect(open).not.toHaveBeenCalled();
   });
 
-  it('refuses a drop, with the cursor that says no, while a dialog is open or thumbnails are generated', async () => {
-    for (const [dialogs, generating] of [[[{}], false], [[], true]] as const) {
-      openDialogs = [...dialogs];
-      isGenerating.set(generating);
-      const over = dragEvent(['Files']);
-      service.dragOver(asDragEvent(over));
-      // Taken, so that the window does not load what is dropped, with no effect, and no hint.
-      expect(over.defaultPrevented).toBe(true);
-      expect(over.dataTransfer.dropEffect).toBe('none');
-      expect(service.showsHint()).toBe(false);
-      const drop = dragEvent(['Files'], [dropped('trip')]);
-      await service.drop(asDragEvent(drop));
-      expect(drop.defaultPrevented).toBe(true);
-    }
+  it('refuses a drop, with the cursor that says no, while a dialog is open', async () => {
+    openDialogs = [{}];
+    const over = dragEvent(['Files']);
+    service.dragOver(asDragEvent(over));
+    // Taken, so that the window does not load what is dropped, with no effect, and no hint.
+    expect(over.defaultPrevented).toBe(true);
+    expect(over.dataTransfer.dropEffect).toBe('none');
+    expect(service.showsHint()).toBe(false);
+    const drop = dragEvent(['Files'], [dropped('trip')]);
+    await service.drop(asDragEvent(drop));
+    expect(drop.defaultPrevented).toBe(true);
     expect(openTarget).not.toHaveBeenCalled();
     expect(confirm).not.toHaveBeenCalled();
   });
@@ -291,12 +283,12 @@ describe('DropToOpenService', () => {
 
   it('does not open what can no longer be opened once the user has clicked OK', async () => {
     const warn = vi.spyOn(Logger, 'warn').mockImplementation(() => undefined);
-    // Thumbnails began to be generated while the question was asked.
-    confirm.mockImplementationOnce(async () => { isGenerating.set(true); return true; });
+    // Another dialog opened while the question was asked.
+    confirm.mockImplementationOnce(async () => { openDialogs = [{}]; return true; });
     await service.drop(asDragEvent(dragEvent(['Files'], [dropped('trip')])));
     expect(choose).not.toHaveBeenCalled();
     // The item was removed while the question was asked.
-    isGenerating.set(false);
+    openDialogs = [];
     choose.mockResolvedValueOnce({ kind: 'failed', path: '/photos/trip', message: 'ENOENT: no such file or directory' });
     await service.drop(asDragEvent(dragEvent(['Files'], [dropped('trip')])));
     expect(choose).toHaveBeenCalledOnce();
