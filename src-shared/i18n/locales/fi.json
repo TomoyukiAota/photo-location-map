@@ -278,7 +278,7 @@
     },
     "cache": {
       "title": "Pikkukuvien välimuisti",
-      "generationRequired": "JPEG-/PNG-tiedostoille, joiden EXIF-tiedoissa ei ole riittävän suurta pikkukuvaa, ja <heifLink>HEIF-tiedostoille</heifLink>, joita tämän tietokoneen grafiikkalaitteisto ei pysty purkamaan, on luotava pikkukuvat, mikä vie aikaa.",
+      "generationRequired": "JPEG-/PNG-/TIFF-tiedostoille, joiden EXIF-tiedoissa ei ole riittävän suurta pikkukuvaa, ja <heifLink>HEIF-tiedostoille</heifLink>, joita tämän tietokoneen grafiikkalaitteisto ei pysty purkamaan, on luotava pikkukuvat, mikä vie aikaa.",
       "thereforeCached": "Siksi luodut pikkukuvat tallennetaan välimuistiin.",
       "usedNextTime": "Seuraavasta kerrasta alkaen käytetään välimuistia, jolloin pikkukuvia ei tarvitse luoda uudelleen.",
       "size": "Välimuistin koko:",
