@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "Abrir cartafol",
-    "cannotOpenWhileGeneratingThumbnails": "Non se pode abrir un cartafol mentres se xeran as miniaturas.",
     "openFolderToSeePhotos": "Abre un cartafol para ver onde se fixeron as fotos.",
     "sort": {
       "title": "Ordenar",
@@ -180,26 +179,6 @@
     "loaded": "Ficheiros cargados: {{count}}.",
     "withLocationData": "Ficheiros con datos de localización: {{count}}.",
     "total": "Total"
-  },
-  "thumbnailGeneration": {
-    "generating": "Xerando as miniaturas dos ficheiros HEIF...",
-    "fasterInSettings": "Para mostralas antes, <settingsLink>escolla «Priorizar o rendemento da aplicación» na configuración</settingsLink>.",
-    "completed": "Xeráronse as miniaturas dos ficheiros HEIF.",
-    "finishedWithErrors": "A xeración de miniaturas dos ficheiros HEIF rematou con erros.",
-    "showDetails": "Mostrar os detalles",
-    "processed": "Ficheiros procesados: {{processed}} de {{total}}.",
-    "processedWithErrors": "Ficheiros procesados: {{processed}} de {{total}}, con erros.",
-    "seeFilesWithErrors": "Fai clic aquí para ver os ficheiros con erros.",
-    "seeFilesWithErrorsTitle": "Ver os ficheiros con erros",
-    "closeStatusBar": "Pechar a barra de estado da xeración de miniaturas",
-    "errorDialog": {
-      "message": "Non se puideron xerar as miniaturas dos seguintes ficheiros ({{count}} en total):",
-      "filter": "Filtrar",
-      "number": "N.º",
-      "file": "Ficheiro",
-      "openFile": "Abrir o ficheiro",
-      "openFolder": "Abrir o cartafol"
-    }
   },
   "faceSearch": {
     "looking": "Detectando caras...",

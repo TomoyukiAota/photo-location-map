@@ -6,7 +6,6 @@ import { UserDataStorage } from '../../../../src-shared/user-data-storage/user-d
 import { UserDataStoragePath } from '../../../../src-shared/user-data-storage/user-data-stroage-path';
 import { TranslatePipe } from '../../shared/i18n/translate.pipe';
 import { OpenFolderService } from '../../shared/service/open-folder.service';
-import { ThumbnailGenerationService } from '../../thumbnail-generation/service/thumbnail-generation.service';
 import { OpenFolderDialogHistory } from './open-folder-dialog-history';
 import { MatButton } from '@angular/material/button';
 import { SidebarUpperPaneMoreOptionsComponent } from './more-options/sidebar-upper-pane-more-options.component';
@@ -19,7 +18,6 @@ import { SidebarUpperPaneMoreOptionsComponent } from './more-options/sidebar-upp
 })
 export class SidebarUpperPaneComponent {
   private openFolderService = inject(OpenFolderService);
-  public thumbnailGenerationService = inject(ThumbnailGenerationService);
 
   private readonly folderDialogHistory = new OpenFolderDialogHistory({
     read: () => UserDataStorage.readOrDefault(UserDataStoragePath.FolderDialog.LastConfirmedDirectory, null),

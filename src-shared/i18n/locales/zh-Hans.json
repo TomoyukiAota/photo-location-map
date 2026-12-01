@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "打开文件夹",
-    "cannotOpenWhileGeneratingThumbnails": "正在生成缩略图时无法打开文件夹。",
     "openFolderToSeePhotos": "打开文件夹即可查看照片的拍摄地点。",
     "sort": {
       "title": "排序",
@@ -180,26 +179,6 @@
     "loaded": "已加载 {{count}} 个文件。",
     "withLocationData": "{{count}} 个文件带有位置数据。",
     "total": "合计"
-  },
-  "thumbnailGeneration": {
-    "generating": "正在为 HEIF 文件生成缩略图...",
-    "fasterInSettings": "若要更快地显示，<settingsLink>请在设置中选择“应用性能优先”</settingsLink>。",
-    "completed": "HEIF 文件的缩略图已生成完毕。",
-    "finishedWithErrors": "HEIF 文件缩略图的生成已结束，但出现了错误。",
-    "showDetails": "显示详细信息",
-    "processed": "已处理 {{processed}} / {{total}} 个文件。",
-    "processedWithErrors": "已处理 {{processed}} / {{total}} 个文件，但出现了错误。",
-    "seeFilesWithErrors": "点击此处查看出错的文件。",
-    "seeFilesWithErrorsTitle": "查看出错的文件",
-    "closeStatusBar": "关闭缩略图生成状态栏",
-    "errorDialog": {
-      "message": "无法为以下 {{count}} 个文件生成缩略图：",
-      "filter": "筛选",
-      "number": "序号",
-      "file": "文件",
-      "openFile": "打开文件",
-      "openFolder": "打开文件夹"
-    }
   },
   "faceSearch": {
     "looking": "正在检测人脸...",

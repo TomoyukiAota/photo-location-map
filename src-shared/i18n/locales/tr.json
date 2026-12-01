@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "Klasör Aç",
-    "cannotOpenWhileGeneratingThumbnails": "Küçük resimler oluşturulurken klasör açılamaz.",
     "openFolderToSeePhotos": "Fotoğrafların nerede çekildiğini görmek için bir klasör açın.",
     "sort": {
       "title": "Sırala",
@@ -180,26 +179,6 @@
     "loaded": "Yüklenen dosyalar: {{count}}.",
     "withLocationData": "Konum verisi içeren dosyalar: {{count}}.",
     "total": "Toplam"
-  },
-  "thumbnailGeneration": {
-    "generating": "HEIF dosyaları için küçük resimler oluşturuluyor...",
-    "fasterInSettings": "Daha erken göstermek için <settingsLink>ayarlarda “Uygulama performansına öncelik ver” seçeneğini seçin</settingsLink>.",
-    "completed": "HEIF dosyaları için küçük resimler oluşturuldu.",
-    "finishedWithErrors": "HEIF dosyaları için küçük resim oluşturma işlemi hatalarla tamamlandı.",
-    "showDetails": "Ayrıntıları göster",
-    "processed": "İşlenen dosyalar: {{processed}} / {{total}}.",
-    "processedWithErrors": "İşlenen dosyalar: {{processed}} / {{total}}, hatalarla.",
-    "seeFilesWithErrors": "Hatalı dosyaları görmek için buraya tıklayın.",
-    "seeFilesWithErrorsTitle": "Hatalı dosyaları gör",
-    "closeStatusBar": "Küçük resim oluşturma durum çubuğunu kapat",
-    "errorDialog": {
-      "message": "Aşağıdaki {{count}} dosya için küçük resim oluşturulamadı:",
-      "filter": "Filtrele",
-      "number": "No.",
-      "file": "Dosya",
-      "openFile": "Dosyayı aç",
-      "openFolder": "Klasörü aç"
-    }
   },
   "faceSearch": {
     "looking": "Yüzler algılanıyor...",

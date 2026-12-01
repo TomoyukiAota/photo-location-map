@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "Atidaryti aplanką",
-    "cannotOpenWhileGeneratingThumbnails": "Kol kuriamos miniatiūros, aplanko atidaryti negalima.",
     "openFolderToSeePhotos": "Atidarykite aplanką, kad pamatytumėte, kur darytos nuotraukos.",
     "sort": {
       "title": "Rikiuoti",
@@ -180,26 +179,6 @@
     "loaded": "Įkelta failų: {{count}}.",
     "withLocationData": "Failų su vietos duomenimis: {{count}}.",
     "total": "Iš viso"
-  },
-  "thumbnailGeneration": {
-    "generating": "Kuriamos HEIF failų miniatiūros...",
-    "fasterInSettings": "Kad jos būtų rodomos anksčiau, <settingsLink>nustatymuose pasirinkite „Pirmenybė programos našumui“</settingsLink>.",
-    "completed": "HEIF failų miniatiūros sukurtos.",
-    "finishedWithErrors": "HEIF failų miniatiūrų kūrimas baigtas su klaidomis.",
-    "showDetails": "Rodyti išsamią informaciją",
-    "processed": "Apdorota failų: {{processed}} iš {{total}}.",
-    "processedWithErrors": "Apdorota failų: {{processed}} iš {{total}}, su klaidomis.",
-    "seeFilesWithErrors": "Spustelėkite čia, kad pamatytumėte failus su klaidomis.",
-    "seeFilesWithErrorsTitle": "Peržiūrėti failus su klaidomis",
-    "closeStatusBar": "Uždaryti miniatiūrų kūrimo būsenos juostą",
-    "errorDialog": {
-      "message": "Nepavyko sukurti šių failų miniatiūrų (iš viso {{count}}):",
-      "filter": "Filtruoti",
-      "number": "Nr.",
-      "file": "Failas",
-      "openFile": "Atidaryti failą",
-      "openFolder": "Atidaryti aplanką"
-    }
   },
   "faceSearch": {
     "looking": "Aptinkami veidai...",

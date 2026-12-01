@@ -164,7 +164,20 @@ async function generateUntilNoneWaits() {
     logger.info(`Finished chunk #${chunkNumber}.`);
   }
   failures.record();
+  logFilesWithoutThumbnail(failures.filePaths);
   perfMark('thumbnails:main-finished', { files });
+}
+
+/**
+ * Logs the files whose thumbnails could not be made since the main process started to make the thumbnails that waited,
+ * together, as the dialog of the status bar of the generation listed them before it was removed
+ * (src/app/thumbnail-generation/service/thumbnail-generation.service.ts). Each is logged with its reason too, as it
+ * fails. Not recorded, as the paths are the user's: "Thumbnail Generation Failed" records the reasons only.
+ */
+function logFilesWithoutThumbnail(filePaths: string[]): void {
+  if (filePaths.length === 0)
+    return;
+  logger.warnNotRecorded(`The thumbnails of the following ${filePaths.length} files could not be made:${stringArrayToLogText(filePaths)}`);
 }
 
 async function runWorkerForThumbnailGeneration(argArray: ThumbnailFileGenerationArg[], failures: ThumbnailFailures) {
@@ -204,7 +217,7 @@ async function generateThumbnailAndLogNow(arg: ThumbnailFileGenerationArg, failu
     // The worker process failed and sent nothing back, such as when it crashed. The generation log file is still
     // written: the window counts a thumbnail as done by it, and without it would wait for this one for ever.
     logger.errorNotRecorded(`The worker for thumbnail generation failed for "${arg.srcFilePath}". error: ${error}`, error);  // Recorded as "worker-failed", below.
-    failures.add('worker-failed', error);
+    failures.addFile(arg.srcFilePath, 'worker-failed', error);
     try {
       await createThumbnailGenerationLogFile(arg.srcFilePath, arg.outputFileDir, false, logger, undefined, arg.longerSide);
     } catch (logFileError) {
@@ -222,7 +235,7 @@ async function generateThumbnailAndLogNow(arg: ThumbnailFileGenerationArg, failu
     // Recorded as a reason of failed thumbnails (thumbnail-failures.ts), below.
     logger.warnNotRecorded(`Failed to create a thumbnail file: the worker answered ${status}, or the file is not there.` +
       ` Attempted to create a thumbnail file "${arg.outputFilePath}" from "${arg.srcFilePath}". Error: ${error}`);
-    failures.add(status ?? 'unknown', error);
+    failures.addFile(arg.srcFilePath, status ?? 'unknown', error);
   }
   try {
     await createThumbnailGenerationLogFile(arg.srcFilePath, arg.outputFileDir, isThumbnailFileCreated, logger, undefined, arg.longerSide);

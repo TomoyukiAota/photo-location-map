@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "Abrir carpeta",
-    "cannotOpenWhileGeneratingThumbnails": "No se puede abrir una carpeta mientras se generan las miniaturas.",
     "openFolderToSeePhotos": "Abre una carpeta para ver dónde se tomaron las fotos.",
     "sort": {
       "title": "Ordenar",
@@ -180,26 +179,6 @@
     "loaded": "Archivos cargados: {{count}}.",
     "withLocationData": "Archivos con datos de ubicación: {{count}}.",
     "total": "Total"
-  },
-  "thumbnailGeneration": {
-    "generating": "Generando miniaturas de los archivos HEIF...",
-    "fasterInSettings": "Para mostrarlas antes, <settingsLink>elija «Priorizar el rendimiento de la aplicación» en Ajustes</settingsLink>.",
-    "completed": "Se han generado las miniaturas de los archivos HEIF.",
-    "finishedWithErrors": "La generación de miniaturas de los archivos HEIF ha terminado con errores.",
-    "showDetails": "Mostrar detalles",
-    "processed": "Archivos procesados: {{processed}} de {{total}}.",
-    "processedWithErrors": "Archivos procesados: {{processed}} de {{total}}, con errores.",
-    "seeFilesWithErrors": "Haz clic aquí para ver los archivos con errores.",
-    "seeFilesWithErrorsTitle": "Ver los archivos con errores",
-    "closeStatusBar": "Cerrar la barra de estado de la generación de miniaturas",
-    "errorDialog": {
-      "message": "No se han podido generar las miniaturas de los siguientes archivos ({{count}} en total):",
-      "filter": "Filtrar",
-      "number": "N.º",
-      "file": "Archivo",
-      "openFile": "Abrir archivo",
-      "openFolder": "Abrir carpeta"
-    }
   },
   "faceSearch": {
     "looking": "Detectando caras...",

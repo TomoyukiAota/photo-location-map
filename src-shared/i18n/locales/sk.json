@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "Otvoriť priečinok",
-    "cannotOpenWhileGeneratingThumbnails": "Počas vytvárania miniatúr nie je možné otvoriť priečinok.",
     "openFolderToSeePhotos": "Otvorte priečinok a uvidíte, kde boli fotky nasnímané.",
     "sort": {
       "title": "Zoradiť",
@@ -180,26 +179,6 @@
     "loaded": "Načítané súbory: {{count}}.",
     "withLocationData": "Súbory s údajmi o polohe: {{count}}.",
     "total": "Spolu"
-  },
-  "thumbnailGeneration": {
-    "generating": "Vytvárajú sa miniatúry súborov HEIF...",
-    "fasterInSettings": "Ak ich chcete zobraziť skôr, <settingsLink>vyberte v nastaveniach „Uprednostniť výkon aplikácie“</settingsLink>.",
-    "completed": "Miniatúry súborov HEIF boli vytvorené.",
-    "finishedWithErrors": "Vytváranie miniatúr súborov HEIF sa skončilo s chybami.",
-    "showDetails": "Zobraziť podrobnosti",
-    "processed": "Spracované súbory: {{processed}} z {{total}}.",
-    "processedWithErrors": "Spracované súbory: {{processed}} z {{total}}, s chybami.",
-    "seeFilesWithErrors": "Kliknutím sem zobrazíte súbory s chybami.",
-    "seeFilesWithErrorsTitle": "Zobraziť súbory s chybami",
-    "closeStatusBar": "Zavrieť stavový riadok vytvárania miniatúr",
-    "errorDialog": {
-      "message": "Miniatúry nasledujúcich súborov sa nepodarilo vytvoriť (spolu {{count}}):",
-      "filter": "Filtrovať",
-      "number": "Č.",
-      "file": "Súbor",
-      "openFile": "Otvoriť súbor",
-      "openFolder": "Otvoriť priečinok"
-    }
   },
   "faceSearch": {
     "looking": "Detegujú sa tváre...",

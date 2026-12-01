@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "Avaa kansio",
-    "cannotOpenWhileGeneratingThumbnails": "Kansiota ei voi avata, kun pikkukuvia luodaan.",
     "openFolderToSeePhotos": "Avaa kansio, niin näet, missä kuvat on otettu.",
     "sort": {
       "title": "Järjestä",
@@ -180,26 +179,6 @@
     "loaded": "Ladattuja tiedostoja: {{count}}.",
     "withLocationData": "Tiedostoja, joissa on sijaintitiedot: {{count}}.",
     "total": "Yhteensä"
-  },
-  "thumbnailGeneration": {
-    "generating": "Luodaan pikkukuvia HEIF-tiedostoille...",
-    "fasterInSettings": "Jos haluat ne näkyviin aiemmin, <settingsLink>valitse asetuksista ”Sovelluksen suorituskyky ensin”</settingsLink>.",
-    "completed": "HEIF-tiedostojen pikkukuvat on luotu.",
-    "finishedWithErrors": "HEIF-tiedostojen pikkukuvien luonti päättyi virheisiin.",
-    "showDetails": "Näytä lisätiedot",
-    "processed": "Käsiteltyjä tiedostoja: {{processed}} / {{total}}.",
-    "processedWithErrors": "Käsiteltyjä tiedostoja: {{processed}} / {{total}}, virheitä ilmeni.",
-    "seeFilesWithErrors": "Näytä virheelliset tiedostot klikkaamalla tästä.",
-    "seeFilesWithErrorsTitle": "Näytä virheelliset tiedostot",
-    "closeStatusBar": "Sulje pikkukuvien luonnin tilapalkki",
-    "errorDialog": {
-      "message": "Seuraavien tiedostojen pikkukuvia ei voitu luoda (yhteensä {{count}}):",
-      "filter": "Suodata",
-      "number": "Nro",
-      "file": "Tiedosto",
-      "openFile": "Avaa tiedosto",
-      "openFolder": "Avaa kansio"
-    }
   },
   "faceSearch": {
     "looking": "Havaitaan kasvoja...",

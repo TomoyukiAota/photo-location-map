@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "Ouvrir un dossier",
-    "cannotOpenWhileGeneratingThumbnails": "Impossible d’ouvrir un dossier pendant la création des vignettes.",
     "openFolderToSeePhotos": "Ouvrez un dossier pour voir où les photos ont été prises.",
     "sort": {
       "title": "Trier",
@@ -180,26 +179,6 @@
     "loaded": "Fichiers chargés\u00a0: {{count}}.",
     "withLocationData": "Fichiers avec données de localisation\u00a0: {{count}}.",
     "total": "Total"
-  },
-  "thumbnailGeneration": {
-    "generating": "Création des vignettes des fichiers HEIF...",
-    "fasterInSettings": "Pour les afficher plus tôt, <settingsLink>choisissez «\u00a0Privilégier les performances de l’application\u00a0» dans les paramètres</settingsLink>.",
-    "completed": "La création des vignettes des fichiers HEIF est terminée.",
-    "finishedWithErrors": "La création des vignettes des fichiers HEIF s’est terminée avec des erreurs.",
-    "showDetails": "Afficher les détails",
-    "processed": "Fichiers traités\u00a0: {{processed}} sur {{total}}.",
-    "processedWithErrors": "Fichiers traités\u00a0: {{processed}} sur {{total}}, avec des erreurs.",
-    "seeFilesWithErrors": "Cliquez ici pour voir les fichiers en erreur.",
-    "seeFilesWithErrorsTitle": "Voir les fichiers en erreur",
-    "closeStatusBar": "Fermer la barre d’état de la création des vignettes",
-    "errorDialog": {
-      "message": "Impossible de créer les vignettes des fichiers suivants ({{count}} au total)\u00a0:",
-      "filter": "Filtrer",
-      "number": "N°",
-      "file": "Fichier",
-      "openFile": "Ouvrir le fichier",
-      "openFolder": "Ouvrir le dossier"
-    }
   },
   "faceSearch": {
     "looking": "Détection des visages...",

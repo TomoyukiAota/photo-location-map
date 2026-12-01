@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "Öppna mapp",
-    "cannotOpenWhileGeneratingThumbnails": "Det går inte att öppna en mapp medan miniatyrer skapas.",
     "openFolderToSeePhotos": "Öppna en mapp för att se var bilderna togs.",
     "sort": {
       "title": "Sortera",
@@ -180,26 +179,6 @@
     "loaded": "Inlästa filer: {{count}}.",
     "withLocationData": "Filer med platsinformation: {{count}}.",
     "total": "Totalt"
-  },
-  "thumbnailGeneration": {
-    "generating": "Skapar miniatyrer för HEIF-filer...",
-    "fasterInSettings": "Om du vill visa dem tidigare <settingsLink>väljer du ”Prioritera appens prestanda” i inställningarna</settingsLink>.",
-    "completed": "Miniatyrerna för HEIF-filer har skapats.",
-    "finishedWithErrors": "Skapandet av miniatyrer för HEIF-filer avslutades med fel.",
-    "showDetails": "Visa detaljer",
-    "processed": "Bearbetade filer: {{processed}} av {{total}}.",
-    "processedWithErrors": "Bearbetade filer: {{processed}} av {{total}}, med fel.",
-    "seeFilesWithErrors": "Klicka här för att se filerna med fel.",
-    "seeFilesWithErrorsTitle": "Visa filerna med fel",
-    "closeStatusBar": "Stäng statusfältet för miniatyrskapandet",
-    "errorDialog": {
-      "message": "Det gick inte att skapa miniatyrer för följande filer (totalt {{count}}):",
-      "filter": "Filtrera",
-      "number": "Nr",
-      "file": "Fil",
-      "openFile": "Öppna fil",
-      "openFolder": "Öppna mapp"
-    }
   },
   "faceSearch": {
     "looking": "Upptäcker ansikten...",

@@ -2,9 +2,8 @@ import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ThumbnailQuality } from '../../../../src-shared/user-settings/thumbnail-quality';
 import { ThumbnailSizeService } from '../../shared/thumbnail-size/thumbnail-size.service';
-import { ThumbnailGenerationStatusBarService } from '../status-bar/service/thumbnail-generation-status-bar.service';
 
-import { idleThumbnailGenerationStatus, ThumbnailGenerationService } from './thumbnail-generation.service';
+import { ThumbnailGenerationService } from './thumbnail-generation.service';
 
 function folder(...fileNames: string[]): DirectoryTree {
   return {
@@ -38,8 +37,6 @@ describe('ThumbnailGenerationService', () => {
     const state = vi.spyOn(window.plm.thumbnails, 'state');
     await service.setFolder(await service.checkThumbnailCache(folder('a.jpg')));
     expect(state).not.toHaveBeenCalled();
-    expect(service.status()).toEqual(idleThumbnailGenerationStatus);
-    expect(service.isGenerating()).toBe(false);
   });
 
   it('makes no thumbnail of a folder when it opens, at either quality: only those of the photos shown that the page could not make', async () => {
@@ -52,52 +49,60 @@ describe('ThumbnailGenerationService', () => {
       await service.setFolder(await service.checkThumbnailCache(folder('a.heic', 'b.heic', 'c.jpg')));
       await vi.advanceTimersByTimeAsync(5000);
       expect(generate).not.toHaveBeenCalled();
-      expect(service.isGenerating()).toBe(false);
-      expect(service.status()).toEqual(idleThumbnailGenerationStatus);
       expect(service.isMade('/photos/a.heic')).toBe(false);
       expect(service.isCached('/photos/a.heic')).toBe(false);
     }
   });
 
-  it('makes the thumbnails that the page could not, those asked for in a turn together, and shows them on the status bar', async () => {
+  it('makes the thumbnails that the page could not, those asked for in a turn together', async () => {
     await service.setFolder(await service.checkThumbnailCache(folder('a.heic', 'b.heic', 'c.heic')));
     const generate = vi.spyOn(window.plm.thumbnails, 'generate');
-    const statusBar = TestBed.inject(ThumbnailGenerationStatusBarService);
     service.generate('/photos/a.heic');
     service.generate('/photos/b.heic');
     service.generate('/photos/a.heic');
     await Promise.resolve();
     // Only the files to make: the folder's others are not sent with each request, as they were at its opening.
     expect(generate).toHaveBeenCalledExactlyOnceWith(['/photos/a.heic', '/photos/b.heic'], 400);
-    expect(service.status()).toEqual({
-      phase: 'generating', numOfGenerationRequiredThumbnails: 2, numOfProcessedThumbnails: 0, progressPercent: 0, result: null,
-    });
     expect(service.isMade('/photos/a.heic')).toBe(true);
-    expect(statusBar.visible()).toBe(true);
 
     service.generate('/photos/c.heic');
+    service.generate('/photos/a.heic');
     await Promise.resolve();
     expect(generate).toHaveBeenLastCalledWith(['/photos/c.heic'], 400);
-    expect(service.status()).toMatchObject({ phase: 'generating', numOfGenerationRequiredThumbnails: 3 });
+    expect(generate).toHaveBeenCalledTimes(2);
   });
 
-  it('reports the progress of a generation from the poll every 5 seconds, and is done once every thumbnail was attempted', async () => {
-    await service.setFolder(await service.checkThumbnailCache(folder('a.heic', 'b.heic')));
-    service.generate('/photos/a.heic');
-    service.generate('/photos/b.heic');
-    await Promise.resolve();
-    await vi.advanceTimersByTimeAsync(5000);
-    expect(service.status()).toMatchObject({ phase: 'generating', numOfProcessedThumbnails: 0, progressPercent: 0 });
+  it('drops the thumbnails that wait to be made when another folder opens, once any was asked for', async () => {
+    const cancel = vi.spyOn(window.plm.thumbnails, 'cancel');
+    await service.setFolder(await service.checkThumbnailCache(folder('a.heic')));
+    await service.setFolder(await service.checkThumbnailCache(folder('a.heic')));
+    expect(cancel).not.toHaveBeenCalled();
 
-    vi.spyOn(window.plm.thumbnails, 'state').mockImplementation(async filePaths => filePaths.map(filePath => ({
-      attemptFinished: true, cacheAvailable: filePath.endsWith('a.heic'), thumbnailFilePath: `${filePath}.plm.jpg`,
-    })));
-    await vi.advanceTimersByTimeAsync(5000);
-    expect(service.status()).toMatchObject({
-      phase: 'done', numOfProcessedThumbnails: 2, progressPercent: 100,
-      result: { errorOccurred: true, filePathsWithoutThumbnail: ['/photos/b.heic'] },
-    });
-    expect(service.isGenerating()).toBe(false);
+    service.generate('/photos/a.heic');
+    await Promise.resolve();
+    await service.setFolder(await service.checkThumbnailCache(folder('a.heic')));
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(service.isMade('/photos/a.heic')).toBe(false);
+  });
+
+  it('asks nothing of the photos asked for in the turn that another folder opens in, or new settings apply in', async () => {
+    await service.setFolder(await service.checkThumbnailCache(folder('a.heic', 'b.heic')));
+    const generate = vi.spyOn(window.plm.thumbnails, 'generate');
+
+    // A photo of the previous folder asked for in the same turn as the next folder is taken: its request, which a
+    // microtask sends, must not go out while the folder is taken.
+    const next = await service.checkThumbnailCache(folder('a.heic', 'b.heic'));
+    service.generate('/photos/a.heic');
+    await service.setFolder(next);
+    await Promise.resolve();
+    expect(generate).not.toHaveBeenCalled();
+    expect(service.isMade('/photos/a.heic')).toBe(false);
+
+    service.generate('/photos/b.heic');
+    await service.applyThumbnailSettings();
+    await Promise.resolve();
+    expect(generate).not.toHaveBeenCalled();
+    expect(service.isMade('/photos/b.heic')).toBe(false);
   });
 
   it('drops the thumbnails that wait to be made for new settings, and makes none of the folder\'s itself at either quality', async () => {
@@ -108,18 +113,15 @@ describe('ThumbnailGenerationService', () => {
     const cancel = vi.spyOn(window.plm.thumbnails, 'cancel');
 
     quality.set('fast');
-    expect(service.thumbnailQuality()).toBe('fast');
     await service.applyThumbnailSettings();
     expect(cancel).toHaveBeenCalledOnce();
-    expect(service.status()).toEqual(idleThumbnailGenerationStatus);
-    expect(TestBed.inject(ThumbnailGenerationStatusBarService).visible()).toBe(false);
     expect(service.isMade('/photos/a.heic')).toBe(false);
 
     quality.set('high');
     await service.applyThumbnailSettings();
     await vi.advanceTimersByTimeAsync(5000);
+    expect(cancel).toHaveBeenCalledOnce();
     expect(generate).toHaveBeenCalledOnce();
-    expect(service.isGenerating()).toBe(false);
   });
 
   it('looks up the thumbnails of the cache again at Fast, so that one at another size is not taken for cached', async () => {

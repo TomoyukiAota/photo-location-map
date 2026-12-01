@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "Ordner öffnen",
-    "cannotOpenWhileGeneratingThumbnails": "Während Miniaturen erstellt werden, kann kein Ordner geöffnet werden.",
     "openFolderToSeePhotos": "Öffnen Sie einen Ordner, um zu sehen, wo die Fotos aufgenommen wurden.",
     "sort": {
       "title": "Sortieren",
@@ -180,26 +179,6 @@
     "loaded": "Geladene Dateien: {{count}}.",
     "withLocationData": "Dateien mit Standortdaten: {{count}}.",
     "total": "Gesamt"
-  },
-  "thumbnailGeneration": {
-    "generating": "Miniaturen für HEIF-Dateien werden erstellt...",
-    "fasterInSettings": "Um sie früher anzuzeigen, <settingsLink>wählen Sie in den Einstellungen „Leistung der App bevorzugen“</settingsLink>.",
-    "completed": "Die Miniaturen für HEIF-Dateien wurden erstellt.",
-    "finishedWithErrors": "Das Erstellen der Miniaturen für HEIF-Dateien wurde mit Fehlern beendet.",
-    "showDetails": "Details anzeigen",
-    "processed": "Verarbeitete Dateien: {{processed}} von {{total}}.",
-    "processedWithErrors": "Verarbeitete Dateien: {{processed}} von {{total}}, mit Fehlern.",
-    "seeFilesWithErrors": "Klicken Sie hier, um die Dateien mit Fehlern anzuzeigen.",
-    "seeFilesWithErrorsTitle": "Dateien mit Fehlern anzeigen",
-    "closeStatusBar": "Statusleiste der Miniaturerstellung schließen",
-    "errorDialog": {
-      "message": "Für die folgenden Dateien konnten keine Miniaturen erstellt werden (insgesamt {{count}}):",
-      "filter": "Filter",
-      "number": "Nr.",
-      "file": "Datei",
-      "openFile": "Datei öffnen",
-      "openFolder": "Ordner öffnen"
-    }
   },
   "faceSearch": {
     "looking": "Gesichter werden erkannt...",
