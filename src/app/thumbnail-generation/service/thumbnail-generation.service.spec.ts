@@ -85,6 +85,26 @@ describe('ThumbnailGenerationService', () => {
     expect(service.isMade('/photos/a.heic')).toBe(false);
   });
 
+  it('asks nothing of the photos asked for in the turn that another folder opens in, or new settings apply in', async () => {
+    await service.setFolder(await service.checkThumbnailCache(folder('a.heic', 'b.heic')));
+    const generate = vi.spyOn(window.plm.thumbnails, 'generate');
+
+    // A photo of the previous folder asked for in the same turn as the next folder is taken: its request, which a
+    // microtask sends, must not go out while the folder is taken.
+    const next = await service.checkThumbnailCache(folder('a.heic', 'b.heic'));
+    service.generate('/photos/a.heic');
+    await service.setFolder(next);
+    await Promise.resolve();
+    expect(generate).not.toHaveBeenCalled();
+    expect(service.isMade('/photos/a.heic')).toBe(false);
+
+    service.generate('/photos/b.heic');
+    await service.applyThumbnailSettings();
+    await Promise.resolve();
+    expect(generate).not.toHaveBeenCalled();
+    expect(service.isMade('/photos/b.heic')).toBe(false);
+  });
+
   it('drops the thumbnails that wait to be made for new settings, and makes none of the folder\'s itself at either quality', async () => {
     await service.setFolder(await service.checkThumbnailCache(folder('a.heic', 'b.heic')));
     const generate = vi.spyOn(window.plm.thumbnails, 'generate');

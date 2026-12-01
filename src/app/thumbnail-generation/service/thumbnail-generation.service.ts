@@ -63,7 +63,6 @@ export class ThumbnailGenerationService {
   public async setFolder(check: ThumbnailCacheCheck): Promise<void> {
     // The thumbnails of the previous folder that wait to be made are not made before this folder's.
     await this.dropWaiting();
-    this.filesAskedFor.clear();
     this.allHeifFilePaths = check.allHeifFilePaths;
     this.cachedFilePaths = new Set(this.allHeifFilePaths.filter((_filePath, index) => check.states[index].cacheAvailable));
   }
@@ -113,10 +112,15 @@ export class ThumbnailGenerationService {
   }
 
   /**
-   * Has the main process drop the thumbnails that wait to be made, those that it was asked for since the folder was
-   * opened or the settings changed: those being made are finished. Nothing is asked where none was asked for.
+   * Drops the thumbnails asked for in this turn, which are not asked for, and has the main process drop those that
+   * wait to be made, those that it was asked for since the folder was opened or the settings changed: those being made
+   * are finished. Nothing is asked of the main process where none was asked for.
+   * TL;DR: Those of this turn are dropped before anything is awaited.
+   * Details: Their request is sent by a microtask (generate()), which an await would let send them: the previous
+   * folder's photos, or those of the previous settings, would then be made, and counted as made in this folder.
    */
   private async dropWaiting(): Promise<void> {
+    this.filesAskedFor.clear();
     if (this.filesToGenerate.size === 0)
       return;
     this.filesToGenerate.clear();
