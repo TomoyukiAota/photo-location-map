@@ -58,6 +58,10 @@ not read, whose request failed with the error of `net.fetch` and now gets 404, a
 - `test/src-main/file-server/photo-files.spec.em.main.ts` replaces the photo with a link to another file right after
   the open: the photo, and its EXIF thumbnail, are still the ones answered.
 - CI runs both on macOS, Windows and Linux.
+- The ten e2e cases that show photos and thumbnails from `plm-file:` passed against the production build on a Mac:
+  those of the thumbnails of JPEG, CR3 (with HDR PQ too), TIFF and HEIF photos, of EXIF thumbnails that the page
+  cannot decode or that lie on their side, of the Thumbnails tab, of the search for faces, which reads the photos'
+  pixels, and of the page showing the photos of an opened folder and no other file.
 
 ## Measured
 

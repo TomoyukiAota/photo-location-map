@@ -122,4 +122,6 @@ time / the most memory of the process.
 - A GeoTIFF's location is in its GeoKeys, which the app does not read, so it is not on the map.
 - The main process checks the real path of a photo (`showablePathIn()`), then opens the file by that path, as it does
   for the page's photos (`plm-file:`) and for CR3 files: a file that another program replaces with a link in between is
-  read. Opening the file first and comparing it with the real path would close that for all of them at once.
+  read. Opening the file first and comparing it with the real path would close that for all of them at once. Done
+  since: each of them reads through a handle of the file whose real path was checked (`openShowableIn()` in
+  `src-main/file-server/showable-file.ts`, `docs/tasks/20261201_checked-file-handles/STATUS.md`).
