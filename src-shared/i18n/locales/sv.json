@@ -207,8 +207,8 @@
     "appearance": {
       "title": "Utseende",
       "showStatusBar": "Visa statusfältet",
-      "groupPhotoMarkers": "Gruppera fotomarkörer",
-      "autoOpenSinglePhotoAfterZoomIn": "Visa fotot automatiskt efter inzoomning om det bara finns en fotomarkör",
+      "groupPhotoMarkers": "Gruppera fotonålar",
+      "autoOpenSinglePhotoAfterZoomIn": "Visa fotot automatiskt efter inzoomning om det bara finns en fotonål",
       "stickyFolders": {
         "title": "Fästa mappar",
         "description": "Inställningar för att visa de överordnade mapparna medan mappträdet rullas.",

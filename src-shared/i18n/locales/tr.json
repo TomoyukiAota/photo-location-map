@@ -207,8 +207,8 @@
     "appearance": {
       "title": "Görünüm",
       "showStatusBar": "Durum çubuğunu göster",
-      "groupPhotoMarkers": "Fotoğraf işaretçilerini grupla",
-      "autoOpenSinglePhotoAfterZoomIn": "Yakınlaştırdıktan sonra yalnızca bir fotoğraf işaretçisi varsa fotoğrafı otomatik olarak göster",
+      "groupPhotoMarkers": "Fotoğraf raptiyelerini grupla",
+      "autoOpenSinglePhotoAfterZoomIn": "Yakınlaştırdıktan sonra yalnızca bir fotoğraf raptiyesi varsa fotoğrafı otomatik olarak göster",
       "stickyFolders": {
         "title": "Sabitlenen klasörler",
         "description": "Klasör ağacı kaydırılırken üst klasörleri gösterme ayarları.",

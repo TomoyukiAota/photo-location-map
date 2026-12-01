@@ -29,7 +29,7 @@ export namespace UserDataStoragePath {
 
   export namespace LeafletMap {
     export const SelectedBaseLayer: ReadonlyArray<string> = ['LeafletMap', 'SelectedBaseLayer'];
-    // The Appearance setting Group photo markers (src-shared/user-settings/user-settings.ts). It is here, not under
+    // The Appearance setting Group photo pins (src-shared/user-settings/user-settings.ts). It is here, not under
     // UserSettings, as the View menu had it before the Settings dialog did and saved it here: what a user chose there
     // is kept.
     export const GroupPhotoMarkers: ReadonlyArray<string> = ['LeafletMap', 'GroupPhotoMarkers'];

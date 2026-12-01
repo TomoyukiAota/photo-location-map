@@ -207,8 +207,8 @@
     "appearance": {
       "title": "Tampilan",
       "showStatusBar": "Tampilkan bilah status",
-      "groupPhotoMarkers": "Kelompokkan penanda foto",
-      "autoOpenSinglePhotoAfterZoomIn": "Tampilkan foto secara otomatis setelah memperbesar peta jika hanya ada satu penanda foto",
+      "groupPhotoMarkers": "Kelompokkan pin foto",
+      "autoOpenSinglePhotoAfterZoomIn": "Tampilkan foto secara otomatis setelah memperbesar peta jika hanya ada satu pin foto",
       "stickyFolders": {
         "title": "Folder yang disematkan",
         "description": "Pengaturan untuk menampilkan folder induk saat pohon folder digulir.",

@@ -207,8 +207,8 @@
     "appearance": {
       "title": "Izgled",
       "showStatusBar": "Prikaži statusnu traku",
-      "groupPhotoMarkers": "Grupiši oznake fotografija",
-      "autoOpenSinglePhotoAfterZoomIn": "Automatski prikaži fotografiju nakon uvećanja mape ako postoji samo jedna oznaka fotografije",
+      "groupPhotoMarkers": "Grupiši čiode fotografija",
+      "autoOpenSinglePhotoAfterZoomIn": "Automatski prikaži fotografiju nakon uvećanja mape ako postoji samo jedna čioda fotografije",
       "stickyFolders": {
         "title": "Zakačene fascikle",
         "description": "Podešavanja prikaza nadređenih fascikli pri pomeranju stabla fascikli.",

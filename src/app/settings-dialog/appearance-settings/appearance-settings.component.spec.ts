@@ -19,11 +19,11 @@ describe('AppearanceSettingsComponent', () => {
     await fixture.whenStable();
   });
 
-  it('shows Group photo markers below Show status bar, checked by default, and has the map follow it before Save', async () => {
+  it('shows Group photo pins below Show status bar, checked by default, and has the map follow it before Save', async () => {
     const checkboxes = [...element.querySelectorAll('mat-checkbox')];
     expect(checkboxes.map(checkbox => checkbox.textContent.trim())).toEqual([
       'Show status bar',
-      'Group photo markers',
+      'Group photo pins',
       'Automatically show the photo after zooming in if there is only one photo pin',
     ]);
     const groupingCheckbox = checkboxes[1].querySelector('input');
@@ -44,7 +44,7 @@ describe('AppearanceSettingsComponent', () => {
     expect(changes.at(-1)?.groupPhotoMarkers).toBe('true');
   });
 
-  it('shows the automatic photo popup checkbox below Group photo markers, unchecked by default', async () => {
+  it('shows the automatic photo popup checkbox below Group photo pins, unchecked by default', async () => {
     const zoomCheckbox = element.querySelectorAll('mat-checkbox')[2].querySelector('input');
     expect(zoomCheckbox.checked).toBe(false);
 

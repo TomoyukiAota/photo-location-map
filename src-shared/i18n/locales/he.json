@@ -207,8 +207,8 @@
     "appearance": {
       "title": "מראה",
       "showStatusBar": "הצגת שורת המצב",
-      "groupPhotoMarkers": "קיבוץ סמני תמונות",
-      "autoOpenSinglePhotoAfterZoomIn": "הצגת התמונה אוטומטית לאחר התקרבות במפה אם יש רק סמן תמונה אחד",
+      "groupPhotoMarkers": "קיבוץ סיכות תמונות",
+      "autoOpenSinglePhotoAfterZoomIn": "הצגת התמונה אוטומטית לאחר התקרבות במפה אם יש רק סיכת תמונה אחת",
       "stickyFolders": {
         "title": "תיקיות מוצמדות",
         "description": "הגדרות להצגת תיקיות האב בזמן גלילת עץ התיקיות.",

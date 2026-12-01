@@ -6,7 +6,7 @@ import { currentUserSettings } from '../../../../src-shared/user-settings/user-s
 @Service()
 export class PhotoMarkerGroupingService {
   private readonly groupedState = signal(PhotoMarkerGroupingService.readSetting());
-  /** The "Group photo markers" setting, or the value being tried in the settings dialog. */
+  /** The "Group photo pins" setting, or the value being tried in the settings dialog. */
   public readonly grouped = this.groupedState.asReadonly();
 
   /** Groups the markers or ungroups them, as the settings dialog does while its checkbox is changed. */
@@ -14,7 +14,7 @@ export class PhotoMarkerGroupingService {
     this.groupedState.set(grouped);
   }
 
-  /** Goes back to the "Group photo markers" setting, as Cancel in the settings dialog does. */
+  /** Goes back to the "Group photo pins" setting, as Cancel in the settings dialog does. */
   public restoreToSettingValue() {
     this.setGrouped(PhotoMarkerGroupingService.readSetting());
   }

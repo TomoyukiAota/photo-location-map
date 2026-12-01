@@ -207,8 +207,8 @@
     "appearance": {
       "title": "Megjelenés",
       "showStatusBar": "Állapotsor megjelenítése",
-      "groupPhotoMarkers": "Fényképjelölők csoportosítása",
-      "autoOpenSinglePhotoAfterZoomIn": "A fénykép automatikus megjelenítése nagyítás után, ha csak egy fényképjelölő van",
+      "groupPhotoMarkers": "Fényképgombostűk csoportosítása",
+      "autoOpenSinglePhotoAfterZoomIn": "A fénykép automatikus megjelenítése nagyítás után, ha csak egy fényképgombostű van",
       "stickyFolders": {
         "title": "Rögzített mappák",
         "description": "A szülőmappák megjelenítésének beállításai a mappafa görgetése közben.",
