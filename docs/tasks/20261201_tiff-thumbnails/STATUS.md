@@ -101,6 +101,10 @@ time / the most memory of the process.
   gives no thumbnail of a file that changed while it was decoded.
 - The decoding takes FillOrder 2, whose bits of each byte come from the lowest, as libtiff does, and signed grey of
   every depth within its range, where white is zero too.
+- After #904, the Thumbnails tab of the Settings dialog says that TIFF files need their thumbnails made too, as the
+  owner chose: `settings.cache.generationRequired` lists them with JPEG/PNG, in every language, as the app makes a
+  TIFF photo's thumbnail by the same rule (`needsMadeThumbnail`), at High quality where its thumbnail is smaller than
+  the size, as Photoshop's of 160 pixels is.
 - A row of the folder tree costs no more: `test/performance/tree-rows.mjs` with 2,000 photos, medians of 3 trials, the
   build of `main` against this one's: the folder opened in 1,446 and 1,260 ms, its rows made again in 367 and 328 ms,
   a checkbox in 48 and 47 ms, Undo in 48 and 43 ms; 16.7 ms a frame while scrolling, 57,051 nodes, 8,505 listeners
