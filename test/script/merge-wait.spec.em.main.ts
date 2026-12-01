@@ -1,6 +1,7 @@
 import assert from 'assert';
 import {
-  assess, checksRequiredByMain, dequeuedLabel, feedbackOf, missingLimitMinutes, queuedLabel, startOf, unqueuedLimitMinutes,
+  assess, checksRequiredByMain, dequeuedLabel, failedAtStartLimitMinutes, feedbackOf, missingLimitMinutes, queuedLabel, startOf,
+  unqueuedLimitMinutes,
 } from '../../script/pull-request/merge-wait.js';
 
 // A pull request as `gh pr view --json <viewFields>` describes one: open, aimed at main, and with the label.
@@ -78,11 +79,66 @@ describe('merge-wait (script/pull-request/)', () => {
     assert.match(result.message, /test \(macos-arm64\) of the push run was canceled/);
   });
 
-  it('does not end on a failed check that was there when it began, but does when its run fails again', () => {
+  it('ends on a required check that had failed or been canceled before it began, once it was not run again for 5 minutes', () => {
+    // As #900's macOS job, which GitHub canceled for want of a runner before the pull request was opened.
+    const waiting = pullRequestWith();
+    for (const [bucket, happened] of [['fail', 'failed'], ['cancel', 'was canceled']]) {
+      const checks = checksWith('pass').map(check => check.name === 'test (macos-arm64)' ? { ...check, bucket } : check);
+      let result = assess(waiting, checks, startOf(waiting, checks), start, requiredNames);
+      result = assess(waiting, checks, result.seen, start + failedAtStartLimitMinutes * minute - 1, requiredNames);
+      assert.strictEqual(result.end, false, result.message);
+      result = assess(waiting, checks, result.seen, start + failedAtStartLimitMinutes * minute, requiredNames);
+      assert.deepStrictEqual([result.end, result.merged], [true, false]);
+      assert.strictEqual(result.message, `On 01234567 of #7, test (macos-arm64) of the push run ${happened} before the ` +
+        'waiting began, and was not run again in the 5 minutes since: read the log, and classify the failure before ' +
+        'running it again (AGENTS.md, "Classify a CI failure before rerunning it").');
+    }
+
+    // Two of them, said at once, as is all that is new.
+    const twoFailed = checksWith('pass').map(check =>
+      check.name === 'test (ubuntu)' || check.name === 'test (macos-arm64)' ? { ...check, bucket: 'fail' } : check);
+    const both = assess(waiting, twoFailed, startOf(waiting, twoFailed), start, requiredNames);
+    assert.match(assess(waiting, twoFailed, both.seen, start + failedAtStartLimitMinutes * minute, requiredNames).message,
+      /test \(ubuntu\) of the push run failed, test \(macos-arm64\) of the push run failed before the waiting began, and were not run again/);
+  });
+
+  it('does not end on a failed check that was there when it began once it is run again, but does when its run fails again', () => {
+    const waiting = pullRequestWith();
     const failedBefore = checksWith('pending', { failing: 'test (ubuntu)', link: 'job-1' });
-    assert.strictEqual(waitThrough({}, {}, { checksBefore: failedBefore }).end, false);
+    let result = assess(waiting, failedBefore, startOf(waiting, failedBefore), start, requiredNames);
+    assert.strictEqual(result.end, false, result.message);
+    // Run again within the minutes, as by an agent that started the waiting right after it ran it again: gh lists the
+    // new check run in place of the failed one.
+    const runAgain = checksWith('pending').map(check => check.name === 'test (ubuntu)' ? { ...check, link: 'job-2' } : check);
+    result = assess(waiting, runAgain, result.seen, start + minute, requiredNames);
+    result = assess(waiting, runAgain, result.seen, start + 60 * minute, requiredNames);
+    assert.strictEqual(result.end, false, result.message);
     const failedAgain = checksWith('pending', { failing: 'test (ubuntu)', link: 'job-2' });
-    assert.strictEqual(waitThrough({}, {}, { checksBefore: failedBefore, checksAfter: failedAgain }).end, true);
+    result = assess(waiting, failedAgain, result.seen, start + 61 * minute, requiredNames);
+    assert.strictEqual(result.end, true);
+    assert.match(result.message, /^On 01234567 of #7, test \(ubuntu\) of the push run failed: read the log/);
+
+    // Were gh to list the failed run beside the new one, the failed one would not be said either.
+    const beside = [...runAgain, ...failedBefore.filter(check => check.name === 'test (ubuntu)')];
+    result = assess(waiting, failedBefore, startOf(waiting, failedBefore), start, requiredNames);
+    result = assess(waiting, beside, result.seen, start + 60 * minute, requiredNames);
+    assert.strictEqual(result.end, false, result.message);
+  });
+
+  it('says a failed check that was there when it began each time that it is started again, until a new commit has checks of its own', () => {
+    // Nothing moves the pull request until the check is run again or fixed.
+    const waiting = pullRequestWith();
+    const failed = checksWith('pass', { failing: 'test (ubuntu)' });
+    for (let times = 0; times < 2; times++) {
+      const began = assess(waiting, failed, startOf(waiting, failed), start, requiredNames);
+      assert.match(assess(waiting, failed, began.seen, start + failedAtStartLimitMinutes * minute, requiredNames).message,
+        /test \(ubuntu\) of the push run failed before the waiting began/);
+    }
+    const pushed = pullRequestWith({ headRefOid: 'fedcba9876543210' });
+    const pending = checksWith('pending').map(check => ({ ...check, link: `${check.name}-push-2` }));
+    const began = assess(waiting, failed, startOf(waiting, failed), start, requiredNames);
+    const result = assess(pushed, pending, began.seen, start + 60 * minute, requiredNames);
+    assert.strictEqual(result.end, false, result.message);
   });
 
   it('goes on while the checks run or pass, and says how far they are', () => {
@@ -233,10 +289,10 @@ describe('merge-wait (script/pull-request/)', () => {
   });
 
   it('ends when a required check has had no check run for 30 minutes while no other is pending, as when its workflow did not start', () => {
-    // The workflow of test (windows-latest) did not start, and test (ubuntu) passed, was skipped, or failed or was
-    // canceled before the waiting began.
+    // The workflow of test (windows-latest) did not start, and test (ubuntu) passed or was skipped before the waiting
+    // began. One that had failed or been canceled is said within minutes, as above.
     const waiting = pullRequestWith();
-    for (const bucket of ['pass', 'skipping', 'fail', 'cancel']) {
+    for (const bucket of ['pass', 'skipping']) {
       const checks = checksWith('pass').filter(check => check.name !== 'test (windows-latest)')
         .map(check => check.name === 'test (ubuntu)' ? { ...check, bucket } : check);
       let result = assess(waiting, checks, startOf(waiting, checks), start, requiredNames);
