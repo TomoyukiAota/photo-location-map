@@ -14,28 +14,31 @@ import { ThumbnailFailures } from './thumbnail-failures.js';
 import { logged } from '../../src-shared/log/logged-line.js';
 
 /**
- * Has the thumbnails of `heifFilePathsToGenerateThumbnail` made at `longerSide`, after those that wait to be made: all
- * those of a folder that the page has the main process make, or one that the page could not make itself
- * (src/app/heif-thumbnail/). A file that waits or is being made at that size is not added again.
+ * Has the thumbnails of `heifFilePathsToGenerateThumbnail` made at `longerSide`, in their order, before those that wait
+ * to be made: the photos that a place shows, which the page could not make itself (src/app/heif-thumbnail/). A file
+ * that waits or is being made at that size is not added again.
+ * TL;DR: The last asked for first, as a scroll brings new photos into view: those that it passed wait.
+ * Details: The page asked for every HEIF photo of a folder at its opening once, which were made in the order asked.
+ * It asks for those that it shows only now (src/app/thumbnail-generation/service/thumbnail-generation.service.ts): made
+ * in the order asked, the rows in view after a scroll would wait behind those that it had brought into view before.
  */
-export function handleThumbnailGenerationIpcRequest(allHeifFilePaths: string[], heifFilePathsToGenerateThumbnail: string[],
-                                                    longerSide: number): void {
-  if (!allHeifFilePaths || !heifFilePathsToGenerateThumbnail) {
-    logger.error(`handleThumbnailGenerationIpcRequest should be called with string arrays.`);
-    logger.errorNotRecorded(`allHeifFilePaths: ${allHeifFilePaths}, heifFilePathsToGenerateThumbnail: ${heifFilePathsToGenerateThumbnail}`,
-      allHeifFilePaths, heifFilePathsToGenerateThumbnail);
+export function handleThumbnailGenerationIpcRequest(heifFilePathsToGenerateThumbnail: string[], longerSide: number): void {
+  if (!heifFilePathsToGenerateThumbnail) {
+    logger.error(`handleThumbnailGenerationIpcRequest should be called with a string array.`);
+    logger.errorNotRecorded(`heifFilePathsToGenerateThumbnail: ${heifFilePathsToGenerateThumbnail}`, heifFilePathsToGenerateThumbnail);
     return;
   }
 
-  logAllHeifFiles(allHeifFilePaths);
   logHeifFilesToGenerateThumbnail(heifFilePathsToGenerateThumbnail);
+  const asked: ThumbnailFileGenerationArg[] = [];
   for (const filePath of heifFilePathsToGenerateThumbnail) {
     const key = waitingOrBeingMadeKey(filePath, longerSide);
     if (waitingOrBeingMade.has(key))
       continue;
     waitingOrBeingMade.add(key);
-    waiting.push(createThumbnailFileGenerationArg(filePath, longerSide));
+    asked.push(createThumbnailFileGenerationArg(filePath, longerSide));
   }
+  putFirst(waiting, asked);
 
   if (!isGenerating) {
     // noinspection JSUnusedLocalSymbols
@@ -44,8 +47,20 @@ export function handleThumbnailGenerationIpcRequest(allHeifFilePaths: string[], 
 }
 
 /**
+ * Puts `asked` before what `waiting` holds, in their order, as the thumbnails of the last request are made first.
+ * TL;DR: One by one rather than spread, which would take a request of very many files as as many arguments.
+ */
+export function putFirst<T>(waiting: T[], asked: readonly T[]): void {
+  const waitedBefore = waiting.splice(0);
+  for (const item of asked)
+    waiting.push(item);
+  for (const item of waitedBefore)
+    waiting.push(item);
+}
+
+/**
  * Drops the thumbnails that wait to be made, as when the user chose the fast thumbnails while the main process made
- * the thumbnails of a folder: those being made are finished.
+ * the thumbnails of the photos shown: those being made are finished.
  */
 export function cancelThumbnailGeneration(): void {
   logger.info(`Dropped ${waiting.length} thumbnails that waited to be made.`);
@@ -54,7 +69,7 @@ export function cancelThumbnailGeneration(): void {
   waiting.length = 0;
 }
 
-/** The thumbnails that wait to be made, in the order that they were asked for. */
+/** The thumbnails that wait to be made, in the order that they are made: those of the last request first. */
 const waiting: ThumbnailFileGenerationArg[] = [];
 /**
  * The thumbnails that wait or are being made, by their file and size (waitingOrBeingMadeKey). TL;DR: By the size too,
@@ -86,14 +101,6 @@ function checkFileForWorkerExists(): void {
     logger.info(`The file for worker used during thumbnail generation is found.`);
   } else {
     logger.error(`The file for worker used during thumbnail generation is NOT found.`);
-  }
-}
-
-function logAllHeifFiles(allHeifFilePaths: string[]): void {
-  logger.info(`Number of all HEIF files: ${allHeifFilePaths.length}`);
-  if (allHeifFilePaths.length >= 1) {
-    const filePathsText = stringArrayToLogText(allHeifFilePaths);
-    logger.info(`All HEIF file paths are as follows:${filePathsText}`);
   }
 }
 

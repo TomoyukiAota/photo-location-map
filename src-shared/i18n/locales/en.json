@@ -191,7 +191,6 @@
     "processedWithErrors": "Processed {{processed}} out of {{total}} files with errors.",
     "seeFilesWithErrors": "Click here to see the files with errors.",
     "seeFilesWithErrorsTitle": "See the files with errors",
-    "generationRequired": "{{required}} thumbnails need generation, which is given by \"HEIF files ({{heif}} files) − Cache-available files ({{cached}} files)\".",
     "closeStatusBar": "Close Thumbnail Generation Status Bar",
     "errorDialog": {
       "message": "Failed to generate thumbnails for the following {{count}} files:",

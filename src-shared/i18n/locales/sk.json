@@ -191,7 +191,6 @@
     "processedWithErrors": "Spracované súbory: {{processed}} z {{total}}, s chybami.",
     "seeFilesWithErrors": "Kliknutím sem zobrazíte súbory s chybami.",
     "seeFilesWithErrorsTitle": "Zobraziť súbory s chybami",
-    "generationRequired": "Miniatúry, ktoré treba vytvoriť: {{required}}. Počet vychádza z výpočtu „súbory HEIF ({{heif}}) − súbory dostupné vo vyrovnávacej pamäti ({{cached}})“.",
     "closeStatusBar": "Zavrieť stavový riadok vytvárania miniatúr",
     "errorDialog": {
       "message": "Miniatúry nasledujúcich súborov sa nepodarilo vytvoriť (spolu {{count}}):",

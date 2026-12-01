@@ -191,7 +191,6 @@
     "processedWithErrors": "Prozesatutako fitxategiak: {{processed}} / {{total}}, erroreekin.",
     "seeFilesWithErrors": "Egin klik hemen erroreak dituzten fitxategiak ikusteko.",
     "seeFilesWithErrorsTitle": "Ikusi erroreak dituzten fitxategiak",
-    "generationRequired": "Sortu beharreko miniaturak: {{required}}. Kopuru hori honela kalkulatzen da: «HEIF fitxategiak ({{heif}}) − cachean dauden fitxategiak ({{cached}})».",
     "closeStatusBar": "Itxi miniaturen sorreraren egoera-barra",
     "errorDialog": {
       "message": "Ezin izan dira fitxategi hauen miniaturak sortu ({{count}} guztira):",

@@ -191,7 +191,6 @@
     "processedWithErrors": "已處理 {{processed}} / {{total}} 個檔案，但發生了錯誤。",
     "seeFilesWithErrors": "按一下這裡查看發生錯誤的檔案。",
     "seeFilesWithErrorsTitle": "查看發生錯誤的檔案",
-    "generationRequired": "需要產生 {{required}} 個縮圖。此數量的計算方式為「HEIF 檔案（{{heif}} 個）− 已有快取的檔案（{{cached}} 個）」。",
     "closeStatusBar": "關閉縮圖產生狀態列",
     "errorDialog": {
       "message": "無法為下列 {{count}} 個檔案產生縮圖：",

@@ -191,7 +191,6 @@
     "processedWithErrors": "Behandlede filer: {{processed}} af {{total}}, med fejl.",
     "seeFilesWithErrors": "Klik her for at se filerne med fejl.",
     "seeFilesWithErrorsTitle": "Se filerne med fejl",
-    "generationRequired": "Miniaturer, der skal oprettes: {{required}}. Tallet fås af “HEIF-filer ({{heif}}) − filer, der findes i cachen ({{cached}})”.",
     "closeStatusBar": "Luk statuslinjen for oprettelse af miniaturer",
     "errorDialog": {
       "message": "Der kunne ikke oprettes miniaturer til følgende filer ({{count}} i alt):",

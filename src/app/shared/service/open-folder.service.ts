@@ -42,8 +42,8 @@ export class OpenFolderService {
 
   /**
    * Opens a folder: reads its photos while the loading dialog is shown, then shows its tree, which pins its photos on
-   * the map and the chart, and starts making the thumbnails of its HEIF files, and of its JPEG and PNG files without
-   * one in their EXIF data.
+   * the map and the chart. The thumbnails that the app makes of its photos are made as the places show the photos
+   * (JpegPngThumbnailService, HeifThumbnailService).
    */
   public async open(folderPath: string) {
     let loadingFolderDialogRef: MatDialogRef<LoadingFolderDialogComponent> = null;
@@ -62,8 +62,8 @@ export class OpenFolderService {
 
       const { tree: directoryTreeObject, livePhotos } = await OpenedDirectory.createDirectoryTree(folderPath);
       perfMark('open-folder:tree-created');
-      // TL;DR: The main process checks the thumbnail cache while the photos' data are read, so that the generation
-      // starts right after them, as when the renderer checked the cache itself.
+      // TL;DR: The main process checks the thumbnail cache for the HEIF files while the photos' data are read, so that
+      // the answer is there right after them, as when the renderer checked the cache itself.
       // Details: Asked after the tree was shown, as it was at first, the answer came after the page had rendered the
       // tree, which then held up the folder's completion and the loading dialog's closing: 34 ms for the large folder
       // of the measurements (series rer-2-C1b).
@@ -82,23 +82,19 @@ export class OpenFolderService {
       this.generatedThumbnailService.reset();
       this.heifThumbnailService.reset();
       this.jpegPngThumbnailService.reset();
-      // Which of the photos without a thumbnail in their EXIF data have one in the cache, known only now that their
-      // EXIF data are read: asked while the dialog is updated, and known before the tree shows them.
-      const jpegPngThumbnailsPrepared = this.jpegPngThumbnailService.prepare(this.photoDataService.getAllPhotos());
+      // The photos whose thumbnails the app makes, known only now that their EXIF data are read. Each is looked up in
+      // the cache, and made where the cache has none, once a place shows it.
+      this.jpegPngThumbnailService.prepare(this.photoDataService.getAllPhotos());
       await sleep(100); // To update the loading folder dialog before the work below, which freezes the GUI for a large folder.
 
       this.showPhotoWithLocationNotFoundDialogIfApplicable();
       // The folder's Live Photos movies with its tree, not when the tree was read: until here, the previous folder's
       // rows are shown, and one that comes near the view looks up its photo's movie then.
       OpenedDirectory.setLivePhotos(livePhotos);
-      // Before the tree, whose rows ask for their thumbnails as they are shown: which the main process makes, and
-      // which are in the cache, are known by then (HeifThumbnailService).
-      const isGenerationStarted = await this.thumbnailGenerationService.startThumbnailGeneration(await thumbnailCache);
-      await jpegPngThumbnailsPrepared;
+      // Before the tree, whose rows ask for their thumbnails as they are shown: which HEIF photos have theirs in the
+      // cache is known by then (HeifThumbnailService).
+      await this.thumbnailGenerationService.setFolder(await thumbnailCache);
       this.directoryTreeViewDataService.replace(directoryTreeObject);
-      this.jpegPngThumbnailService.startFolder();
-      if (isGenerationStarted)
-        this.thumbnailGenerationStatusBarService.showForNewGeneration();
       DirTreeObjectRecorder.record(directoryTreeObject);
       OpenFolderRecorder.complete();
       perfMark('open-folder:complete');

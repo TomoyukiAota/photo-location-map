@@ -191,7 +191,6 @@
     "processedWithErrors": "Обработано файлов: {{processed}} из {{total}}, с ошибками.",
     "seeFilesWithErrors": "Нажмите здесь, чтобы увидеть файлы с ошибками.",
     "seeFilesWithErrorsTitle": "Показать файлы с ошибками",
-    "generationRequired": "Миниатюр, которые нужно создать: {{required}}. Это число получается так: «файлы HEIF ({{heif}}) − файлы, для которых есть кэш ({{cached}})».",
     "closeStatusBar": "Закрыть строку состояния создания миниатюр",
     "errorDialog": {
       "message": "Не удалось создать миниатюры для следующих файлов (всего {{count}}):",

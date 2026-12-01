@@ -191,7 +191,6 @@
     "processedWithErrors": "الملفات المعالَجة: {{processed}} من {{total}}، مع وجود أخطاء.",
     "seeFilesWithErrors": "انقر هنا لعرض الملفات التي حدثت فيها أخطاء.",
     "seeFilesWithErrorsTitle": "عرض الملفات التي حدثت فيها أخطاء",
-    "generationRequired": "الصور المصغّرة المطلوب إنشاؤها: {{required}}. يُحسب هذا العدد هكذا: «ملفات HEIF ({{heif}}) − الملفات الموجودة في ذاكرة التخزين المؤقت ({{cached}})».",
     "closeStatusBar": "إغلاق شريط حالة إنشاء الصور المصغّرة",
     "errorDialog": {
       "message": "تعذّر إنشاء الصور المصغّرة للملفات التالية (عددها {{count}}):",

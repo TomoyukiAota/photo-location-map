@@ -191,7 +191,6 @@
     "processedWithErrors": "Apdorota failų: {{processed}} iš {{total}}, su klaidomis.",
     "seeFilesWithErrors": "Spustelėkite čia, kad pamatytumėte failus su klaidomis.",
     "seeFilesWithErrorsTitle": "Peržiūrėti failus su klaidomis",
-    "generationRequired": "Reikia sukurti miniatiūrų: {{required}}. Šis skaičius gaunamas taip: „HEIF failai ({{heif}}) − failai, jau esantys talpykloje ({{cached}})“.",
     "closeStatusBar": "Uždaryti miniatiūrų kūrimo būsenos juostą",
     "errorDialog": {
       "message": "Nepavyko sukurti šių failų miniatiūrų (iš viso {{count}}):",

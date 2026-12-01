@@ -191,7 +191,6 @@
     "processedWithErrors": "Behandlede filer: {{processed}} av {{total}}, med feil.",
     "seeFilesWithErrors": "Klikk her for å se filene med feil.",
     "seeFilesWithErrorsTitle": "Se filene med feil",
-    "generationRequired": "Miniatyrbilder som må lages: {{required}}. Tallet er gitt av «HEIF-filer ({{heif}}) − filer som finnes i bufferen ({{cached}})».",
     "closeStatusBar": "Lukk statuslinjen for laging av miniatyrbilder",
     "errorDialog": {
       "message": "Kunne ikke lage miniatyrbilder for følgende filer ({{count}} totalt):",

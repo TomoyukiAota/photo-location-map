@@ -191,7 +191,6 @@
     "processedWithErrors": "Fitxers processats: {{processed}} de {{total}}, amb errors.",
     "seeFilesWithErrors": "Feu clic aquí per veure els fitxers amb errors.",
     "seeFilesWithErrorsTitle": "Mostra els fitxers amb errors",
-    "generationRequired": "Miniatures que cal generar: {{required}}. Aquest nombre es calcula així: «fitxers HEIF ({{heif}}) − fitxers que ja són a la memòria cau ({{cached}})».",
     "closeStatusBar": "Tanca la barra d’estat de la generació de miniatures",
     "errorDialog": {
       "message": "No s’han pogut generar les miniatures dels fitxers següents ({{count}} en total):",

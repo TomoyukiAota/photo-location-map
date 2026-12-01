@@ -52,8 +52,8 @@ class DummyCacheTabComponent {
 describe('SettingsDialogComponent', () => {
   const close = vi.fn();
   const restore = vi.fn();
-  const applyThumbnailSettings = vi.fn(async () => false);
-  const applyJpegPngSettings = vi.fn(async () => {});
+  const applyThumbnailSettings = vi.fn(async () => {});
+  const applyJpegPngSettings = vi.fn();
   const settingsInUse = { ...currentUserSettings };
   const otherShowStatusBar = settingsInUse.showStatusBar === BooleanSetting.TrueValue ? BooleanSetting.FalseValue : BooleanSetting.TrueValue;
   /** What the Appearance tab tells the dialog, all of its settings: those in use, but for `changed`. */

@@ -191,7 +191,6 @@
     "processedWithErrors": "{{total}} 個中 {{processed}} 個のファイルを処理しましたが、エラーがありました。",
     "seeFilesWithErrors": "エラーのあったファイルを見るには、ここをクリックしてください。",
     "seeFilesWithErrorsTitle": "エラーのあったファイルを見る",
-    "generationRequired": "{{required}} 個のサムネイルを生成する必要があります。これは「HEIF ファイル（{{heif}} 個）− キャッシュのあるファイル（{{cached}} 個）」で求めた数です。",
     "closeStatusBar": "サムネイル生成のステータスバーを閉じる",
     "errorDialog": {
       "message": "以下の {{count}} 個のファイルのサムネイルを生成できませんでした:",

@@ -191,7 +191,6 @@
     "processedWithErrors": "Bearbetade filer: {{processed}} av {{total}}, med fel.",
     "seeFilesWithErrors": "Klicka här för att se filerna med fel.",
     "seeFilesWithErrorsTitle": "Visa filerna med fel",
-    "generationRequired": "Miniatyrer som behöver skapas: {{required}}. Antalet ges av ”HEIF-filer ({{heif}}) − filer som finns i cachen ({{cached}})”.",
     "closeStatusBar": "Stäng statusfältet för miniatyrskapandet",
     "errorDialog": {
       "message": "Det gick inte att skapa miniatyrer för följande filer (totalt {{count}}):",

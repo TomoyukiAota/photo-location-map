@@ -191,7 +191,6 @@
     "processedWithErrors": "Obdelane datoteke: {{processed}} od {{total}}, z napakami.",
     "seeFilesWithErrors": "Kliknite tukaj, če si želite ogledati datoteke z napakami.",
     "seeFilesWithErrorsTitle": "Prikaži datoteke z napakami",
-    "generationRequired": "Sličice, ki jih je treba ustvariti: {{required}}. Število izhaja iz »datoteke HEIF ({{heif}}) − datoteke v predpomnilniku ({{cached}})«.",
     "closeStatusBar": "Zapri vrstico stanja ustvarjanja sličic",
     "errorDialog": {
       "message": "Za naslednje datoteke ni bilo mogoče ustvariti sličic (skupaj {{count}}):",

@@ -48,7 +48,7 @@ describe('HeifThumbnailService', () => {
     revoked = [];
     vi.spyOn(URL, 'createObjectURL').mockImplementation(() => `blob:test/${++urls}`);
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(url => { revoked.push(url); });
-    generation = { isCached: vi.fn(() => false), isMade: vi.fn(() => false), generate: vi.fn(), applyThumbnailSettings: vi.fn(async () => false) };
+    generation = { isCached: vi.fn(() => false), isMade: vi.fn(() => false), generate: vi.fn(), applyThumbnailSettings: vi.fn(async () => {}) };
     generated = { watch: vi.fn(), reset: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
@@ -236,7 +236,7 @@ describe('HeifThumbnailService', () => {
   });
 
   it('asks for the thumbnails again only once the main process has followed a new quality', async () => {
-    // The main process makes the thumbnails of the folder, of high quality, and has made this one.
+    // The main process makes the photo's thumbnail of high quality, which the page could not make, and has made it.
     quality.set('high');
     generation.isMade.mockReturnValue(true);
     smallThumbnails.set('/a.heic', small());
@@ -251,7 +251,6 @@ describe('HeifThumbnailService', () => {
     generation.applyThumbnailSettings.mockImplementation(async () => {
       await followed.promise;
       generation.isMade.mockReturnValue(false);
-      return false;
     });
     smallThumbnails.set('/a.heic', small());
     const applied = service.applyThumbnailSettings();

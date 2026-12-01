@@ -6214,6 +6214,19 @@ test('the thumbnail status bar offers the fast thumbnails, which are the thumbna
   await openFolderWithPicker(folder);
   const statusBar = page.locator('app-thumbnail-generation-status-bar');
   await expect(statusBar).toContainText('Generating thumbnails for HEIF files... To show them sooner, choose “Prefer app performance” in Settings.');
+  // The main process makes the thumbnails of the photos that the tree shows only, those of about eight rows near the
+  // view at first. So that it makes thumbnails while the dialog is used, the tree goes on scrolling down meanwhile, half
+  // a view every 50 ms, more than 5 s for the 152 rows, each of which asks for its photo's as it comes near the view.
+  const pane = page.locator('#home-sidebar-lower-pane');
+  await pane.evaluate(element => {
+    const step = () => {
+      if (element.dataset.stopScrolling || element.scrollTop + element.clientHeight >= element.scrollHeight)
+        return;
+      element.scrollTop += element.clientHeight / 2;
+      setTimeout(step, 50);
+    };
+    step();
+  });
   await statusBar.getByText('choose “Prefer app performance” in Settings', { exact: true }).click();
   const dialog = page.locator('app-settings-dialog');
   await expect(dialog.locator('mat-list-item.selected-tab')).toHaveText('Thumbnails');
@@ -6224,8 +6237,13 @@ test('the thumbnail status bar offers the fast thumbnails, which are the thumbna
   await expect(statusBar).toBeHidden();
   const userData = await app.evaluate(({ app }) => app.getPath('userData'));
   await expect.poll(() => savedSetting(userData, ['UserSettings', 'ThumbnailQuality'])).toBe('fast');
-  // The main process makes this photo first, and may have made its thumbnail of high quality by now: the photo shows
-  // its own small thumbnail all the same, as one that the main process no longer makes
+  // Back at the top, where the first row is.
+  await pane.evaluate(element => {
+    element.dataset.stopScrolling = 'true';
+    element.scrollTop = 0;
+  });
+  // The main process made this photo among the first, and may have made its thumbnail of high quality by now: the
+  // photo shows its own small thumbnail all the same, as one that the main process no longer makes
   // (HeifThumbnailService.applyThumbnailSettings).
   const thumbnail = page.locator('mat-tree-node').filter({ hasText: 'a with its own thumbnail.heic' }).locator('.photo-info-viewer-thumbnail');
   await expect.poll(() => thumbnail.evaluate(image => image.complete ? `${image.naturalWidth}x${image.naturalHeight}` : ''),

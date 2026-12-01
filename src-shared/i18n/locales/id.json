@@ -191,7 +191,6 @@
     "processedWithErrors": "File yang diproses: {{processed}} dari {{total}}, dengan kesalahan.",
     "seeFilesWithErrors": "Klik di sini untuk melihat file yang mengalami kesalahan.",
     "seeFilesWithErrorsTitle": "Lihat file yang mengalami kesalahan",
-    "generationRequired": "Gambar mini yang perlu dibuat: {{required}}. Jumlah ini dihitung sebagai “file HEIF ({{heif}}) − file yang sudah ada di cache ({{cached}})”.",
     "closeStatusBar": "Tutup bilah status pembuatan gambar mini",
     "errorDialog": {
       "message": "Gambar mini tidak dapat dibuat untuk {{count}} file berikut:",

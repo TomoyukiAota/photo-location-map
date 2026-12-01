@@ -148,8 +148,8 @@ const plm = {
   faceRegions: { have: filePaths => ipcRenderer.invoke(channels.faceRegionsHave, filePaths) },
   directoryTree: { create: directoryPath => ipcRenderer.invoke(channels.directoryTreeCreate, directoryPath) },
   thumbnails: {
-    generate: (allHeifFilePaths, heifFilePathsToGenerate, longerSide) =>
-      ipcRenderer.invoke(channels.thumbnailsGenerate, allHeifFilePaths, heifFilePathsToGenerate, longerSide),
+    generate: (heifFilePathsToGenerate, longerSide) =>
+      ipcRenderer.invoke(channels.thumbnailsGenerate, heifFilePathsToGenerate, longerSide),
     state: (filePaths, longerSide) => ipcRenderer.invoke(channels.thumbnailsState, filePaths, longerSide),
     cancel: () => ipcRenderer.invoke(channels.thumbnailsCancel),
   },
