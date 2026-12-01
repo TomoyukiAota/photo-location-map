@@ -126,7 +126,9 @@ time / the most memory of the process.
   MicaSense's files, but not its location: BigTIFF is for files above 4 GB, as of GIS, whose location is in GeoKeys.
   Done since: the app reads a GeoTIFF's location from its GeoKeys, of a BigTIFF too, but still not the GPS data of a
   BigTIFF's EXIF data (`docs/tasks/20261201_geotiff-location/STATUS.md`).
-- The search for faces looks at a TIFF photo's EXIF thumbnail only, not at the thumbnail that the app now makes.
+- The search for faces looks at a TIFF photo's EXIF thumbnail only, not at the thumbnail that the app now makes. Done
+  since: it waits for that thumbnail, as for a HEIF photo's (`docs/tasks/20261121_face-search/STATUS.md`, "TIFF photos
+  in the thumbnails that the app makes").
 - A GeoTIFF's location is in its GeoKeys, which the app does not read, so it is not on the map. Done since: the app
   places the centre of its image, in latitude and longitude, UTM, another Transverse Mercator or Web Mercator, of WGS
   84 or a datum that agrees with it (`tiffGeoLocation` in `src-main/tiff/tiff-file.ts`,

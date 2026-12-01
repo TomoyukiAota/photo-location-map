@@ -215,14 +215,20 @@ export class JpegPngThumbnailService {
    * those asked for in the same turn that are farther than `distance` from what is shown, in pixels, and before those
    * of earlier turns. Nothing for a photo whose thumbnail is shown, being looked up or being made. A photo of the
    * folder that was not taken when it was opened is taken now where its thumbnail is to be made (takeLate()).
+   * Whether the folder makes the photo's thumbnail, which stateOf() then gives: false for one whose thumbnail it does
+   * not make, as one with an EXIF thumbnail that a place may show at Fast (needsMadeThumbnail), whose state stays
+   * pending, as nothing makes it.
    */
-  public watch(photoPath: string, distance = 0): void {
+  public watch(photoPath: string, distance = 0): boolean {
     const phase = this.phases.get(photoPath) ?? this.takeLate(photoPath);
-    if (phase !== 'notLookedUp' && phase !== 'waiting')
-      return;
-    this.askedInThisTurn.push({ photoPath, distance });
-    if (this.askedInThisTurn.length === 1)
-      queueMicrotask(() => this.takeAskedInThisTurn());
+    if (phase === undefined)
+      return false;
+    if (phase === 'notLookedUp' || phase === 'waiting') {
+      this.askedInThisTurn.push({ photoPath, distance });
+      if (this.askedInThisTurn.length === 1)
+        queueMicrotask(() => this.takeAskedInThisTurn());
+    }
+    return true;
   }
 
   /** Forgets every thumbnail, for another folder or new settings: those being looked up or made are dropped once done. */
