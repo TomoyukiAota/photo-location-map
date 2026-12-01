@@ -6503,9 +6503,14 @@ test('a folder opened again takes the photos that did not change from the photo 
   await openFolderWithPicker(folder);
   await expectRepresentedPhotos(3);
   await expect.poll(fromCache).toEqual([0]);
+  // Opened again without changes, the folder leaves the map as it is: the markers of its first opening stay.
+  const markers = page.locator('.plm-leaflet-map-div-icon');
+  await markers.evaluateAll(elements => elements.forEach(element => element.setAttribute('data-first-opening', '')));
   await openFolderWithPicker(folder);
   await expectRepresentedPhotos(3);
   await expect.poll(fromCache).toEqual([0, 3]);
+  await expect(page.locator('app-loading-folder-dialog')).toHaveCount(0);
+  await expect(page.locator('.plm-leaflet-map-div-icon[data-first-opening]')).toHaveCount(3);
 
   // East's photo rewritten at the same size, at another date, and its modification time set back, as exiftool -P
   // does: only its ctime says that it changed, and it is read again.
@@ -6529,9 +6534,15 @@ test('a folder opened again takes the photos that did not change from the photo 
   // was selected before the end in 9 of 10 runs, which passed as both checks came before it. The dialog opens before
   // the photos are read, and closes once the tree has selected them.
   await expect(page.locator('app-loading-folder-dialog')).toHaveCount(0);
+  // The map shows the photos as this opening read them, east at its new date, while the same photos are selected.
+  await expect(markers.filter({ hasText: '2020' })).toHaveCount(1);
   await page.evaluate(east => window.plmInternalRenderer.photoSelection.selectOnlyThis(east), east);
-  await expect(page.locator('.plm-leaflet-map-div-icon')).toHaveCount(1);
-  await expect(page.locator('.plm-leaflet-map-div-icon')).toContainText('2020');
+  await expect(markers).toHaveCount(1);
+  await expect(markers).toContainText('2020');
+  // Undo goes back to the photos that the opening selected, at the paths selected before it: the first state of the
+  // history, which the opening reset.
+  await page.evaluate(() => window.plmInternalRenderer.photoSelection.undo());
+  await expectRepresentedPhotos(3);
 
   // The Cache tab measures the cache, and deletes it without a restart: the next opening reads every photo.
   await settings('Cache');
