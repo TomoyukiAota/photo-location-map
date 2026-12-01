@@ -60,20 +60,6 @@ const unavailableThumbnail: Thumbnail = { kind: 'unavailable', src: IconDataUrl.
  */
 const fadeInAfterGenerationMs = 800;
 
-/**
- * How long a thumbnail is waited for before the image that says that it is being made starts to show, and its text,
- * as their style waits too (.photo-info-viewer-generating-thumbnail), which then fades them in over 1 s more. A
- * thumbnail that comes sooner is shown at once, without fading in; one that comes later fades in.
- * TL;DR: Most thumbnails that are made come within a fraction of a second, and the image shown only for that looked
- * like a flicker. 1 s, as the owner chose (docs/tasks/20261201_generating-thumbnail-indicator/STATUS.md).
- * Details: On a Mac that decodes HEVC in the page, a HEIF photo's small thumbnail came 1 to 3 frames after its row was
- * shown in the tree, and 100 to 220 ms after it among the rows of a folder just opened; a thumbnail in the cache comes
- * after one request to the main process. The image showed for that time, and the thumbnail then faded in for 2 seconds.
- * Those that take longer are those that the main process makes, 0.6 to 2 seconds each, and those that wait behind
- * many others.
- */
-const generatingThumbnailDelayMs = 1000;
-
 /** The icons of the buttons, by what each button does. */
 const buttonIcons = {
   rotate: IconDataUrl.rotate,
@@ -207,7 +193,7 @@ export class PhotoInfoViewerComponent {
   protected readonly icons = buttonIcons;
   protected readonly texts = viewerTexts;
 
-  /** Whether the thumbnail has just been made while this showed that it was being made, and fades in. */
+  /** Whether the thumbnail has just come in place of the image that says that it is being made, and fades in. */
   protected readonly fadesInAfterGeneration = signal(false);
 
   /** The menu that the More Options button opens, which the home view has for every photo (MoreOptionsMenuComponent). */
@@ -231,9 +217,8 @@ export class PhotoInfoViewerComponent {
       clearTimeout(fadeInTimer);
       cr3Preview?.stop();
     });
-    /** The photo whose thumbnail was being made when this last looked, and since when. */
+    /** The photo whose thumbnail was being made when this last looked. */
     let photoPathOfGeneratingThumbnail: string | undefined;
-    let generatingSince = 0;
 
     // What follows from the photo and its thumbnail, apart from what the template shows.
     effect(() => {
@@ -273,18 +258,16 @@ export class PhotoInfoViewerComponent {
       }
 
       if (thumbnail.kind === 'generating') {
-        if (photoPathOfGeneratingThumbnail !== photo.path) {
-          photoPathOfGeneratingThumbnail = photo.path;
-          generatingSince = performance.now();
-        }
+        photoPathOfGeneratingThumbnail = photo.path;
         return;
       }
 
-      // The class is applied and removed, so that the thumbnail fades in just once: an animation starts again
-      // whenever its element is put back into the page, as a popup's content is. A thumbnail that came while the
-      // image that says that it is being made was still hidden is shown at once (generatingThumbnailDelayMs).
-      if (thumbnail.kind === 'image' && photoPathOfGeneratingThumbnail === photo.path
-        && performance.now() - generatingSince >= generatingThumbnailDelayMs) {
+      // A thumbnail that comes in place of the image that says that it is being made fades in, whether or not that
+      // image had started to show, as a HEIF photo's small thumbnail does; not one that was there from the first, nor
+      // the one of high quality that replaces a small one, which the owner chose to keep switching at once. The class
+      // is applied and removed, so that the thumbnail fades in just once: an animation starts again whenever its
+      // element is put back into the page, as a popup's content is.
+      if (thumbnail.kind === 'image' && photoPathOfGeneratingThumbnail === photo.path) {
         this.fadesInAfterGeneration.set(true);
         clearTimeout(fadeInTimer);
         fadeInTimer = setTimeout(() => this.fadesInAfterGeneration.set(false), fadeInAfterGenerationMs);

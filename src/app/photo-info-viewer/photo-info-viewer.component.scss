@@ -7,8 +7,16 @@
   to   { opacity: 1; }
 }
 
-// The picture of a thumbnail being made, and its text, in step: hidden until the thumbnail has been waited for 1 s, as
-// long as generatingThumbnailDelayMs of the component, then faded in over 1 s more (below).
+// The picture of a thumbnail being made, and its text, in step: hidden until the thumbnail has been waited for 1 s,
+// then faded in over 1 s more, as the owner chose (docs/tasks/20261201_generating-thumbnail-indicator/STATUS.md). A
+// thumbnail that comes sooner takes their place before they show, and fades in as every thumbnail in their place does
+// (.photo-info-viewer-fade-in-after-thumbnail-generation).
+// TL;DR: Most thumbnails that are made come within a fraction of a second, and the picture shown only for that looked
+// like a flicker.
+// Details: On a Mac that decodes HEVC in the page, a HEIF photo's small thumbnail came 1 to 3 frames after its row was
+// shown in the tree, and 100 to 220 ms after it among the rows of a folder just opened; a thumbnail in the cache comes
+// after one request to the main process. Those that take longer are those that the main process makes, 0.6 to 2
+// seconds each, and those that wait behind many others.
 @mixin generating-thumbnail-fade-in {
   opacity: 0;
   animation: fade-in 1s ease 1s forwards;
@@ -170,8 +178,8 @@
 // The box while its thumbnail is being made, or while it has none that the app can show: a picture, and the text that
 // says so under it, in the middle of the box. That of a thumbnail being made, a photo with an hourglass
 // (IconDataUrl.generatingThumbnail), starts to show once the thumbnail has been waited for 1 s, as most come within a
-// fraction of a second (generatingThumbnailDelayMs in photo-info-viewer.component.ts), and fades in over 1 s more;
-// that of none, a photo crossed out (IconDataUrl.noThumbnail), shows at once. Then nothing moves.
+// fraction of a second, and fades in over 1 s more (generating-thumbnail-fade-in, above); that of none, a photo crossed
+// out (IconDataUrl.noThumbnail), shows at once. Then nothing moves.
 // TL;DR: Nothing of it is in the template, and nothing of it moves, so that it costs nothing however many photos wait.
 // Details:
 // - The img shows the picture, with the text as its alt for screen readers. The text under it is the box's ::after,
@@ -254,7 +262,10 @@
   height: calc(var(--plm-indicator) * 0.84);
 }
 
-// As long as fadeInAfterGenerationMs of the component allows, with its late start.
+// A thumbnail that comes in place of the picture of one being made, whether or not that picture had started to show
+// (PhotoInfoViewerComponent): as long as fadeInAfterGenerationMs of the component allows, with its late start. Up to
+// 500 that come at once, and those that come as the tree scrolls, cost no more work than shown at once; 2,000 at once,
+// 120 ms more (docs/tasks/20261201_generating-thumbnail-indicator/STATUS.md).
 .photo-info-viewer-fade-in-after-thumbnail-generation {
   animation: fade-in 0.3s ease 0s;
 }
