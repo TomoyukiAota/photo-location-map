@@ -117,7 +117,9 @@ describe('makeThumbnailJpeg', function () {
 describe('the thumbnail of a CR3 photo, made from a JPEG that its camera wrote in it', function () {
   it('is of the size that the settings choose: from PRVW, of 1620x1080, up to 1,600 pixels, and from the JPEG as large as the photo above that', async () => {
     for (const [longerSide, size] of [[400, [400, 267]], [1600, [1600, 1067]], [2000, [2000, 1333]]] as const) {
-      const jpeg = await readCr3JpegForThumbnail(cr3Photo, longerSide);
+      // Read through a handle of the file, as the main process reads one that the page asks for.
+      const handle = await fs.promises.open(cr3Photo, 'r');
+      const jpeg = await readCr3JpegForThumbnail(handle, longerSide).finally(() => handle.close());
       assert(jpeg, `${longerSide}`);
       const pixels = await pixelsOf(await makeThumbnailJpeg(orientedJpegToDecode(jpeg), cr3Photo, longerSide));
       assert.deepStrictEqual([pixels.width, pixels.height], size, `${longerSide}`);

@@ -1,7 +1,7 @@
 import assert from 'assert';
 import { nativeImage } from 'electron';
 import * as fs from 'fs';
-import { open } from 'fs/promises';
+import { open, type FileHandle } from 'fs/promises';
 import * as os from 'os';
 import * as path from 'path';
 import { readCr3Container, readCr3Range } from '../../../src-main/cr3/cr3-container.js';
@@ -18,15 +18,24 @@ import { repositoryPath } from '../../test-util/repository.js';
  */
 const cameraPhoto = repositoryPath('test', 'e2e', 'fixtures', 'IMG_0028-without-sensor-data.CR3');
 
-/** The container of the CR3 file, with the JPEG of track 1. */
-async function containerOf(filePath: string, fullSizeJpeg = true) {
+/** What `read` gives of the CR3 file at `filePath`, read through a handle of it, as the main process reads a file that the page asks for. */
+async function through<T>(filePath: string, read: (handle: FileHandle) => Promise<T>): Promise<T> {
   const handle = await open(filePath, 'r');
   try {
-    return await readCr3Container(handle, { fullSizeJpeg });
+    return await read(handle);
   } finally {
     await handle.close();
   }
 }
+
+/** The container of the CR3 file, with the JPEG of track 1. */
+const containerOf = (filePath: string, fullSizeJpeg = true) => through(filePath, handle => readCr3Container(handle, { fullSizeJpeg }));
+
+/** The preview of the CR3 file at `filePath` (readCr3Preview). */
+const previewOf = (filePath: string, preferLarge: boolean) => through(filePath, handle => readCr3Preview(handle, preferLarge));
+
+/** The JPEG of the CR3 file at `filePath` that its thumbnail of `longerSide` pixels is made from (readCr3JpegForThumbnail). */
+const jpegForThumbnailOf = (filePath: string, longerSide: number) => through(filePath, handle => readCr3JpegForThumbnail(handle, longerSide));
 
 describe('A Canon CR3 photo as its camera wrote it, in the main process', () => {
   it('has the maker, shooting time, location, size and orientation of its metadata', async () => {
@@ -60,7 +69,7 @@ describe('A Canon CR3 photo as its camera wrote it, in the main process', () => 
   it('makes its thumbnails from PRVW up to 1,600 pixels, and from the JPEG as large as the photo above that', async () => {
     const lastModified = fs.statSync(cameraPhoto).mtime.toISOString();
     for (const [longerSide, length] of [[400, 155547], [1600, 155547], [1700, 1147111], [2000, 1147111]]) {
-      const jpeg = await readCr3JpegForThumbnail(cameraPhoto, longerSide);
+      const jpeg = await jpegForThumbnailOf(cameraPhoto, longerSide);
       assert(jpeg, `${longerSide}`);
       assert.strictEqual(jpeg.bytes.length, length, `${longerSide}`);
       assert.deepStrictEqual([...jpeg.bytes.subarray(0, 3)], [0xff, 0xd8, 0xff]);
@@ -176,11 +185,11 @@ describe('A Canon CR3 photo taken with HDR PQ, in the main process', () => {
 
   it('gives JPEGs of SDR made of them: THMB at Fast, PRVW otherwise, no larger than the thumbnail asked for', async () => {
     const cases = [
-      ['Fast', await readCr3Preview(hdrPhoto, false), [320, 214]],
-      ['High quality', await readCr3Preview(hdrPhoto, true), [1620, 1080]],
-      ['a thumbnail of 400 pixels', await readCr3JpegForThumbnail(hdrPhoto, 400), [400, 267]],
+      ['Fast', await previewOf(hdrPhoto, false), [320, 214]],
+      ['High quality', await previewOf(hdrPhoto, true), [1620, 1080]],
+      ['a thumbnail of 400 pixels', await jpegForThumbnailOf(hdrPhoto, 400), [400, 267]],
       // PRVW is the largest image that is decoded.
-      ['a thumbnail of 2,000 pixels', await readCr3JpegForThumbnail(hdrPhoto, 2000), [1620, 1080]],
+      ['a thumbnail of 2,000 pixels', await jpegForThumbnailOf(hdrPhoto, 2000), [1620, 1080]],
     ] as const;
     for (const [name, jpeg, size] of cases) {
       assert(jpeg, name);
@@ -256,8 +265,8 @@ describe('Canon CR3 photos in the main process', () => {
     const small = makeJpeg(16, 12);
     const large = makeJpeg(48, 32);
     const file = write(makeCr3Fixture({ small, large }));
-    const fast = await readCr3Preview(file, false);
-    const highQuality = await readCr3Preview(file, true);
+    const fast = await previewOf(file, false);
+    const highQuality = await previewOf(file, true);
     assert(fast);
     assert(highQuality);
     assert.deepStrictEqual(Buffer.from(fast.bytes), small.bytes);
@@ -274,7 +283,7 @@ describe('Canon CR3 photos in the main process', () => {
     assert(result.output.DateTimeOriginal instanceof Date);
     assert.strictEqual(result.output.latitude, undefined);
     assert.strictEqual(result.output.longitude, undefined);
-    assert.strictEqual(await readCr3Preview(file, false), null);
+    assert.strictEqual(await previewOf(file, false), null);
   });
 
   it('preserves the photo metadata when the GPS directory is outside its TIFF box', async () => {
@@ -290,7 +299,7 @@ describe('Canon CR3 photos in the main process', () => {
 
   it('leaves a preview already stored upright alone', async () => {
     const portrait = makeJpeg(32, 48);
-    const result = await readCr3Preview(write(makeCr3Fixture({ large: portrait })), true);
+    const result = await previewOf(write(makeCr3Fixture({ large: portrait })), true);
     assert(result);
     assert.deepStrictEqual(Buffer.from(result.bytes), portrait.bytes);
     assert.strictEqual(result.orientation, 1);
@@ -300,7 +309,7 @@ describe('Canon CR3 photos in the main process', () => {
     const small = makeJpeg(16, 12);
     const large = makeJpeg(48, 32);
     const truncated = { ...large, bytes: large.bytes.subarray(0, -2) };
-    const result = await readCr3Preview(write(makeCr3Fixture({ small, large: truncated })), true);
+    const result = await previewOf(write(makeCr3Fixture({ small, large: truncated })), true);
     assert(result);
     assert.deepStrictEqual(Buffer.from(result.bytes), small.bytes);
   });
@@ -311,7 +320,7 @@ describe('Canon CR3 photos in the main process', () => {
     const frame = large.bytes.indexOf(Buffer.from([0xff, 0xc0]));
     assert(frame >= 0);
     large.bytes[frame + 1] = 0xc3; // Lossless JPEG
-    const result = await readCr3Preview(write(makeCr3Fixture({ small, large })), true);
+    const result = await previewOf(write(makeCr3Fixture({ small, large })), true);
     assert(result);
     assert.deepStrictEqual(Buffer.from(result.bytes), small.bytes);
   });
@@ -327,7 +336,7 @@ describe('Canon CR3 photos in the main process', () => {
       const exif = await readExif(file);
       assert.strictEqual(exif.parse, 'ok');
       if (exif.parse === 'ok') assert(exif.output.DateTimeOriginal instanceof Date);
-      const preview = await readCr3Preview(file, true);
+      const preview = await previewOf(file, true);
       assert(preview);
       assert.deepStrictEqual(Buffer.from(preview.bytes), small.bytes);
     }
@@ -336,16 +345,16 @@ describe('Canon CR3 photos in the main process', () => {
   it('rejects an incomplete box or a different container', async () => {
     const truncated = write(makeCr3Fixture().subarray(0, -1));
     assert.notStrictEqual((await readExif(truncated)).parse, 'ok');
-    assert.strictEqual(await readCr3Preview(truncated, true), null);
+    assert.strictEqual(await previewOf(truncated, true), null);
     const otherFileType = write(makeCr3Fixture({ majorBrand: 'mp42' }));
     assert.notStrictEqual((await readExif(otherFileType)).parse, 'ok');
-    assert.strictEqual(await readCr3Preview(otherFileType, true), null);
+    assert.strictEqual(await previewOf(otherFileType, true), null);
   });
 
   it('does not take a Canon RAW movie for a still photo just because it has the same container brand', async () => {
     const file = write(makeCr3Fixture({ codec: 'CanonCRM', small: makeJpeg(16, 12) }));
     assert.notStrictEqual((await readExif(file)).parse, 'ok');
-    assert.strictEqual(await readCr3Preview(file, false), null);
+    assert.strictEqual(await previewOf(file, false), null);
   });
 
   describe('the JPEG that a thumbnail is made from', () => {
@@ -356,7 +365,7 @@ describe('Canon CR3 photos in the main process', () => {
     it('is the smallest that is at least as large as the thumbnail, or the largest where none is', async () => {
       const file = write(makeCr3Fixture({ small, large, full }));
       for (const [longerSide, jpeg] of [[10, small], [16, small], [17, large], [48, large], [49, full], [200, full]] as const) {
-        const result = await readCr3JpegForThumbnail(file, longerSide);
+        const result = await jpegForThumbnailOf(file, longerSide);
         assert(result, `${longerSide}`);
         assert.deepStrictEqual(Buffer.from(result.bytes), jpeg.bytes, `${longerSide}`);
         // The camera's orientation, as the JPEGs lie as the sensor does.
@@ -368,27 +377,26 @@ describe('Canon CR3 photos in the main process', () => {
     it('is the next larger, then the smaller ones from the largest, where the one that fits cannot be used', async () => {
       const cutShort = (jpeg: typeof full) => ({ ...jpeg, bytes: jpeg.bytes.subarray(0, -2) });
       const withoutPreview = write(makeCr3Fixture({ small, large: cutShort(large), full }));
-      assert.deepStrictEqual(Buffer.from((await readCr3JpegForThumbnail(withoutPreview, 17)).bytes), full.bytes);
+      assert.deepStrictEqual(Buffer.from((await jpegForThumbnailOf(withoutPreview, 17)).bytes), full.bytes);
       const withoutFullSize = write(makeCr3Fixture({ small, large, full: cutShort(full) }));
-      assert.deepStrictEqual(Buffer.from((await readCr3JpegForThumbnail(withoutFullSize, 49)).bytes), large.bytes);
+      assert.deepStrictEqual(Buffer.from((await jpegForThumbnailOf(withoutFullSize, 49)).bytes), large.bytes);
     });
 
     it('is not taken from track 1 where that holds HEVC, as in a photo taken with HDR PQ', async () => {
       const file = write(makeCr3Fixture({ large, full, fullCoding: 'HEVC' }));
       assert.strictEqual((await containerOf(file)).fullSizeJpeg, undefined);
-      assert.deepStrictEqual(Buffer.from((await readCr3JpegForThumbnail(file, 200)).bytes), large.bytes);
+      assert.deepStrictEqual(Buffer.from((await jpegForThumbnailOf(file, 200)).bytes), large.bytes);
     });
 
     it('is not taken from track 1 where the file ends before its sample, and the metadata are still read', async () => {
       const file = write(makeCr3Fixture({ large, full }).subarray(0, -10));
       assert.strictEqual((await containerOf(file)).fullSizeJpeg, undefined);
-      assert.deepStrictEqual(Buffer.from((await readCr3JpegForThumbnail(file, 200)).bytes), large.bytes);
+      assert.deepStrictEqual(Buffer.from((await jpegForThumbnailOf(file, 200)).bytes), large.bytes);
       assert.strictEqual((await readExif(file)).parse, 'ok');
     });
 
     it('is none where the file holds no JPEG that the page decodes', async () => {
-      assert.strictEqual(await readCr3JpegForThumbnail(write(makeCr3Fixture({ full, fullCoding: 'HEVC' })), 400), null);
-      assert.strictEqual(await readCr3JpegForThumbnail(path.join(directory, 'missing.CR3'), 400), null);
+      assert.strictEqual(await jpegForThumbnailOf(write(makeCr3Fixture({ full, fullCoding: 'HEVC' })), 400), null);
     });
   });
 });

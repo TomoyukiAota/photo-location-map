@@ -22,9 +22,11 @@ const exifr = /** @type {typeof import('exifr')} */ (/** @type {unknown} */ (exi
  * @param {Input} input
  * @param {Options} options
  * @param {(parser: import('exifr').Exifr) => Promise<T>} operation
+ * @param {import('fs/promises').FileHandle} [handle] A handle of the file at `input`, through which it is read: it is
+ *   not opened again, and the handle is left open.
  * @returns {Promise<T>}
  */
-async function withClosedReader(input, options, operation) {
+async function withClosedReader(input, options, operation, handle) {
   const parser = /** @type {FileBackedExifr} */ (new exifr.Exifr(
     /** @type {ConstructorParameters<typeof exifr.Exifr>[0]} */ (options),
   ));
@@ -35,7 +37,19 @@ async function withClosedReader(input, options, operation) {
     const isFilesystemPath = typeof input === 'string' && !input.startsWith('data:')
       && input.length <= 10000 && !input.includes('://');
     const FsReader = isFilesystemPath ? exifr.fileReaders.get('fs') : undefined;
-    if (FsReader) {
+    if (FsReader && handle) {
+      // TL;DR: exifr's FsReader reads through a handle that it has, and opens the file by its path only where it has
+      // none (open() and _readChunk() in exifr's src/file-readers/FsReader.mjs).
+      // Details: In chunks, as by default, as the whole file would be read by its path (readWhole()). Its close() would
+      // close the handle, which is the caller's: it does nothing, and the reader keeps the handle, so that a read after
+      // it does not open the file by its path either.
+      const reader = /** @type {any} */ (new FsReader(input, parser.options));
+      parser.file = reader;
+      reader.fh = handle;
+      reader.size = (await handle.stat()).size;
+      reader.close = () => Promise.resolve();
+      await reader.readChunked();
+    } else if (FsReader) {
       const reader = new FsReader(input, parser.options);
       parser.file = reader;
       shareClosePromise(reader);
@@ -136,16 +150,18 @@ async function parseWithRead(input, options, readFile) {
 }
 
 /**
+ * The thumbnail in the EXIF data of `input`, read through `handle` where it is given (withClosedReader()).
  * @param {Input} input
+ * @param {import('fs/promises').FileHandle} [handle]
  * @returns {Promise<Buffer | undefined>}
  */
-async function thumbnail(input) {
+async function thumbnail(input, handle) {
   // The library exports these exact defaults, although its declarations omit them.
   const { thumbnailOnlyOptions } = /** @type {typeof exifr & {thumbnailOnlyOptions: Options}} */ (exifr);
   return withClosedReader(input, thumbnailOnlyOptions, async parser => {
     const bytes = await parser.extractThumbnail();
     return bytes ? Buffer.from(bytes) : undefined;
-  });
+  }, handle);
 }
 
 /**
