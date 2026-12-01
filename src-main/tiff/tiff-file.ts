@@ -555,15 +555,16 @@ export function exifThumbnailOf(structure: TiffStructure): TiffJpeg | undefined 
 }
 
 /**
- * The JPEG that the TIFF file at `filePath` holds as its thumbnail (exifThumbnailOf), which a place
- * shows as a JPEG photo's EXIF thumbnail; undefined for a TIFF file without one, and null for a file that is not a
- * TIFF file, whatever its name says, or whose directories cannot be read, which exifr may read as it did before.
+ * The JPEG that the TIFF file at `filePath` holds as its thumbnail (exifThumbnailOf), read through `opened` where it is
+ * given, which is left open, which a place shows as a JPEG photo's EXIF thumbnail; undefined for a TIFF file without
+ * one, and null for a file that is not a TIFF file, whatever its name says, or whose directories cannot be read, which
+ * exifr may read as it did before.
  * TL;DR: Read here rather than by exifr, which looks only in the first 64 KB of the file for its thumbnail, and only
  * in the second page: it threw for the directories after the pixels, as libtiff and ImageIO write them, and gave the
  * file's first 64 KB as the thumbnail of a file with a second page of another kind.
  */
-export async function tiffExifThumbnail(filePath: string): Promise<Buffer | undefined | null> {
-  const handle = await open(filePath, 'r');
+export async function tiffExifThumbnail(filePath: string, opened?: FileHandle): Promise<Buffer | undefined | null> {
+  const handle = opened ?? await open(filePath, 'r');
   try {
     const structure = await readTiffStructure(handle);
     if (!structure)
@@ -571,7 +572,8 @@ export async function tiffExifThumbnail(filePath: string): Promise<Buffer | unde
     const jpeg = exifThumbnailOf(structure);
     return jpeg ? await readAt(handle, jpeg.offset, jpeg.length) : undefined;
   } finally {
-    await handle.close();
+    if (!opened)
+      await handle.close();
   }
 }
 

@@ -2,7 +2,8 @@ import assert from 'assert';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { isWithinRealFolder, respondToPhotoFileRequest, showablePath, showablePathIn } from '../../../src-main/file-server/photo-files.js';
+import { openShowable, respondToPhotoFileRequest } from '../../../src-main/file-server/photo-files.js';
+import { openShowableIn } from '../../../src-main/file-server/showable-file.js';
 import { forgetUserChosenFolders, rememberUserChosenFolder } from '../../../src-main/ipc/user-chosen-folders.js';
 import {
   exifThumbnailOrientationOf, exifThumbnailUrl, madeThumbnailUrl, photoFilePathOf, photoFileUrl,
@@ -42,7 +43,7 @@ describe('The photos of the main window\'s page (in main process)', () => {
 
   /** The answer to a request of the page, as protocol.handle gives it, with only what the handler reads. */
   const respond = (url: string, method = 'GET') => respondToPhotoFileRequest({ url, method } as Request,
-    filePath => showablePathIn(filePath, [opened, cache]));
+    filePath => openShowableIn(filePath, [opened, cache]));
 
   /** Makes a link, or skips the test where links cannot be made, as on Windows without the right to. */
   function link(context: Mocha.Context, target: string, at: string, kind: 'file' | 'folder'): void {
@@ -65,15 +66,21 @@ describe('The photos of the main window\'s page (in main process)', () => {
       assert.strictEqual(photoFilePathOf(url), undefined, url);
   });
 
-  it('answers a photo of an opened folder, and a thumbnail that the app made', async () => {
+  it('answers a photo of an opened folder, and a thumbnail that the app made, with the headers that Chromium gave them', async () => {
     const shown = await respond(photoFileUrl(photo));
     assert.strictEqual(shown.status, 200);
     assert.strictEqual(await shown.text(), 'photo');
-    assert.match(shown.headers.get('content-type') ?? '', /^image\/jpeg/);
+    assert.strictEqual(shown.headers.get('content-type'), 'image/jpeg');
+    assert.strictEqual(shown.headers.get('last-modified'), fs.statSync(photo).mtime.toUTCString());
 
     const thumbnail = await respond(photoFileUrl(path.join(cache, 'IMG_0002.HEIC.plm.jpg')));
     assert.strictEqual(thumbnail.status, 200);
     assert.strictEqual(await thumbnail.text(), 'thumbnail');
+    assert.strictEqual(thumbnail.headers.get('content-type'), 'image/jpeg');
+
+    const png = path.join(opened, 'day 1', 'scan.PNG');
+    fs.writeFileSync(png, 'png');
+    assert.strictEqual((await respond(photoFileUrl(png))).headers.get('content-type'), 'image/png');
   });
 
   it('lets the app\'s page alone read what it answers, for the search for faces', async () => {
@@ -83,7 +90,7 @@ describe('The photos of the main window\'s page (in main process)', () => {
     assert.strictEqual((await respond(photoFileUrl(secret))).headers.get('access-control-allow-origin'), null);
     // In live reload, the page is ng serve's, whatever origin a request names.
     const request = { url: photoFileUrl(photo), method: 'GET', headers: new Headers({ Origin: 'https://example.com' }) } as Request;
-    const devServerAnswer = await respondToPhotoFileRequest(request, filePath => showablePathIn(filePath, [opened]), 'http://localhost:4200');
+    const devServerAnswer = await respondToPhotoFileRequest(request, filePath => openShowableIn(filePath, [opened]), 'http://localhost:4200');
     assert.strictEqual(devServerAnswer.headers.get('access-control-allow-origin'), 'http://localhost:4200');
   });
 
@@ -141,35 +148,31 @@ describe('The photos of the main window\'s page (in main process)', () => {
     link(this, opened, linkedFolder, 'folder');
 
     const shown = await respondToPhotoFileRequest({ url: photoFileUrl(path.join(linkedFolder, 'day 1', 'IMG #1 50%.jpg')), method: 'GET' } as Request,
-      filePath => showablePathIn(filePath, [linkedFolder]));
+      filePath => openShowableIn(filePath, [linkedFolder]));
     assert.strictEqual(shown.status, 200);
     assert.strictEqual(await shown.text(), 'photo');
   });
 
-  it('compares real paths by their case, so that a sibling whose name differs in case only is another folder, on every system', () => {
-    // A real path has the case of the file system. One that folded case, as macOS's and Windows's comparisons of the
-    // opened folders do, would take a sibling on a case-sensitive volume, such as one of APFS, for the opened folder.
-    const opened = path.join(path.sep, 'Volumes', 'Case', 'Photos');
-    assert.strictEqual(isWithinRealFolder(path.join(path.sep, 'Volumes', 'Case', 'photos', 'secret.jpg'), opened), false);
-    assert.strictEqual(isWithinRealFolder(path.join(path.sep, 'Volumes', 'Case', 'PHOTOS'), opened), false);
-    assert.strictEqual(isWithinRealFolder(path.join(opened, 'a.jpg'), opened), true);
-    assert.strictEqual(isWithinRealFolder(opened, opened), true);
-    assert.strictEqual(isWithinRealFolder(`${opened}2${path.sep}a.jpg`, opened), false);
-  });
+  it('answers the photo and the EXIF thumbnail of the file that was checked, read through its handle, wherever its path leads then', async function () {
+    // The main process read them by the path after the check, where another program could have put a link in between.
+    link(this, secret, path.join(root, 'a link can be made'), 'file');
+    /** Opens the photo at `filePath` as the page may, then replaces it with a link to a file of another folder. */
+    const openThenSwap = async (filePath: string) => {
+      const file = await openShowableIn(filePath, [opened]);
+      fs.renameSync(filePath, `${filePath} before`);
+      fs.symlinkSync(secret, filePath, 'file');
+      return file;
+    };
+    const photoToSwap = path.join(opened, 'day 1', 'photo to swap.JPG');
+    fs.copyFileSync(camerasPhoto, photoToSwap);
+    const answer = await respondToPhotoFileRequest({ url: photoFileUrl(photoToSwap), method: 'GET' } as Request, openThenSwap);
+    assert.deepStrictEqual(Buffer.from(await answer.arrayBuffer()), fs.readFileSync(camerasPhoto));
 
-  it('takes the case of a path as the file system does: one folder in any case where it ignores case, two where not', async () => {
-    const folder = path.join(root, 'Case');
-    fs.mkdirSync(folder);
-    fs.writeFileSync(path.join(folder, 'a.jpg'), 'photo');
-    const ignoresCase = fs.existsSync(path.join(root, 'case'));
-    if (ignoresCase) {
-      assert.strictEqual(await showablePathIn(path.join(root, 'case', 'A.JPG'), [folder]), fs.realpathSync.native(path.join(folder, 'a.jpg')));
-    } else {
-      fs.mkdirSync(path.join(root, 'case'));
-      fs.writeFileSync(path.join(root, 'case', 'secret.jpg'), 'not to be shown');
-      assert.strictEqual(await showablePathIn(path.join(root, 'case', 'secret.jpg'), [folder]), undefined);
-      assert.strictEqual(await showablePathIn(path.join(folder, 'a.jpg'), [folder]), fs.realpathSync.native(path.join(folder, 'a.jpg')));
-    }
+    const thumbnailToSwap = path.join(opened, 'day 1', 'thumbnail to swap.JPG');
+    fs.copyFileSync(camerasPhoto, thumbnailToSwap);
+    const thumbnail = await respondToPhotoFileRequest({ url: exifThumbnailUrl(thumbnailToSwap, 1, 0), method: 'GET' } as Request, openThenSwap);
+    assert.strictEqual(thumbnail.status, 200, 'The thumbnail of the photo, not of the file of the link, which has none.');
+    assert.deepStrictEqual([...new Uint8Array(await thumbnail.arrayBuffer()).subarray(0, 2)], [0xff, 0xd8]);
   });
 
   it('only reads', async () => {
@@ -179,11 +182,16 @@ describe('The photos of the main window\'s page (in main process)', () => {
   it('lets the page show the files of the folders that the user opened', async () => {
     // The thumbnail cache is the user's own here (PLM_TEST_ROOT is not set), so it is left alone: the tests above take
     // a cache of their own, and the e2e suite shows the thumbnails of its profile's.
+    const pathOf = async (filePath: string) => {
+      const file = await openShowable(filePath);
+      await file?.handle.close();
+      return file?.path;
+    };
     forgetUserChosenFolders();
-    assert.strictEqual(await showablePath(photo), undefined);
+    assert.strictEqual(await pathOf(photo), undefined);
     rememberUserChosenFolder(opened);
     // The native real path, as fs.promises.realpath gives it: on Windows, with a short name of a folder (RUNNER~1) long.
-    assert.strictEqual(await showablePath(photo), fs.realpathSync.native(photo));
-    assert.strictEqual(await showablePath(secret), undefined);
+    assert.strictEqual(await pathOf(photo), fs.realpathSync.native(photo));
+    assert.strictEqual(await pathOf(secret), undefined);
   });
 });
