@@ -7,19 +7,31 @@ import { yunetInputSize } from './yunet';
 /**
  * Where the search for faces takes a photo's image from, by what the page can decode of it:
  * - 'photo': a JPEG or PNG file itself, the most detail, decoded down to the size that the detector takes.
- * - 'generatedThumbnail': the thumbnail that the app makes of a HEIF file, which the page cannot show as it is: 400
+ * - 'heifThumbnail': the thumbnail that the app makes of a HEIF file, which the page cannot show as it is: 400
  *   pixels in high quality, the file's own small thumbnail, 320 pixels or more, in fast (src/app/heif-thumbnail/).
- * - 'exifThumbnail': the thumbnail in the photo's EXIF data, as of a TIFF file, which the page cannot decode either:
- *   160 pixels, in which only larger faces are found.
+ * - 'tiffThumbnail': the thumbnail that the app makes of a TIFF file, which Chromium does not decode, from a JPEG that
+ *   the main process reads of the file or makes of its image, turned as the file's orientation says
+ *   (src/app/jpeg-png-thumbnail/): of the size that the settings choose in high quality, 400 pixels by default, and 400
+ *   pixels in fast. Where the app makes none, as in fast of a file that holds a thumbnail, which a place shows
+ *   instead, or none could be made, the thumbnail in its EXIF data, as Photoshop's of 160 pixels, in which only larger
+ *   faces are found.
+ * - 'exifThumbnail': the thumbnail in the photo's EXIF data, of a photo of another kind, which the page cannot decode
+ *   itself.
  * - 'none': a photo of which the page has no image.
+ * TL;DR: A thumbnail of 400 pixels finds the faces that the photo itself does.
+ * Details: In the test of 71 photos that chose the detector, YuNet found faces in 31 of the 32 with faces, and in 2 of
+ * the 39 without, in images of 400 pixels as in images of 800; in images of 160 pixels, in 26 and in 3
+ * (docs/tasks/20261121_face-search/STATUS.md). The detector enlarges a smaller image to its input (letterboxScale).
  */
-export type FaceSearchImageKind = 'photo' | 'generatedThumbnail' | 'exifThumbnail' | 'none';
+export type FaceSearchImageKind = 'photo' | 'heifThumbnail' | 'tiffThumbnail' | 'exifThumbnail' | 'none';
 
 export function faceSearchImageKindOf(photo: Photo): FaceSearchImageKind {
   if (FilenameExtension.isDisplayableInBrowser(photo.filenameExtension))
     return 'photo';
   if (FilenameExtension.isThumbnailGenerationAvailable(photo.filenameExtension))
-    return 'generatedThumbnail';
+    return 'heifThumbnail';
+  if (FilenameExtension.isTiff(photo.filenameExtension))
+    return 'tiffThumbnail';
   return photo.exif?.thumbnail ? 'exifThumbnail' : 'none';
 }
 

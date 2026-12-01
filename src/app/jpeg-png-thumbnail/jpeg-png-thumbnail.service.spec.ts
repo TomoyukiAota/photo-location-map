@@ -280,6 +280,31 @@ describe('JpegPngThumbnailService', () => {
     expect(saved).toEqual([]);
   });
 
+  it('says whether it makes the thumbnail of a photo asked for: not of one whose EXIF thumbnail a place shows, nor of another folder\'s', async () => {
+    // At Fast, a place shows the thumbnail that a TIFF file holds as Photoshop writes one, and the app makes none.
+    quality.set('fast');
+    const [scan, photoshop] = [photoAt('/photos/scan.tif'), photoAt('/photos/photoshop.tif', exifWithThumbnail(160, 120))];
+    service.prepare([scan, photoshop]);
+
+    expect(service.watch(scan.path)).toBe(true);
+    // While it is looked up, and once it is made.
+    expect(service.watch(scan.path)).toBe(true);
+    await pass();
+    expect(service.stateOf(scan.path)).toEqual({ kind: 'cached', filePath: '/cache/photos/scan.tif.plm.jpg', longerSide: 400 });
+    expect(service.watch(scan.path)).toBe(true);
+    expect(service.watch(photoshop.path)).toBe(false);
+    expect(service.watch('/elsewhere/scan.tif')).toBe(false);
+    await pass();
+    expect(readTiff).toEqual([[scan.path, 400]]);
+
+    // Where the page cannot make thumbnails, it shows what it shows of one that could not be made.
+    service.reset();
+    canMake = false;
+    service.prepare([scan]);
+    expect(service.watch(scan.path)).toBe(true);
+    expect(service.stateOf(scan.path)).toEqual({ kind: 'photoItself' });
+  });
+
   it('shows a CR3 photo without a JPEG that the page decodes as it is, as one taken with HDR PQ, and keeps nothing of it', async () => {
     const photo = photoAt('/photos/HDR-PQ.CR3');
     readingCr3.set(photo.path, Promise.resolve(null));

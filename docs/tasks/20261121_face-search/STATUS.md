@@ -156,3 +156,37 @@ dialog's edge, and for two of the dialog's lines to go.
   as each thumbnail is made.
 - The line that said that the faces are looked for on this computer only, and that nothing about them is sent, is
   gone. The search itself is the same: nothing about the faces leaves the computer.
+
+## TIFF photos in the thumbnails that the app makes (2026-12-01)
+
+The search looked at a TIFF photo in its EXIF thumbnail only, as Chromium decodes no TIFF. Most TIFF files hold none,
+as those that Photos, Lightroom and the cameras of drones write, so they were deselected as photos that could not be
+looked at. Since the app makes the thumbnails of TIFF photos (`docs/tasks/20261201_tiff-thumbnails/STATUS.md`), the
+search looks at a TIFF photo in that thumbnail, as at a HEIF photo in the one that the app makes of it
+(`face-search-image.ts`).
+
+- A JPEG or PNG photo is looked at in its whole file, decoded through an img element, turned as its EXIF data say, and
+  scaled down to 640 pixels on its longer side, the detector's input. A TIFF photo is looked at in the thumbnail that
+  `JpegPngThumbnailService` makes of a JPEG that the main process reads of the file or makes of its image, turned as
+  the file's orientation says: of the size that the settings choose at High quality, 400 pixels by default, and of
+  400 at Fast. In the test of 71 photos above, YuNet found faces in the same photos in images of 400 pixels as in
+  images of 800. A photo whose thumbnail is in the cache, as one that a place showed, is looked at in it, without its
+  file being decoded again.
+- The search asks for a TIFF photo's thumbnail when one of its two lanes comes to the photo, as a place that shows the
+  photo asks for it, and waits for it: two are made for the search at a time, not those of every selected TIFF photo
+  at once. They are kept in the cache, from which the folder tree shows them.
+- Where the app makes no thumbnail, as at Fast of a TIFF file that holds one, which a place shows as it is, or where
+  none could be made, the search looks at the thumbnail in the EXIF data, as before: Photoshop's, of 160 pixels.
+- The search asks again for a thumbnail each time it looks whether it is made. The services forget the thumbnails when
+  the settings of their quality or size are saved, and the places that show a photo ask for its thumbnail again, but
+  nothing asked again for a photo that no place shows: a HEIF photo waited until Cancel then.
+- It looks every 25 ms, where it looked every 250 ms. A TIFF photo's thumbnail in the cache is there once the app has
+  looked it up, a few milliseconds after the search asks for it, but each photo waited a whole interval. On an Apple
+  M5 that ran other work too, the search of 60 TIFF photos of 640x511 took 7.4 to 8.4 s at 250 ms, whether their
+  thumbnails were in the cache or were made. At 25 ms, it took 1.5 to 2.2 s with them in the cache and 2.4 to 3.2 s
+  with them to make, against 1.3 to 2.2 s for 60 JPEG photos of the same image in the same runs. A look reads the
+  thumbnail's state and asks for it again, which costs next to nothing.
+- YuNet finds the faces of the astronauts of the end-to-end case on their side and upside down too: 0.77 to 0.86,
+  against 0.93 to 0.94 upright, in images of 160 to 640 pixels, measured in Node.js with the app's model and ONNX
+  Runtime Web. So that case does not tell whether a TIFF photo is turned; the case of the thumbnails of TIFF photos
+  does ("a TIFF photo shows a thumbnail that the app makes of its image").
