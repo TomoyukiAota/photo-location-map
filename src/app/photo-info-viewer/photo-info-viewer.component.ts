@@ -36,7 +36,9 @@ interface Thumbnail {
   /**
    * What a screen reader says of the image that says that the thumbnail is being made, or that the photo has none, as
    * the text under it says (photo-info-viewer.component.scss); for an image that cannot be loaded, what is shown in its
-   * place: why, for a file whose path is too long for Windows.
+   * place: why, for a file whose path is too long for Windows. Null for an image of the photo, which tells a screen
+   * reader nothing in a row of the tree and in a popup, which have the photo's name beside it, and the photo's file
+   * name in a tile of a cluster's popup, which has none (the template).
    */
   readonly alt: string | null;
   /** What the log says about such a file. */
@@ -147,6 +149,10 @@ File path of generated thumbnail is "${thumbnailFilePath}"
  *   rather than opening the file.
  * - The template is used in the tree and in the cluster's popup. Leaflet makes a marker's popup itself, so the map
  *   makes that popup's component outside any template (src/app/map/leaflet-map/leaflet-content.service.ts).
+ * - A screen reader is told nothing of the thumbnail of a photo in a row of the tree or in a popup, which have the
+ *   photo's name beside it and the Open File button for what its click does, and the photo's file name in a tile, which
+ *   shows no name. The image that stands in for a thumbnail being made, or for none, says so (Thumbnail.alt). The click
+ *   that opens the file is the box's rather than the image's, for the reason in onThumbnailClick().
  * - Nothing that has to last is kept here: how far the thumbnail is turned is in ThumbnailRotationService, the
  *   thumbnail of a HEIF photo in HeifThumbnailService, that which the app makes of a JPEG or PNG photo, or of a CR3
  *   photo at High quality, in JpegPngThumbnailService, the JPEG that the camera wrote in a CR3 photo, shown as it is,
@@ -444,9 +450,20 @@ export class PhotoInfoViewerComponent {
     this.undecodableThumbnailService.add(exifThumbnail);
   }
 
-  protected onThumbnailClick(): void {
-    // In a tile, the click chooses the tile, which the cluster's viewer handles.
-    if (this.place() === 'leaflet-map-tile')
+  /**
+   * A click on the thumbnail of a row of the tree or of a popup, which opens the file, as the Open File button does; that
+   * on a tile's goes to the tile, which the click chooses.
+   * TL;DR: The listener is on the box of the thumbnail rather than on its image, so that a screen reader is told nothing
+   * of the image of a photo: Chromium keeps an image that has a listener of its own in its accessibility tree, without a
+   * name, even with alt="".
+   * Details: Seen in Chromium 156 (Electron 45), through CDP's Accessibility.getFullAXTree: an img with alt="" is left
+   * out of the tree, but kept as an image with an empty name when the img has a listener for clicks, and left out when
+   * only an element around it has one. A click on the room in the box around the image, or on the text under an image
+   * that stands in for a thumbnail, which is the box's ::after, is the box's own, and opens nothing, as before the
+   * listener moved (docs/tasks/20261201_thumbnails-for-screen-readers/STATUS.md).
+   */
+  protected onThumbnailClick(event: MouseEvent): void {
+    if (event.target === event.currentTarget)
       return;
 
     const photo = this.photo();
