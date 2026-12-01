@@ -207,8 +207,8 @@
     "appearance": {
       "title": "المظهر",
       "showStatusBar": "إظهار شريط الحالة",
-      "groupPhotoMarkers": "تجميع علامات الصور",
-      "autoOpenSinglePhotoAfterZoomIn": "إظهار الصورة تلقائيًا بعد التكبير إذا كانت هناك علامة صورة واحدة فقط",
+      "groupPhotoMarkers": "تجميع دبابيس الصور",
+      "autoOpenSinglePhotoAfterZoomIn": "إظهار الصورة تلقائيًا بعد التكبير إذا كان هناك دبوس صورة واحد فقط",
       "stickyFolders": {
         "title": "المجلدات المثبتة",
         "description": "إعدادات عرض المجلدات الأصلية أثناء تمرير شجرة المجلدات.",

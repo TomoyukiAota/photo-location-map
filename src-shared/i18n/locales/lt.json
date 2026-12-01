@@ -207,8 +207,8 @@
     "appearance": {
       "title": "Išvaizda",
       "showStatusBar": "Rodyti būsenos juostą",
-      "groupPhotoMarkers": "Grupuoti nuotraukų žymeklius",
-      "autoOpenSinglePhotoAfterZoomIn": "Priartinus automatiškai rodyti nuotrauką, jei yra tik vienas nuotraukos žymeklis",
+      "groupPhotoMarkers": "Grupuoti nuotraukų smeigtukus",
+      "autoOpenSinglePhotoAfterZoomIn": "Priartinus automatiškai rodyti nuotrauką, jei yra tik vienas nuotraukos smeigtukas",
       "stickyFolders": {
         "title": "Prisegti aplankai",
         "description": "Aukštesnio lygio aplankų rodymo nustatymai slenkant aplankų medį.",

@@ -207,8 +207,8 @@
     "appearance": {
       "title": "Wygląd",
       "showStatusBar": "Pokaż pasek stanu",
-      "groupPhotoMarkers": "Grupuj znaczniki zdjęć",
-      "autoOpenSinglePhotoAfterZoomIn": "Automatycznie pokazuj zdjęcie po przybliżeniu mapy, jeśli jest tylko jeden znacznik zdjęcia",
+      "groupPhotoMarkers": "Grupuj pinezki zdjęć",
+      "autoOpenSinglePhotoAfterZoomIn": "Automatycznie pokazuj zdjęcie po przybliżeniu mapy, jeśli jest tylko jedna pinezka zdjęcia",
       "stickyFolders": {
         "title": "Przypięte foldery",
         "description": "Ustawienia wyświetlania folderów nadrzędnych podczas przewijania drzewa folderów.",

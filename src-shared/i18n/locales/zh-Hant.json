@@ -207,8 +207,8 @@
     "appearance": {
       "title": "外觀",
       "showStatusBar": "顯示狀態列",
-      "groupPhotoMarkers": "將相片標記分組",
-      "autoOpenSinglePhotoAfterZoomIn": "放大地圖後，若只有一個相片標記，就自動顯示該相片",
+      "groupPhotoMarkers": "將相片圖釘分組",
+      "autoOpenSinglePhotoAfterZoomIn": "放大地圖後，若只有一個相片圖釘，就自動顯示該相片",
       "stickyFolders": {
         "title": "置頂資料夾",
         "description": "捲動資料夾樹狀結構時顯示上層資料夾的設定。",

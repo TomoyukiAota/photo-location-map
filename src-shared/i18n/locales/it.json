@@ -207,8 +207,8 @@
     "appearance": {
       "title": "Aspetto",
       "showStatusBar": "Mostra la barra di stato",
-      "groupPhotoMarkers": "Raggruppa i marcatori delle foto",
-      "autoOpenSinglePhotoAfterZoomIn": "Mostra automaticamente la foto dopo aver ingrandito la mappa se c’è un solo marcatore di foto",
+      "groupPhotoMarkers": "Raggruppa i segnaposto delle foto",
+      "autoOpenSinglePhotoAfterZoomIn": "Mostra automaticamente la foto dopo aver ingrandito la mappa se c’è un solo segnaposto di foto",
       "stickyFolders": {
         "title": "Cartelle fisse",
         "description": "Impostazioni per mostrare le cartelle superiori durante lo scorrimento dell’albero delle cartelle.",

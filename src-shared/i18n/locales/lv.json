@@ -207,8 +207,8 @@
     "appearance": {
       "title": "Izskats",
       "showStatusBar": "Rādīt statusa joslu",
-      "groupPhotoMarkers": "Grupēt fotoattēlu marķierus",
-      "autoOpenSinglePhotoAfterZoomIn": "Pēc tuvināšanas automātiski rādīt fotoattēlu, ja ir tikai viens fotoattēla marķieris",
+      "groupPhotoMarkers": "Grupēt fotoattēlu spraudītes",
+      "autoOpenSinglePhotoAfterZoomIn": "Pēc tuvināšanas automātiski rādīt fotoattēlu, ja ir tikai viena fotoattēla spraudīte",
       "stickyFolders": {
         "title": "Piespraustās mapes",
         "description": "Iestatījumi vecākmapju rādīšanai, ritinot mapju koku.",
