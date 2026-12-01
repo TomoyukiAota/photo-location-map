@@ -3,7 +3,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { Logger } from '../../../../src-shared/log/logger';
 import { SettingsDialogComponent, SettingsDialogData, SettingsTabId } from '../settings-dialog.component';
 
-/** Opens the Settings dialog: from the menu, on its first tab, or on another, as from the status bar of thumbnails. */
+/** Opens the Settings dialog: from the menu, on its first tab, or on another that the caller chooses. */
 @Service()
 export class SettingsDialogService {
   private readonly dialog = inject(MatDialog);

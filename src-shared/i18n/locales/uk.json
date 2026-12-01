@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "Відкрити папку",
-    "cannotOpenWhileGeneratingThumbnails": "Не можна відкрити папку, доки створюються мініатюри.",
     "openFolderToSeePhotos": "Відкрийте папку, щоб побачити, де було зроблено фотографії.",
     "sort": {
       "title": "Сортування",
@@ -180,26 +179,6 @@
     "loaded": "Завантажено файлів: {{count}}.",
     "withLocationData": "Файлів із даними про місцезнаходження: {{count}}.",
     "total": "Усього"
-  },
-  "thumbnailGeneration": {
-    "generating": "Створення мініатюр для файлів HEIF...",
-    "fasterInSettings": "Щоб вони показувалися раніше, <settingsLink>виберіть «Пріоритет продуктивності програми» в параметрах</settingsLink>.",
-    "completed": "Мініатюри для файлів HEIF створено.",
-    "finishedWithErrors": "Створення мініатюр для файлів HEIF завершилося з помилками.",
-    "showDetails": "Показати подробиці",
-    "processed": "Оброблено файлів: {{processed}} із {{total}}.",
-    "processedWithErrors": "Оброблено файлів: {{processed}} із {{total}}, з помилками.",
-    "seeFilesWithErrors": "Натисніть тут, щоб побачити файли з помилками.",
-    "seeFilesWithErrorsTitle": "Показати файли з помилками",
-    "closeStatusBar": "Закрити рядок стану створення мініатюр",
-    "errorDialog": {
-      "message": "Не вдалося створити мініатюри для таких файлів (усього {{count}}):",
-      "filter": "Фільтр",
-      "number": "№",
-      "file": "Файл",
-      "openFile": "Відкрити файл",
-      "openFolder": "Відкрити папку"
-    }
   },
   "faceSearch": {
     "looking": "Виявлення облич...",

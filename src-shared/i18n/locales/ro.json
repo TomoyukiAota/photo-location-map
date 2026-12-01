@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "Deschide dosar",
-    "cannotOpenWhileGeneratingThumbnails": "Nu se poate deschide un dosar în timp ce se creează miniaturile.",
     "openFolderToSeePhotos": "Deschideți un dosar pentru a vedea unde au fost făcute pozele.",
     "sort": {
       "title": "Sortează",
@@ -180,26 +179,6 @@
     "loaded": "Fișiere încărcate: {{count}}.",
     "withLocationData": "Fișiere cu date de localizare: {{count}}.",
     "total": "Total"
-  },
-  "thumbnailGeneration": {
-    "generating": "Se creează miniaturile fișierelor HEIF...",
-    "fasterInSettings": "Pentru a le afișa mai devreme, <settingsLink>alegeți „Prioritate performanței aplicației” în setări</settingsLink>.",
-    "completed": "Miniaturile fișierelor HEIF au fost create.",
-    "finishedWithErrors": "Crearea miniaturilor fișierelor HEIF s-a încheiat cu erori.",
-    "showDetails": "Afișează detaliile",
-    "processed": "Fișiere procesate: {{processed}} din {{total}}.",
-    "processedWithErrors": "Fișiere procesate: {{processed}} din {{total}}, cu erori.",
-    "seeFilesWithErrors": "Faceți clic aici pentru a vedea fișierele cu erori.",
-    "seeFilesWithErrorsTitle": "Vezi fișierele cu erori",
-    "closeStatusBar": "Închide bara de stare a creării miniaturilor",
-    "errorDialog": {
-      "message": "Nu s-au putut crea miniaturile următoarelor fișiere ({{count}} în total):",
-      "filter": "Filtrează",
-      "number": "Nr.",
-      "file": "Fișier",
-      "openFile": "Deschide fișierul",
-      "openFolder": "Deschide dosarul"
-    }
   },
   "faceSearch": {
     "looking": "Se detectează fețe...",

@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "Otvori mapu",
-    "cannotOpenWhileGeneratingThumbnails": "Mapu nije moguće otvoriti dok se izrađuju minijature.",
     "openFolderToSeePhotos": "Otvorite mapu da biste vidjeli gdje su fotografije snimljene.",
     "sort": {
       "title": "Razvrstaj",
@@ -180,26 +179,6 @@
     "loaded": "Učitane datoteke: {{count}}.",
     "withLocationData": "Datoteke s podacima o lokaciji: {{count}}.",
     "total": "Ukupno"
-  },
-  "thumbnailGeneration": {
-    "generating": "Izrada minijatura za datoteke HEIF...",
-    "fasterInSettings": "Da bi se prikazale ranije, <settingsLink>odaberite „Prednost performansama aplikacije” u postavkama</settingsLink>.",
-    "completed": "Minijature za datoteke HEIF su izrađene.",
-    "finishedWithErrors": "Izrada minijatura za datoteke HEIF završila je s pogreškama.",
-    "showDetails": "Prikaži pojedinosti",
-    "processed": "Obrađene datoteke: {{processed}} od {{total}}.",
-    "processedWithErrors": "Obrađene datoteke: {{processed}} od {{total}}, s pogreškama.",
-    "seeFilesWithErrors": "Kliknite ovdje da biste vidjeli datoteke s pogreškama.",
-    "seeFilesWithErrorsTitle": "Prikaži datoteke s pogreškama",
-    "closeStatusBar": "Zatvori statusnu traku izrade minijatura",
-    "errorDialog": {
-      "message": "Nije bilo moguće izraditi minijature za sljedeće datoteke (ukupno {{count}}):",
-      "filter": "Filtriraj",
-      "number": "Br.",
-      "file": "Datoteka",
-      "openFile": "Otvori datoteku",
-      "openFolder": "Otvori mapu"
-    }
   },
   "faceSearch": {
     "looking": "Otkrivanje lica...",

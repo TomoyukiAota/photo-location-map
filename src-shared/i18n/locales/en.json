@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "Open Folder",
-    "cannotOpenWhileGeneratingThumbnails": "Cannot open a folder when generating thumbnails.",
     "openFolderToSeePhotos": "Please open a folder to see where photos were taken.",
     "sort": {
       "title": "Sort",
@@ -180,26 +179,6 @@
     "loaded": "Loaded {{count}} files.",
     "withLocationData": "{{count}} files have location data.",
     "total": "Total"
-  },
-  "thumbnailGeneration": {
-    "generating": "Generating thumbnails for HEIF files...",
-    "fasterInSettings": "To show them sooner, <settingsLink>choose “Prefer app performance” in Settings</settingsLink>.",
-    "completed": "Completed generating thumbnails for HEIF files.",
-    "finishedWithErrors": "Finished generating thumbnails for HEIF files with errors.",
-    "showDetails": "Show Details",
-    "processed": "Processed {{processed}} out of {{total}} files.",
-    "processedWithErrors": "Processed {{processed}} out of {{total}} files with errors.",
-    "seeFilesWithErrors": "Click here to see the files with errors.",
-    "seeFilesWithErrorsTitle": "See the files with errors",
-    "closeStatusBar": "Close Thumbnail Generation Status Bar",
-    "errorDialog": {
-      "message": "Failed to generate thumbnails for the following {{count}} files:",
-      "filter": "Filter",
-      "number": "No.",
-      "file": "File",
-      "openFile": "Open File",
-      "openFolder": "Open Folder"
-    }
   },
   "faceSearch": {
     "looking": "Detecting faces...",

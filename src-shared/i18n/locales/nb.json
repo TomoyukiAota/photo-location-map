@@ -49,7 +49,6 @@
   },
   "sidebar": {
     "openFolder": "Åpne mappe",
-    "cannotOpenWhileGeneratingThumbnails": "Det er ikke mulig å åpne en mappe mens miniatyrbilder lages.",
     "openFolderToSeePhotos": "Åpne en mappe for å se hvor bildene ble tatt.",
     "sort": {
       "title": "Sorter",
@@ -180,26 +179,6 @@
     "loaded": "Innlastede filer: {{count}}.",
     "withLocationData": "Filer med stedsinformasjon: {{count}}.",
     "total": "Totalt"
-  },
-  "thumbnailGeneration": {
-    "generating": "Lager miniatyrbilder for HEIF-filer...",
-    "fasterInSettings": "For å vise dem tidligere kan du <settingsLink>velge «Prioriter appens ytelse» i innstillingene</settingsLink>.",
-    "completed": "Miniatyrbildene for HEIF-filer er laget.",
-    "finishedWithErrors": "Ferdig med å lage miniatyrbilder for HEIF-filer, men med feil.",
-    "showDetails": "Vis detaljer",
-    "processed": "Behandlede filer: {{processed}} av {{total}}.",
-    "processedWithErrors": "Behandlede filer: {{processed}} av {{total}}, med feil.",
-    "seeFilesWithErrors": "Klikk her for å se filene med feil.",
-    "seeFilesWithErrorsTitle": "Se filene med feil",
-    "closeStatusBar": "Lukk statuslinjen for laging av miniatyrbilder",
-    "errorDialog": {
-      "message": "Kunne ikke lage miniatyrbilder for følgende filer ({{count}} totalt):",
-      "filter": "Filtrer",
-      "number": "Nr.",
-      "file": "Fil",
-      "openFile": "Åpne fil",
-      "openFolder": "Åpne mappe"
-    }
   },
   "faceSearch": {
     "looking": "Oppdager ansikter...",

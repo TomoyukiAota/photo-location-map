@@ -1,29 +1,9 @@
-import { computed, inject, signal, Service, untracked } from '@angular/core';
-import { Analytics } from '../../../../src-shared/analytics/analytics';
+import { inject, Service, untracked } from '@angular/core';
 import { bridge, ThumbnailState } from '../../../../src-shared/bridge/plm-bridge';
 import { convertToFlattenedDirTree } from '../../../../src-shared/dir-tree/dir-tree-util';
 import { FilenameExtension } from '../../../../src-shared/filename-extension/filename-extension';
-import { stringArrayToLogText } from '../../../../src-shared/log/multiline-log-text';
-import { perfMark } from '../../../../src-shared/perf/perf-mark';
 import { thumbnailGenerationLogger as logger } from '../../../../src-shared/thumbnail/generation/thumbnail-generation-logger';
 import { ThumbnailSizeService } from '../../shared/thumbnail-size/thumbnail-size.service';
-import { ThumbnailGenerationStatusBarService } from '../status-bar/service/thumbnail-generation-status-bar.service';
-
-export interface ThumbnailGenerationResult {
-  errorOccurred: boolean,
-  filePathsWithoutThumbnail: string[],
-}
-
-/** Where the generation of the opened folder's HEIF thumbnails is, which the status bar shows. */
-export interface ThumbnailGenerationStatus {
-  /** 'idle' until the first generation starts. */
-  readonly phase: 'idle' | 'generating' | 'done';
-  readonly numOfGenerationRequiredThumbnails: number;
-  readonly numOfProcessedThumbnails: number;
-  readonly progressPercent: number;
-  /** Set once the phase is 'done'. */
-  readonly result: ThumbnailGenerationResult | null;
-}
 
 /** The HEIF files of a folder, and whether each has its thumbnail in the cache, as the main process checked them. */
 export interface ThumbnailCacheCheck {
@@ -31,19 +11,12 @@ export interface ThumbnailCacheCheck {
   readonly states: ThumbnailState[];
 }
 
-export const idleThumbnailGenerationStatus: ThumbnailGenerationStatus = {
-  phase: 'idle',
-  numOfGenerationRequiredThumbnails: 0,
-  numOfProcessedThumbnails: 0,
-  progressPercent: 0,
-  result: null,
-};
-
 /**
  * The thumbnails of HEIF photos that the main process makes (src-main/thumbnail-generation/), with libheif in its
  * utility processes, and caches.
  * TL;DR: Those of the photos that a place shows that the page could not make itself, one by one
- * (src/app/heif-thumbnail/): where the page cannot decode HEVC, every HEIF photo shown at High quality.
+ * (src/app/heif-thumbnail/): where the page cannot decode HEVC, every HEIF photo shown at High quality. Each place
+ * shows its photo's thumbnail once it is made (GeneratedThumbnailService); nothing else says how far they are.
  * Details:
  * - The page decodes a photo's images with WebCodecs where the platform decodes HEVC: 20 to 35 ms for a thumbnail of
  *   high quality, 4 ms for the small thumbnail that the photo holds, against 0.6 to 2 seconds for the main process to
@@ -53,29 +26,22 @@ export const idleThumbnailGenerationStatus: ThumbnailGenerationStatus = {
  *   quality, from its opening, and the Open Folder button could not be pressed until it was done: minutes for 2,000
  *   photos, and some 18 hours for 271,070 even with the nine processes of an Apple M5. The owner chose to make those
  *   of the photos shown only, as for the other photos (docs/tasks/20261201_high-quality-thumbnails/STATUS.md).
+ * - A status bar under the map showed how many of the thumbnails were made, offered the fast thumbnails while they
+ *   were, and listed in a dialog the files whose thumbnails could not be made; no folder could be opened or dropped
+ *   until they were made. The thumbnails of the photos shown take seconds, and their places say what the status bar
+ *   said: the photo's small thumbnail while its own is made, the image that says that one is being made, or the one
+ *   that says that none could be made. The owner had the status bar removed, and the files whose thumbnails could not
+ *   be made are in the log (src-main/thumbnail-generation/thumbnail-generation.ts).
  */
 @Service()
 export class ThumbnailGenerationService {
-  private readonly statusBarService = inject(ThumbnailGenerationStatusBarService);
   private readonly thumbnailSizeService = inject(ThumbnailSizeService);
-  private readonly statusState = signal<ThumbnailGenerationStatus>(idleThumbnailGenerationStatus);
-  public readonly status = this.statusState.asReadonly();
-  public readonly isGenerating = computed(() => this.status().phase === 'generating');
-  /**
-   * The quality of the thumbnails as the settings have it, for what the page shows of it: a signal, as the settings
-   * are not one, so that the views follow a new setting (ThumbnailSizeService.follow()).
-   */
-  public readonly thumbnailQuality = this.thumbnailSizeService.quality;
 
   private allHeifFilePaths: string[] = [];
   /** The folder's HEIF files whose thumbnail was in the cache when it was opened. */
   private cachedFilePaths = new Set<string>();
-
-  /** The files that the current generation makes, in the order that they were asked for, and the same as a set. */
-  private heifFilePathsToGenerateThumbnail: string[] = [];
+  /** The files that the main process was asked to make since the folder was opened or the settings changed. */
   private readonly filesToGenerate = new Set<string>();
-  private get numOfGenerationRequiredThumbnails(): number { return this.heifFilePathsToGenerateThumbnail.length; }
-  private progressTimer: ReturnType<typeof setInterval> | undefined;
   /** The files asked for one by one in this turn, which are asked for together. */
   private readonly filesAskedFor = new Set<string>();
 
@@ -96,14 +62,10 @@ export class ThumbnailGenerationService {
    */
   public async setFolder(check: ThumbnailCacheCheck): Promise<void> {
     // The thumbnails of the previous folder that wait to be made are not made before this folder's.
-    if (this.isGenerating())
-      await bridge().thumbnails.cancel().catch(error => logger.error('Failed to drop the thumbnails that wait to be made.', error));
-    this.stopProgressPolling();
+    await this.dropWaiting();
     this.filesAskedFor.clear();
     this.allHeifFilePaths = check.allHeifFilePaths;
     this.cachedFilePaths = new Set(this.allHeifFilePaths.filter((_filePath, index) => check.states[index].cacheAvailable));
-    this.setFilesToGenerate([]);
-    this.statusState.set(idleThumbnailGenerationStatus);
   }
 
   /** Whether the thumbnail of `filePath` was in the cache when its folder was opened. */
@@ -116,17 +78,10 @@ export class ThumbnailGenerationService {
     return this.filesToGenerate.has(filePath);
   }
 
-  private setFilesToGenerate(filePaths: string[]): void {
-    this.heifFilePathsToGenerateThumbnail = filePaths;
-    this.filesToGenerate.clear();
-    filePaths.forEach(filePath => this.filesToGenerate.add(filePath));
-  }
-
   /**
    * Has the main process make the thumbnail of a photo that a place shows, which the page could not make: one whose
    * image the page cannot decode, or read. The photos asked for in one turn are asked for together, and made before
-   * those of earlier turns that wait (src-main/thumbnail-generation/thumbnail-generation.ts). The status bar shows the
-   * progress of those asked for since it started.
+   * those of earlier turns that wait (src-main/thumbnail-generation/thumbnail-generation.ts).
    */
   public generate(filePath: string): void {
     if (this.isMade(filePath) || this.filesAskedFor.has(filePath))
@@ -146,22 +101,27 @@ export class ThumbnailGenerationService {
    * cache has it at the size asked for (GeneratedThumbnailService). With the set of the previous size, one cached at
    * 800 pixels waited for ever at Fast, as nothing makes it at 400 then. One that the main process made in this
    * session at High is not taken either: Fast shows the small thumbnail that the photo holds, rather than the one
-   * that the main process no longer makes (the e2e case of the status bar that offers the fast thumbnails).
+   * that the main process no longer makes (the e2e case of Fast chosen while the main process makes thumbnails).
    */
   public async applyThumbnailSettings(): Promise<void> {
-    if (this.isGenerating()) {
-      logger.info('The thumbnails that wait to be made are dropped, as they are of the previous settings.');
-      await bridge().thumbnails.cancel();
-      this.stopProgressPolling();
-      this.statusState.set(idleThumbnailGenerationStatus);
-      this.statusBarService.hide();
-    }
-    this.setFilesToGenerate([]);
+    await this.dropWaiting();
     const states = await this.thumbnailStates(this.allHeifFilePaths);
     const cached = new Set(this.allHeifFilePaths.filter((_filePath, index) => states[index].cacheAvailable));
     this.cachedFilePaths = untracked(this.thumbnailSizeService.quality) === 'fast'
       ? new Set([...this.cachedFilePaths].filter(filePath => cached.has(filePath)))
       : cached;
+  }
+
+  /**
+   * Has the main process drop the thumbnails that wait to be made, those that it was asked for since the folder was
+   * opened or the settings changed: those being made are finished. Nothing is asked where none was asked for.
+   */
+  private async dropWaiting(): Promise<void> {
+    if (this.filesToGenerate.size === 0)
+      return;
+    this.filesToGenerate.clear();
+    logger.info('The thumbnails that wait to be made are dropped.');
+    await bridge().thumbnails.cancel().catch(error => logger.error('Failed to drop the thumbnails that wait to be made.', error));
   }
 
   private generateFilesAskedFor(): void {
@@ -170,25 +130,7 @@ export class ThumbnailGenerationService {
     if (filePaths.length === 0)
       return;
     logger.info(`The page could not make the thumbnails of ${filePaths.length} HEIF files, which the main process makes.`);
-    const isNewGeneration = !this.isGenerating();
-    this.setFilesToGenerate([...(isNewGeneration ? [] : this.heifFilePathsToGenerateThumbnail), ...filePaths]);
-    this.startGenerationInMainProcess(filePaths);
-    if (isNewGeneration) {
-      perfMark('thumbnails:generation-started', { all: this.allHeifFilePaths.length, required: filePaths.length });
-      this.updateGenerationStatusAsStarted();
-      this.updateGenerationStatusFromInProgressToDone();
-      this.statusBarService.showForNewGeneration();
-    } else {
-      this.statusState.update(status => ({ ...status,
-        numOfGenerationRequiredThumbnails: this.numOfGenerationRequiredThumbnails,
-        progressPercent: (status.numOfProcessedThumbnails / this.numOfGenerationRequiredThumbnails) * 100 }));
-    }
-  }
-
-  private startGenerationInMainProcess(filePaths: string[]) {
-    logger.info(`Thumbnails for HEIF files will be generated in the main process.`);
-    logger.info(`Sending the IPC invoke request about thumbnail generation to the main process.`);
-
+    filePaths.forEach(filePath => this.filesToGenerate.add(filePath));
     bridge().thumbnails.generate(filePaths, untracked(this.thumbnailSizeService.longerSide))
       .catch(error => logger.error(`Failed to request thumbnail generation.`, error));
   }
@@ -200,89 +142,5 @@ export class ThumbnailGenerationService {
   private thumbnailStates(filePaths: string[]): Promise<ThumbnailState[]> {
     return filePaths.length === 0 ? Promise.resolve([])
       : bridge().thumbnails.state(filePaths, untracked(this.thumbnailSizeService.longerSide));
-  }
-
-  private updateGenerationStatusAsStarted() {
-    this.statusState.set({
-      phase: 'generating',
-      numOfGenerationRequiredThumbnails: this.numOfGenerationRequiredThumbnails,
-      numOfProcessedThumbnails: 0,
-      progressPercent: 0,
-      result: null,
-    });
-    this.recordAtThumbnailGenerationStart(this.allHeifFilePaths.length, this.cachedFilePaths.size);
-  }
-
-  private recordAtThumbnailGenerationStart(numOfAllHeifFiles: number, numOfCacheAvailableThumbnails: number) {
-    logger.info(`Total HEIF files: ${numOfAllHeifFiles}, Cache-available: ${numOfCacheAvailableThumbnails}, `
-      + `Generation-required: ${this.numOfGenerationRequiredThumbnails}`);
-    Analytics.trackEvent('Thumbnail Generation', 'Thumbnail Generation Started',
-      `Total: ${numOfAllHeifFiles}, Cache-available: ${numOfCacheAvailableThumbnails}, Generation-required: ${this.numOfGenerationRequiredThumbnails}`);
-    Analytics.trackEvent('Thumbnail Generation', 'Thumbnail Generation: Total', `Total HEIF files: ${numOfAllHeifFiles}`);
-    Analytics.trackEvent('Thumbnail Generation', 'Thumbnail Generation: Cache-available', `Cache-available: ${numOfCacheAvailableThumbnails}`);
-    Analytics.trackEvent('Thumbnail Generation', 'Thumbnail Generation: Gen-required', `Generation-required: ${this.numOfGenerationRequiredThumbnails}`);
-  }
-
-  private stopProgressPolling(): void {
-    clearInterval(this.progressTimer);
-    this.progressTimer = undefined;
-  }
-
-  private updateGenerationStatusFromInProgressToDone(): void {
-    const updateMilliseconds = 5000;
-    let isChecking = false;  // A check that takes longer than the interval is not overlapped by the next.
-    this.stopProgressPolling();
-    const timer = setInterval(async () => {
-      if (isChecking) return;
-      isChecking = true;
-      try {
-        // The files of the generation as they are now: a photo that the page could not make is added while it runs.
-        const filePaths = [...this.heifFilePathsToGenerateThumbnail];
-        const states = await this.thumbnailStates(filePaths);
-        if (timer !== this.progressTimer)
-          return;  // Another folder, or another setting, ended this generation meanwhile.
-        const numberOfProcessedThumbnails = states.filter(state => state.attemptFinished).length;
-        this.updateGenerationProgress(numberOfProcessedThumbnails);
-        if (numberOfProcessedThumbnails === this.numOfGenerationRequiredThumbnails) {
-          this.stopProgressPolling();
-          this.updateGenerationStatusToDone(filePaths.filter((_filePath, index) => !states[index].cacheAvailable));
-          this.recordThumbnailGenerationResult();
-        }
-      } catch (error) {
-        logger.error(`Failed to check the progress of thumbnail generation.`, error);
-      } finally {
-        isChecking = false;
-      }
-    }, updateMilliseconds);
-    this.progressTimer = timer;
-  }
-
-  private updateGenerationProgress(numberOfProcessedThumbnails: number) {
-    const progressPercent = (numberOfProcessedThumbnails / this.numOfGenerationRequiredThumbnails) * 100;
-    logger.info(`Thumbnail generation progress: ${progressPercent.toFixed(5)} %, Processed/Generation-required: `
-      + `${numberOfProcessedThumbnails}/${this.numOfGenerationRequiredThumbnails}`);
-    this.statusState.update(status => ({...status, numOfProcessedThumbnails: numberOfProcessedThumbnails, progressPercent}));
-  }
-
-  private updateGenerationStatusToDone(heifFilePathsWithoutThumbnail: string[]) {
-    const errorOccurred = heifFilePathsWithoutThumbnail.length >= 1;
-    const result: ThumbnailGenerationResult = {
-      errorOccurred: errorOccurred,
-      filePathsWithoutThumbnail: heifFilePathsWithoutThumbnail,
-    };
-    this.statusState.update(status => ({...status, phase: 'done', result}));
-    perfMark('thumbnails:status-done', { required: this.numOfGenerationRequiredThumbnails, failed: heifFilePathsWithoutThumbnail.length });
-  }
-
-  private recordThumbnailGenerationResult() {
-    logger.info(`Finished thumbnail generation.`);
-    const { errorOccurred, filePathsWithoutThumbnail } = this.status().result;
-    if (errorOccurred) {
-      // Recorded as "Thumbnail Generation Finished" with the count, below, and with the reasons in the main process.
-    logger.warnNotRecorded(`Error(s) occurred during thumbnail generation.`);
-      const filePathsText = stringArrayToLogText(filePathsWithoutThumbnail);
-      logger.warnNotRecorded(`Thumbnails could not be generated for the following ${filePathsWithoutThumbnail.length} files: ${filePathsText}`);
-    }
-    Analytics.trackEvent('Thumbnail Generation', 'Thumbnail Generation Finished', `Number of thumbnails failed to generate: ${filePathsWithoutThumbnail.length}`);
   }
 }
