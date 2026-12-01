@@ -10,7 +10,7 @@ import { readShowableIn } from '../../../src-main/file-server/showable-file.js';
 import { jpegWithCutShortExifThumbnail } from '../../test-util/jpeg-with-cut-short-exif-thumbnail.mjs';
 import { jpegWithSwappedExifSize } from '../../test-util/jpeg-with-swapped-exif-size.mjs';
 import { repositoryPath } from '../../test-util/repository.js';
-import { jpegOfColor, multispectralBand, tiffFile } from '../../test-util/tiff-file.mjs';
+import { geoTiffAsGdalWrites, jpegOfColor, multispectralBand, tiffFile } from '../../test-util/tiff-file.mjs';
 import { tiffWithDirectoriesAfterPixels } from '../../test-util/tiff-with-directories-after-pixels.mjs';
 
 const resources = repositoryPath('test', 'test-resources');
@@ -161,6 +161,50 @@ describe('readExif (in main process)', () => {
       syncBuiltinESMExports();
     }
     assert.strictEqual(opens, 2);
+  });
+
+  describe('of a GeoTIFF', () => {
+    /** Kobe, where PROJ 9.3 projects it in UTM zone 53N of WGS 84: the centre of an image of 64 × 48 pixels of 50 cm. */
+    const kobeUtm = geoTiffAsGdalWrites({ epsg: 32653, citation: 'WGS 84 / UTM zone 53N', x: 517940.2109702531 - 16, y: 3838470.1080686646 + 12, pixelSize: 0.5 });
+    const image = { width: 64, height: 48, samples: () => [90, 120, 60] };
+    const readTiff = async (bytes: Uint8Array) => {
+      const file = path.join(directory, 'orthomosaic.tif');
+      fs.writeFileSync(file, bytes);
+      return readExif(file);
+    };
+    /** The output of `result`, with its latitude and longitude to the eighth decimal, about 1 mm. */
+    const roundedOutput = (result: Awaited<ReturnType<typeof readExif>>) => {
+      assert.strictEqual(result.parse, 'ok', JSON.stringify(result));
+      if (result.parse !== 'ok')
+        return undefined;
+      const { latitude, longitude, ...rest } = result.output;
+      return { ...rest, latitude: Math.round(latitude * 1e8) / 1e8, longitude: Math.round(longitude * 1e8) / 1e8 };
+    };
+
+    it('gives the centre of its image as its location, where its EXIF data have none, and of a BigTIFF, of which exifr reads nothing', async () => {
+      // As GDAL writes an orthomosaic: no EXIF data at all, which exifr finds nothing in.
+      assert.deepStrictEqual(roundedOutput(await readTiff(tiffFile({ geoTiff: kobeUtm, pages: [image] }))),
+        { latitude: 34.688075, longitude: 135.195861 });
+      const result = await readTiff(tiffFile({ bigTiff: true, geoTiff: kobeUtm, make: 'DJI', dateTime: '2024:04:01 09:30:00', pages: [image] }));
+      const { DateTimeOriginal, ...rest } = roundedOutput(result);
+      assert.strictEqual(DateTimeOriginal.getTime(), new Date(2024, 3, 1, 9, 30, 0).getTime());
+      assert.deepStrictEqual(rest, { Make: 'DJI', latitude: 34.688075, longitude: 135.195861 });
+      assert.deepStrictEqual(result.parse === 'ok' && [result.frame, result.thumbnail, result.thumbnailError], [null, null, undefined]);
+    });
+
+    it('keeps the location of its EXIF data, but not one of 0, as a camera without a fix writes', async () => {
+      const unga = { latitude: 35.91480277777778, longitude: 139.91087222222222 };
+      const withGps = roundedOutput(await readTiff(tiffFile({ location: unga, geoTiff: kobeUtm, pages: [image] })));
+      assert.deepStrictEqual([withGps.latitude, withGps.longitude], [35.91480278, 139.91087222]);
+      const withoutFix = roundedOutput(await readTiff(tiffFile({ location: { latitude: 0, longitude: 0 }, geoTiff: kobeUtm, pages: [image] })));
+      assert.deepStrictEqual([withoutFix.latitude, withoutFix.longitude], [34.688075, 135.195861]);
+    });
+
+    it('gives no location in a coordinate system that it does not read, nor to a TIFF file without tags of GeoTIFF', async () => {
+      const bng = geoTiffAsGdalWrites({ epsg: 27700, citation: 'OSGB36 / British National Grid', x: 530000, y: 180000, pixelSize: 0.5 });
+      assert.deepStrictEqual(await readTiff(tiffFile({ geoTiff: bng, pages: [image] })), { parse: 'empty' });
+      assert.deepStrictEqual(await readTiff(tiffFile({ pages: [image] })), { parse: 'empty' });
+    });
   });
 
   it('gives the rotation of a HEIC, and no size of a frame, which only a JPEG has', async () => {

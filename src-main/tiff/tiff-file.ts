@@ -1,11 +1,12 @@
 import type { BigIntStats } from 'fs';
 import { open, type FileHandle } from 'fs/promises';
 import { isBrowserDecodableFrame, jpegFrameSize } from '../../src-shared/jpeg/jpeg-segments.js';
+import { geoTiffLocation, type GeoLocation } from './geotiff-location.js';
 
 // TL;DR: Reads what the thumbnail of a TIFF file is made from: the images that its directories describe, its pages and
 // the images of their SubIFDs, at their sizes, and the JPEGs in it that the page decodes, with as little of the file
 // as they need. tiff-decoding.ts decodes such an image in a utility process. Reads too the texts of its EXIF data that
-// exifr leaves out (tiffExifTexts).
+// exifr leaves out (tiffExifTexts), and where a GeoTIFF is (tiffGeoLocation).
 // Details:
 // - A TIFF file's directories may be anywhere in it, after the pixels as libtiff and ImageIO write them, so each is read
 //   where the one before it, or the header, says. Only the tags that a thumbnail needs are read of each.
@@ -57,6 +58,19 @@ const exifTags: ReadonlySet<number> = new Set(Object.values(exifTag));
 const maxTextBytes = 1024;
 /** UTF-8, as exifr decodes a text. */
 const utf8 = new TextDecoder('utf-8');
+
+/** The tags that tiffGeoLocation reads, of the first page: the size of its image, and those of GeoTIFF. */
+const geoTiffTag = {
+  imageWidth: 256, imageLength: 257, modelPixelScale: 33550, modelTiepoint: 33922, modelTransformation: 34264,
+  geoKeyDirectory: 34735, geoDoubleParams: 34736, geoAsciiParams: 34737,
+} as const;
+const geoTiffTags: ReadonlySet<number> = new Set(Object.values(geoTiffTag));
+/** The most GeoKeys that are read, of a directory that may say that it has more: GDAL writes 5 to 21. */
+const maxGeoKeys = 256;
+/** The most values of GeoDoubleParams that are read: GDAL writes 8 for a Transverse Mercator of the file's own. */
+const maxGeoDoubles = 256;
+/** The most bytes of GeoAsciiParams that are read: Esri's description of Web Mercator, the longest seen, takes 443. */
+const maxGeoAsciiBytes = 16 * 1024;
 
 /** The size in bytes of one value of each type of TIFF and BigTIFF. */
 const typeSizes: Readonly<Record<number, number>> = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8, 11: 4, 12: 8, 13: 4, 16: 8, 17: 8, 18: 8 };
@@ -272,6 +286,33 @@ class TiffReader {
       return undefined;
     const bytes = entry.inline?.subarray(0, entry.count) ?? await this.read(entry.valueOffset, entry.count);
     return utf8.decode(bytes).replace(/\0+$/, '').trim() || undefined;
+  }
+
+  /** The values of an entry of DOUBLE or FLOAT, the first `limit` of them where it has more, as GeoTIFF's tags have them. */
+  public async reals(entry: Entry | undefined, limit = Infinity): Promise<number[] | undefined> {
+    if (!entry || (entry.type !== 11 && entry.type !== 12))
+      return undefined;
+    const size = typeSizes[entry.type];
+    const count = Math.min(entry.count, limit);
+    if (!entry.inline)
+      this.takeValueBytes(count * size);
+    const bytes = entry.inline ?? await this.read(entry.valueOffset, count * size);
+    return Array.from({ length: count }, (_, index) => size === 8
+      ? (this.littleEndian ? bytes.readDoubleLE(index * 8) : bytes.readDoubleBE(index * 8))
+      : (this.littleEndian ? bytes.readFloatLE(index * 4) : bytes.readFloatBE(index * 4)));
+  }
+
+  /**
+   * The first `limit` bytes of an entry of ASCII as they are, a character for each, as GeoAsciiParams holds texts that
+   * the GeoKeys find by their bytes.
+   */
+  public async latin1(entry: Entry | undefined, limit: number): Promise<string | undefined> {
+    if (!entry || entry.type !== 2)
+      return undefined;
+    const count = Math.min(entry.count, limit);
+    if (!entry.inline)
+      this.takeValueBytes(count);
+    return (entry.inline?.subarray(0, count) ?? await this.read(entry.valueOffset, count)).toString('latin1');
   }
 
   /** The bytes of an entry of BYTE or UNDEFINED, such as JPEGTables. */
@@ -586,22 +627,14 @@ export interface TiffExifTexts {
 }
 
 /**
- * Make and DateTimeOriginal of the TIFF file at `filePath`, which readExif() takes where exifr left them out
- * (withTiffExifTexts in src-main/exif/read-exif.ts); null for a file that is not a TIFF file, whatever its name says,
- * or whose directories cannot be read. Only the first page's directory and its EXIF directory are read, and the two
- * texts. The photo data cache keeps what readExif() gives: bump readerVersion (src-main/exif/photo-data-cache.ts) when
- * this changes.
+ * What `read` reads of the TIFF file at `filePath`; null for a file that is not a TIFF file, whatever its name says, or
+ * whose directories cannot be read. Throws where the file cannot be opened or read.
  */
-export async function tiffExifTexts(filePath: string): Promise<TiffExifTexts | null> {
+async function readTiffFile<T>(filePath: string, read: (reader: TiffReader) => Promise<T>): Promise<T | null> {
   const handle = await open(filePath, 'r');
   try {
     const reader = await TiffReader.open(handle);
-    if (!reader)
-      return null;
-    const { entries } = await reader.directory(await reader.firstDirectory(), exifTags);
-    const [exifDirectory] = await reader.numbers(entries.get(exifTag.exifIfd), 1) ?? [];
-    const exifEntries = exifDirectory ? (await reader.directory(exifDirectory, exifTags)).entries : undefined;
-    return { make: await reader.text(entries.get(exifTag.make)), dateTimeOriginal: await reader.text(exifEntries?.get(exifTag.dateTimeOriginal)) };
+    return reader ? await read(reader) : null;
   } catch (error) {
     if (error instanceof TiffFormatError || error instanceof RangeError)
       return null;
@@ -609,4 +642,49 @@ export async function tiffExifTexts(filePath: string): Promise<TiffExifTexts | n
   } finally {
     await handle.close();
   }
+}
+
+/**
+ * Make and DateTimeOriginal of the TIFF file at `filePath`, which readExif() takes where exifr left them out
+ * (withTiffExifTexts in src-main/exif/read-exif.ts); null for a file that is not a TIFF file, whatever its name says,
+ * or whose directories cannot be read. Only the first page's directory and its EXIF directory are read, and the two
+ * texts. The photo data cache keeps what readExif() gives: bump readerVersion (src-main/exif/photo-data-cache.ts) when
+ * this changes.
+ */
+export function tiffExifTexts(filePath: string): Promise<TiffExifTexts | null> {
+  return readTiffFile(filePath, async reader => {
+    const { entries } = await reader.directory(await reader.firstDirectory(), exifTags);
+    const [exifDirectory] = await reader.numbers(entries.get(exifTag.exifIfd), 1) ?? [];
+    const exifEntries = exifDirectory ? (await reader.directory(exifDirectory, exifTags)).entries : undefined;
+    return { make: await reader.text(entries.get(exifTag.make)), dateTimeOriginal: await reader.text(exifEntries?.get(exifTag.dateTimeOriginal)) };
+  });
+}
+
+/**
+ * Where the GeoTIFF at `filePath` is: the centre of its first page's image in latitude and longitude, by its tags of
+ * GeoTIFF (geoTiffLocation in geotiff-location.ts), which readExif() takes where the EXIF data have no location
+ * (withGeoTiffLocation in src-main/exif/read-exif.ts). Undefined for a TIFF file without GeoKeys, or whose coordinate
+ * system is not read there; null for a file that is not a TIFF file, whatever its name says, or whose directories
+ * cannot be read. Only the first page's directory is read, and its values of GeoTIFF, a few kilobytes at most: of a
+ * tiepoint, the first, and of the GeoKeys and their values, as many as maxGeoKeys, maxGeoDoubles and maxGeoAsciiBytes
+ * say. The photo data cache keeps what readExif() gives: bump readerVersion (src-main/exif/photo-data-cache.ts) when
+ * this changes.
+ */
+export function tiffGeoLocation(filePath: string): Promise<GeoLocation | undefined | null> {
+  return readTiffFile(filePath, async reader => {
+    const { entries } = await reader.directory(await reader.firstDirectory(), geoTiffTags);
+    const keyDirectory = await reader.numbers(entries.get(geoTiffTag.geoKeyDirectory), 4 + 4 * maxGeoKeys);
+    if (!keyDirectory)
+      return undefined;
+    const [width] = await reader.numbers(entries.get(geoTiffTag.imageWidth), 1) ?? [];
+    const [height] = await reader.numbers(entries.get(geoTiffTag.imageLength), 1) ?? [];
+    return geoTiffLocation({
+      width: width ?? 0, height: height ?? 0, keyDirectory,
+      pixelScale: await reader.reals(entries.get(geoTiffTag.modelPixelScale), 3),
+      tiepoint: await reader.reals(entries.get(geoTiffTag.modelTiepoint), 6),
+      transformation: await reader.reals(entries.get(geoTiffTag.modelTransformation), 16),
+      doubleParams: await reader.reals(entries.get(geoTiffTag.geoDoubleParams), maxGeoDoubles),
+      asciiParams: await reader.latin1(entries.get(geoTiffTag.geoAsciiParams), maxGeoAsciiBytes),
+    });
+  });
 }

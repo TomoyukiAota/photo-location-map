@@ -11,7 +11,7 @@ import { managedExifr } from '../../electron-util/managed-exifr.js';
 import { readCr3Container } from '../cr3/cr3-container.js';
 import { readCr3Metadata } from '../cr3/cr3-metadata.js';
 import type { ShowableFile } from '../file-server/showable-file.js';
-import { tiffExifTexts, tiffExifThumbnail } from '../tiff/tiff-file.js';
+import { tiffExifTexts, tiffExifThumbnail, tiffGeoLocation } from '../tiff/tiff-file.js';
 import { exifrOptions } from './exifr-options.js';
 
 /** An error as one line for the log: its name and message, or what was thrown as a string. */
@@ -97,6 +97,33 @@ async function withTiffExifTexts(filePath: string, output: Record<string, unknow
 }
 
 /**
+ * Whether exifr gave a location that the page puts on the map, as LatLng.isLocation in
+ * src/app/shared/model/lat-lng.model.ts tells one: finite numbers within -90 to 90 and -180 to 180, and not 0.
+ */
+function hasLocation(output: Record<string, unknown> | undefined): boolean {
+  const { latitude, longitude } = output ?? {};
+  return typeof latitude === 'number' && typeof longitude === 'number' && Number.isFinite(latitude) && Number.isFinite(longitude)
+    && Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180 && latitude !== 0 && longitude !== 0;
+}
+
+/**
+ * What exifr gave of the TIFF file at `filePath`, with the centre of a GeoTIFF's image as its location where the EXIF
+ * data have none that the page shows, read by the app's own reader (tiffGeoLocation in src-main/tiff/tiff-file.ts).
+ * The photo data cache keeps what this gives: bump readerVersion (src-main/exif/photo-data-cache.ts) when it changes.
+ * TL;DR: A GeoTIFF, such as a drone's orthomosaic or a GIS's export, has no GPS data: its tags of GeoTIFF place its
+ * image, which exifr does not read, so that it was in the folder tree only, not on the map.
+ * Details: Throws where the file cannot be read, as withTiffExifTexts does, so that the photo fails as one that exifr
+ * cannot read, which the photo data cache does not keep, rather than be kept without its location. A file whose
+ * directories cannot be read keeps what exifr gave.
+ */
+async function withGeoTiffLocation(filePath: string, output: Record<string, unknown> | undefined): Promise<Record<string, unknown> | undefined> {
+  if (hasLocation(output))
+    return output;
+  const location = await tiffGeoLocation(filePath);
+  return location ? { ...output, latitude: location.latitude, longitude: location.longitude } : output;
+}
+
+/**
  * Reads the EXIF of a photo and, when it has EXIF, its embedded thumbnail and, for a JPEG, the size of its frame, in
  * the main process.
  * TL;DR: exifr runs here, not in the renderer.
@@ -107,8 +134,8 @@ async function withTiffExifTexts(filePath: string, output: Record<string, unknow
  * - The frame's size is read through the file that exifr opened for the parse, which `parseMs` counts too
  *   (managedExifr.parseWithRead()): the size of the pixels for certain, against which the renderer checks the
  *   thumbnail's shape (isExifThumbnailOnItsSide in src/app/shared/exif-thumbnail-on-its-side.ts).
- * - Of a TIFF file, the texts that exifr left out are read with the app's own reader, which `parseMs` counts too
- *   (withTiffExifTexts).
+ * - Of a TIFF file, the texts that exifr left out are read with the app's own reader, and a GeoTIFF's location, which
+ *   `parseMs` counts too (withTiffExifTexts, withGeoTiffLocation).
  * - The photo data cache keeps what this gives (src-main/exif/photo-data-cache.ts): bump readerVersion there when it
  *   changes, here or in what this calls. test/src-main/exif/read-exif-pinned.spec.em.main.ts pins what it gives of
  *   the test photos with readerVersion, and fails when it changes; it does not bump readerVersion, but what its
@@ -124,7 +151,7 @@ export async function readExif(filePath: string): Promise<ExifReadResult> {
   try {
     ({ output, read: frame } = await managedExifr.parseWithRead(filePath, exifrOptions, frameSizeOf));
     if (FilenameExtension.isTiff(extension))
-      output = await withTiffExifTexts(filePath, output);
+      output = await withGeoTiffLocation(filePath, await withTiffExifTexts(filePath, output));
   } catch (error) {
     return { parse: 'failed', error: describe(error) };
   }
