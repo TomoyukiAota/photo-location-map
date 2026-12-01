@@ -191,7 +191,6 @@
     "processedWithErrors": "Verwerkte bestanden: {{processed}} van {{total}}, met fouten.",
     "seeFilesWithErrors": "Klik hier om de bestanden met fouten te bekijken.",
     "seeFilesWithErrorsTitle": "Bekijk de bestanden met fouten",
-    "generationRequired": "Aan te maken miniaturen: {{required}}. Dit volgt uit ‘HEIF-bestanden ({{heif}}) − bestanden in de cache ({{cached}})’.",
     "closeStatusBar": "Sluit de statusbalk van het aanmaken van miniaturen",
     "errorDialog": {
       "message": "Voor de volgende bestanden konden geen miniaturen worden aangemaakt (in totaal {{count}}):",

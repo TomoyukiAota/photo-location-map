@@ -191,7 +191,6 @@
     "processedWithErrors": "Obrađene datoteke: {{processed}} od {{total}}, s pogreškama.",
     "seeFilesWithErrors": "Kliknite ovdje da biste vidjeli datoteke s pogreškama.",
     "seeFilesWithErrorsTitle": "Prikaži datoteke s pogreškama",
-    "generationRequired": "Minijature koje treba izraditi: {{required}}. Broj se dobiva kao „datoteke HEIF ({{heif}}) − datoteke dostupne u predmemoriji ({{cached}})”.",
     "closeStatusBar": "Zatvori statusnu traku izrade minijatura",
     "errorDialog": {
       "message": "Nije bilo moguće izraditi minijature za sljedeće datoteke (ukupno {{count}}):",

@@ -179,7 +179,7 @@ export class SettingsDialogComponent {
       // shown in the new box of each place, and made again at their new quality, or the new larger of the two sizes.
       if (this.thumbnailSizeService.follow()) {
         void this.heifThumbnailService.applyThumbnailSettings();
-        void this.jpegPngThumbnailService.applySettings();
+        this.jpegPngThumbnailService.applySettings();
       }
       // Applies at once: the rows kept at the top of the folder tree, which saving has just set in currentUserSettings.
       this.stickyRowsService.applySettings();

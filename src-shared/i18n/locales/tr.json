@@ -191,7 +191,6 @@
     "processedWithErrors": "İşlenen dosyalar: {{processed}} / {{total}}, hatalarla.",
     "seeFilesWithErrors": "Hatalı dosyaları görmek için buraya tıklayın.",
     "seeFilesWithErrorsTitle": "Hatalı dosyaları gör",
-    "generationRequired": "Oluşturulması gereken küçük resimler: {{required}}. Bu sayı şöyle bulunur: “HEIF dosyaları ({{heif}}) − önbellekte bulunan dosyalar ({{cached}})”.",
     "closeStatusBar": "Küçük resim oluşturma durum çubuğunu kapat",
     "errorDialog": {
       "message": "Aşağıdaki {{count}} dosya için küçük resim oluşturulamadı:",

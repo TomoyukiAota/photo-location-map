@@ -133,9 +133,10 @@ export interface PlmBridge {
   readonly thumbnails: {
     /**
      * Has the main process make the thumbnails of `heifFilePathsToGenerate`, `longerSide` pixels on their longer side
-     * (src-shared/user-settings/thumbnail-size.ts), after any that wait to be made.
+     * (src-shared/user-settings/thumbnail-size.ts), before any that wait to be made: those of the photos that a place
+     * shows, the last shown first.
      */
-    generate(allHeifFilePaths: string[], heifFilePathsToGenerate: string[], longerSide: number): Promise<void>;
+    generate(heifFilePathsToGenerate: string[], longerSide: number): Promise<void>;
     /** Where the thumbnail of each file is, as it is in the cache at `longerSide`: one of another size counts as none. */
     state(filePaths: string[], longerSide: number): Promise<ThumbnailState[]>;
     /** Drops the thumbnails that wait to be made, for a new setting of their quality; those being made are finished. */

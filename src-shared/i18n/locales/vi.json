@@ -191,7 +191,6 @@
     "processedWithErrors": "Số tệp đã xử lý: {{processed}} / {{total}}, có lỗi.",
     "seeFilesWithErrors": "Bấm vào đây để xem các tệp bị lỗi.",
     "seeFilesWithErrorsTitle": "Xem các tệp bị lỗi",
-    "generationRequired": "Số hình thu nhỏ cần tạo: {{required}}. Số này được tính bằng “tệp HEIF ({{heif}}) − tệp đã có trong bộ nhớ đệm ({{cached}})”.",
     "closeStatusBar": "Đóng thanh trạng thái tạo hình thu nhỏ",
     "errorDialog": {
       "message": "Không thể tạo hình thu nhỏ cho {{count}} tệp sau:",

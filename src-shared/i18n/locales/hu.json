@@ -191,7 +191,6 @@
     "processedWithErrors": "Feldolgozott fájlok: {{processed}} / {{total}}, hibákkal.",
     "seeFilesWithErrors": "Kattintson ide a hibás fájlok megtekintéséhez.",
     "seeFilesWithErrorsTitle": "A hibás fájlok megtekintése",
-    "generationRequired": "Elkészítendő bélyegképek: {{required}}. Ez a szám így adódik: „HEIF-fájlok ({{heif}}) − a gyorsítótárban elérhető fájlok ({{cached}})”.",
     "closeStatusBar": "A bélyegképkészítés állapotsorának bezárása",
     "errorDialog": {
       "message": "A következő {{count}} fájl bélyegképét nem sikerült elkészíteni:",

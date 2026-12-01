@@ -191,7 +191,6 @@
     "processedWithErrors": "Verarbeitete Dateien: {{processed}} von {{total}}, mit Fehlern.",
     "seeFilesWithErrors": "Klicken Sie hier, um die Dateien mit Fehlern anzuzeigen.",
     "seeFilesWithErrorsTitle": "Dateien mit Fehlern anzeigen",
-    "generationRequired": "Zu erstellende Miniaturen: {{required}}. Das ergibt sich aus „HEIF-Dateien ({{heif}}) − Dateien mit Cache ({{cached}})“.",
     "closeStatusBar": "Statusleiste der Miniaturerstellung schließen",
     "errorDialog": {
       "message": "Für die folgenden Dateien konnten keine Miniaturen erstellt werden (insgesamt {{count}}):",

@@ -43,8 +43,8 @@ const lanes = 2;
  * shows a photo (watch), and kept until another folder opens or the settings of their quality and size change.
  * TL;DR: The photo's small thumbnail first, which takes a few milliseconds; then, for the high quality, the whole image
  * at the chosen size, 400 pixels by default, which the page decodes with WebCodecs where it can, in 20 to 35 ms, and
- * the main process makes where it cannot, in 0.6 to 2 seconds, as it always did (ThumbnailGenerationService). A
- * thumbnail in the cache at that size is shown as it is.
+ * the main process makes where it cannot, in 0.6 to 2 seconds, and keeps in the cache (ThumbnailGenerationService). A
+ * thumbnail in the cache at that size is shown as it is. No photo that no place shows is made.
  * Details:
  * - The fast quality keeps the small thumbnail: 320x240 for an iPhone's photo of 12 megapixels, 416x312 for 24 and
  *   576x432 for 48. A photo that holds none, as one converted by macOS's sips, gets its thumbnail from the whole image
@@ -125,7 +125,7 @@ export class HeifThumbnailService {
 
   /**
    * Remakes the thumbnails for new settings of their quality or size. The main process follows them first, dropping
-   * the thumbnails that wait to be made or making the folder's, as the settings ask
+   * the thumbnails that wait to be made, and the cache is looked up again at the new size
    * (ThumbnailGenerationService.applyThumbnailSettings); then the shown photos ask for theirs again.
    * TL;DR: The thumbnails are forgotten only once the main process has followed the setting, as a photo asked for
    * before is made for the setting that the main process still has.
@@ -136,11 +136,11 @@ export class HeifThumbnailService {
    * holds, or waited for ever for one that the main process had dropped. The end-to-end test of the fast thumbnails
    * failed so once in CI, on Linux.
    */
-  public async applyThumbnailSettings(): Promise<boolean> {
+  public async applyThumbnailSettings(): Promise<void> {
     logger.info(`The thumbnails of HEIF photos are made again, of the quality ${untracked(this.thumbnailSizeService.quality)}, `
       + `${untracked(this.thumbnailSizeService.longerSide)} pixels.`);
     try {
-      return await this.thumbnailGenerationService.applyThumbnailSettings();
+      await this.thumbnailGenerationService.applyThumbnailSettings();
     } finally {
       // Not before either: a photo that a place showed meanwhile may wait for a thumbnail that is no longer made. What
       // is known of the main process's thumbnails is forgotten too, as those of the cache may be of another size.

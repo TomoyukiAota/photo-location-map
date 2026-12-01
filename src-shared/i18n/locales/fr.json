@@ -191,7 +191,6 @@
     "processedWithErrors": "Fichiers traités\u00a0: {{processed}} sur {{total}}, avec des erreurs.",
     "seeFilesWithErrors": "Cliquez ici pour voir les fichiers en erreur.",
     "seeFilesWithErrorsTitle": "Voir les fichiers en erreur",
-    "generationRequired": "Vignettes à créer\u00a0: {{required}}. Ce nombre correspond à «\u00a0fichiers HEIF ({{heif}}) − fichiers disponibles dans le cache ({{cached}})\u00a0».",
     "closeStatusBar": "Fermer la barre d’état de la création des vignettes",
     "errorDialog": {
       "message": "Impossible de créer les vignettes des fichiers suivants ({{count}} au total)\u00a0:",

@@ -17,8 +17,7 @@ describe('ThumbnailGenerationStatusBarComponent', () => {
   const element = () => fixture.nativeElement as HTMLElement;
   const text = (selector: string) => element().querySelector(selector).textContent.replace(/\s+/g, ' ').trim();
   const generating: ThumbnailGenerationStatus = {
-    phase: 'generating', numOfAllHeifFiles: 3, numOfCacheAvailableThumbnails: 1, numOfGenerationRequiredThumbnails: 2,
-    numOfProcessedThumbnails: 0, progressPercent: 0, result: null, isWholeFolder: true,
+    phase: 'generating', numOfGenerationRequiredThumbnails: 2, numOfProcessedThumbnails: 0, progressPercent: 0, result: null,
   };
   const settingsDialogService = { open: vi.fn() };
 
@@ -41,8 +40,7 @@ describe('ThumbnailGenerationStatusBarComponent', () => {
     status.set(generating);
     await fixture.whenStable();
     expect(text('.summary')).toBe('Generating thumbnails for HEIF files... To show them sooner, choose “Prefer app performance” in Settings.');
-    expect(text('.details')).toContain('Processed 0 out of 2 files.');
-    expect(text('.details')).toContain('2 thumbnails need generation, which is given by "HEIF files (3 files) − Cache-available files (1 files)".');
+    expect(text('.details')).toBe('Processed 0 out of 2 files.');
     expect(element().querySelector('.close-button').classList).toContain('hidden');
 
     status.set({ ...generating, numOfProcessedThumbnails: 1, progressPercent: 50 });
@@ -74,13 +72,6 @@ describe('ThumbnailGenerationStatusBarComponent', () => {
     thumbnailQuality.set('fast');
     await fixture.whenStable();
     expect(text('.summary')).toBe('Generating thumbnails for HEIF files...');
-  });
-
-  it('counts the folder\'s files only for a generation of the whole folder', async () => {
-    status.set({ ...generating, isWholeFolder: false });
-    await fixture.whenStable();
-    expect(text('.details')).toContain('Processed 0 out of 2 files.');
-    expect(element().querySelector('.generation-required-files-description')).toBeNull();
   });
 
   it('offers the files with errors once a generation finishes with errors', async () => {

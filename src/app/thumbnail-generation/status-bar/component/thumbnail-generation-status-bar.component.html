@@ -47,15 +47,6 @@
         <span>{{ 'thumbnailGeneration.processed' | t: processed }}</span>
       }
     </div>
-    @if (generation.isWholeFolder) {
-      <div class="generation-required-files-description">
-        {{ 'thumbnailGeneration.generationRequired' | t: {
-             required: generation.numOfGenerationRequiredThumbnails,
-             heif: generation.numOfAllHeifFiles,
-             cached: generation.numOfCacheAvailableThumbnails
-           } }}
-      </div>
-    }
   </div>
 </div>
 <span class="close-button"

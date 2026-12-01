@@ -191,7 +191,6 @@
     "processedWithErrors": "File elaborati: {{processed}} di {{total}}, con errori.",
     "seeFilesWithErrors": "Fai clic qui per vedere i file con errori.",
     "seeFilesWithErrorsTitle": "Vedi i file con errori",
-    "generationRequired": "Miniature da creare: {{required}}. Il numero risulta da «file HEIF ({{heif}}) − file disponibili nella cache ({{cached}})».",
     "closeStatusBar": "Chiudi la barra di stato della creazione delle miniature",
     "errorDialog": {
       "message": "Impossibile creare le miniature dei seguenti file ({{count}} in totale):",

@@ -191,7 +191,6 @@
     "processedWithErrors": "ไฟล์ที่ประมวลผลแล้ว: {{processed}} / {{total}} โดยมีข้อผิดพลาด",
     "seeFilesWithErrors": "คลิกที่นี่เพื่อดูไฟล์ที่มีข้อผิดพลาด",
     "seeFilesWithErrorsTitle": "ดูไฟล์ที่มีข้อผิดพลาด",
-    "generationRequired": "ภาพขนาดย่อที่ต้องสร้าง: {{required}} จำนวนนี้คำนวณจาก “ไฟล์ HEIF ({{heif}}) − ไฟล์ที่มีอยู่ในแคชแล้ว ({{cached}})”",
     "closeStatusBar": "ปิดแถบสถานะการสร้างภาพขนาดย่อ",
     "errorDialog": {
       "message": "ไม่สามารถสร้างภาพขนาดย่อสำหรับ {{count}} ไฟล์ต่อไปนี้:",

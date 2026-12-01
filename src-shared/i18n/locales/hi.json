@@ -191,7 +191,6 @@
     "processedWithErrors": "प्रोसेस की गई फ़ाइलें: {{processed}} / {{total}}, गड़बड़ियों के साथ।",
     "seeFilesWithErrors": "गड़बड़ी वाली फ़ाइलें देखने के लिए यहाँ क्लिक करें।",
     "seeFilesWithErrorsTitle": "गड़बड़ी वाली फ़ाइलें देखें",
-    "generationRequired": "बनाए जाने वाले थंबनेल: {{required}}। यह संख्या “HEIF फ़ाइलें ({{heif}}) − कैश में पहले से मौजूद फ़ाइलें ({{cached}})” से निकाली जाती है।",
     "closeStatusBar": "थंबनेल बनाने का स्टेटस बार बंद करें",
     "errorDialog": {
       "message": "इन फ़ाइलों के थंबनेल नहीं बनाए जा सके (कुल {{count}}):",

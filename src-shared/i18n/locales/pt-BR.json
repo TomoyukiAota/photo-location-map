@@ -191,7 +191,6 @@
     "processedWithErrors": "Arquivos processados: {{processed}} de {{total}}, com erros.",
     "seeFilesWithErrors": "Clique aqui para ver os arquivos com erros.",
     "seeFilesWithErrorsTitle": "Ver os arquivos com erros",
-    "generationRequired": "Miniaturas a gerar: {{required}}. O número resulta de “arquivos HEIF ({{heif}}) − arquivos disponíveis no cache ({{cached}})”.",
     "closeStatusBar": "Fechar a barra de status da geração de miniaturas",
     "errorDialog": {
       "message": "Não foi possível gerar as miniaturas dos seguintes arquivos ({{count}} no total):",

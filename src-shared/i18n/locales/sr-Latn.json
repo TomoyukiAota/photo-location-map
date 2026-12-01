@@ -191,7 +191,6 @@
     "processedWithErrors": "Obrađene datoteke: {{processed}} od {{total}}, sa greškama.",
     "seeFilesWithErrors": "Kliknite ovde da biste videli datoteke sa greškama.",
     "seeFilesWithErrorsTitle": "Prikaži datoteke sa greškama",
-    "generationRequired": "Sličice koje treba napraviti: {{required}}. Broj se dobija kao „datoteke HEIF ({{heif}}) − datoteke dostupne u kešu ({{cached}})“.",
     "closeStatusBar": "Zatvori statusnu traku pravljenja sličica",
     "errorDialog": {
       "message": "Nije bilo moguće napraviti sličice za sledeće datoteke (ukupno {{count}}):",
