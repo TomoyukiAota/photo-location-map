@@ -5,15 +5,12 @@ import { FilenameExtension } from '../../src-shared/filename-extension/filename-
 import { isCutShort } from '../../src-shared/jpeg/cut-short-jpeg.js';
 import { FrameSize, jpegFrameSize, ReadBytes } from '../../src-shared/jpeg/jpeg-segments.js';
 import { orientedJpeg } from '../../src-shared/jpeg/oriented-jpeg.js';
-// The managed reader closes exifr's file handles on every path.
-import { managedExifr } from '../../electron-util/managed-exifr.js';
-
 import { readCr3Container } from '../cr3/cr3-container.js';
 import { readCr3Metadata } from '../cr3/cr3-metadata.js';
 import type { ShowableFile } from '../file-server/showable-file.js';
 import { tiffExif, tiffExifThumbnail, tiffGeoLocation } from '../tiff/tiff-file.js';
 import { exifOutputOf } from './exif-output.js';
-import { exifrOptions } from './exifr-options.js';
+import { exifOptions, exifOutputOfTags, exifThumbnailOfTags, hasWhole, isJpeg, readPhotoTags } from './photo-tags.js';
 
 /** An error as one line for the log: its name and message, or what was thrown as a string. */
 const describe = (error: unknown): string => (error instanceof Error ? `${error.name}: ${error.message}` : String(error));
@@ -31,9 +28,9 @@ function pickOutput(output: Record<string, unknown>): ExifReadOutput {
 }
 
 /**
- * The size of a JPEG's frame, read through the file that exifr opened to parse its EXIF data; null for another file,
- * or where the file could not be read, for which the renderer takes the size in the EXIF data. The photo data cache
- * keeps it: bump readerVersion (src-main/exif/photo-data-cache.ts) when it changes.
+ * The size of a JPEG's frame, read with `read`; null for another file, or where the file could not be read, for which
+ * the renderer takes the size in the EXIF data. The photo data cache keeps it: bump readerVersion
+ * (src-main/exif/photo-data-cache.ts) when it changes.
  */
 async function frameSizeOf(read: ReadBytes): Promise<FrameSize | null> {
   try {
@@ -44,27 +41,72 @@ async function frameSizeOf(read: ReadBytes): Promise<FrameSize | null> {
 }
 
 /**
- * The bytes of the thumbnail in the EXIF data of the photo at `filePath`, read through `handle` where it is given, which
- * is left open; undefined for a photo without one. For a TIFF file, the JPEG that the file holds as its thumbnail, as
- * src-main/tiff/ reads it (tiffExifThumbnail in src-main/tiff/tiff-file.ts): exifr looks for it only in the first 64 KB
- * of the file, and threw for a TIFF file whose directories come after its pixels, as libtiff and ImageIO write them,
- * nearly every one. The photo data cache keeps what this gives: bump readerVersion (src-main/exif/photo-data-cache.ts)
- * when it changes.
+ * Reads the bytes of the file of `handle`, of `size` bytes, from `head`, its first bytes that were read already, where
+ * they are in it, and through the handle otherwise: undefined where the file has fewer.
  */
-async function exifThumbnailBytes(filePath: string, handle?: FileHandle): Promise<Buffer | undefined> {
+function readBytesOf(handle: FileHandle, size: number, head: Buffer): ReadBytes {
+  return async (offset, length) => {
+    if (offset + length <= head.length)
+      return head.subarray(offset, offset + length);
+    if (offset < 0 || offset + length > size)
+      return undefined;
+    const bytes = Buffer.alloc(length);
+    const { bytesRead } = await handle.read(bytes, 0, length, offset);
+    return bytesRead === length ? bytes : undefined;
+  };
+}
+
+/** What readExif() reads of a photo that is not a TIFF or CR3 file: its EXIF data, and of a JPEG its frame and EXIF thumbnail. */
+interface PhotoRead {
+  readonly output: Record<string, unknown> | undefined;
+  readonly frame: FrameSize | null;
+  readonly thumbnail: Buffer | undefined;
+}
+
+/**
+ * The EXIF data of the JPEG, HEIF or PNG photo of `handle` (readPhotoTags in photo-tags.ts), by the names that exifr
+ * gave them, undefined where it has none of them; and of a JPEG, the size of its frame and the thumbnail in its EXIF
+ * data, read through the same handle, which is left open. The photo data cache keeps what this gives: bump
+ * readerVersion (src-main/exif/photo-data-cache.ts) when it changes.
+ * TL;DR: With ExifReader, which replaced exifr 7.1.3, from the first bytes of the file, as few as it needs
+ * (docs/tasks/20261201_exif-library/STATUS.md).
+ * Details:
+ * - The frame's size is read from the same bytes where it is in them, as it nearly always is, and through the same
+ *   handle otherwise: the size of the pixels for certain, against which the renderer checks the thumbnail's shape
+ *   (isExifThumbnailOnItsSide in src/app/shared/exif-thumbnail-on-its-side.ts).
+ * - The EXIF thumbnail is of a JPEG only, as exifr gave one: a HEIF file shows the thumbnail item that it holds, or one
+ *   that the app makes (src/app/heif-thumbnail/), and a PNG file one that the app makes.
+ */
+async function readPhotoExifOf(handle: FileHandle): Promise<PhotoRead> {
+  const { size } = await handle.stat();
+  const { tags, head } = await readPhotoTags(handle, size, exifOptions, (read, length) => hasWhole(read, 'exif', length));
+  const fields = exifOutputOfTags(tags);
+  const output = Object.keys(fields).length ? fields : undefined;
+  if (!isJpeg(head))
+    return { output, frame: null, thumbnail: undefined };
+  return { output, frame: await frameSizeOf(readBytesOf(handle, size, head)), thumbnail: exifThumbnailOfTags(tags) };
+}
+
+/**
+ * The bytes of the thumbnail in the EXIF data of the photo at `filePath`, read through `handle`, which is left open;
+ * undefined for a photo without one. For a TIFF file, the JPEG that the file holds as its thumbnail, as src-main/tiff/
+ * reads it (tiffExifThumbnail in src-main/tiff/tiff-file.ts); for another file, the thumbnail that readExif() gave
+ * (readPhotoExifOf).
+ */
+async function exifThumbnailBytes(filePath: string, handle: FileHandle): Promise<Buffer | undefined> {
   if (FilenameExtension.isTiff(extname(filePath).toLowerCase())) {
     const thumbnail = await tiffExifThumbnail(filePath, handle);
     if (thumbnail !== null)
       return thumbnail;
   }
-  return managedExifr.thumbnail(filePath, handle);
+  return (await readPhotoExifOf(handle)).thumbnail;
 }
 
 /**
  * The EXIF data of the TIFF file at `filePath`, read by the app's own reader (tiffExif in src-main/tiff/tiff-file.ts),
  * by the names that exifr gave them (exifOutputOf in exif-output.ts); undefined where it has none of the fields, as
  * exifr gave; null for a file that is not a TIFF file, whatever its name says, or whose first directory cannot be
- * read, which exifr reads as it did. The photo data cache keeps what this gives: bump readerVersion
+ * read, which readPhotoExifOf reads. The photo data cache keeps what this gives: bump readerVersion
  * (src-main/exif/photo-data-cache.ts) when it changes.
  * TL;DR: Read by the app rather than by exifr, which read a TIFF file's first 64 KB and each of its directories from its
  * start, and gave as empty, without an error, what was elsewhere in the file.
@@ -113,16 +155,15 @@ async function withGeoTiffLocation(filePath: string, output: Record<string, unkn
 /**
  * Reads the EXIF of a photo and, when it has EXIF, its embedded thumbnail and, for a JPEG, the size of its frame, in
  * the main process.
- * TL;DR: exifr runs here, not in the renderer.
+ * TL;DR: The photos are read here, not in the renderer.
  * Details:
  * - With exifr in the renderer, loading was slower, and loading many files failed. The renderer builds its Exif model
  *   from this result. Of the thumbnail it gets only its size as shown (exifThumbnailRead), and it shows the thumbnail
  *   from the main process, which reads it again then (exifThumbnailJpeg).
- * - The frame's size is read through the file that exifr opened for the parse, which `parseMs` counts too
- *   (managedExifr.parseWithRead()): the size of the pixels for certain, against which the renderer checks the
- *   thumbnail's shape (isExifThumbnailOnItsSide in src/app/shared/exif-thumbnail-on-its-side.ts).
+ * - A JPEG, HEIF or PNG photo is read with ExifReader, once through one handle, which `parseMs` counts
+ *   (readPhotoExifOf), and the thumbnail found so with it.
  * - A TIFF file is read with the app's own reader, and a GeoTIFF's location where its EXIF data have none, which
- *   `parseMs` counts too; exifr reads one only where it is not a TIFF file, whatever its name says (readTiffExif,
+ *   `parseMs` counts too; ExifReader reads one only where it is not a TIFF file, whatever its name says (readTiffExif,
  *   withGeoTiffLocation).
  * - The photo data cache keeps what this gives (src-main/exif/photo-data-cache.ts): bump readerVersion there when it
  *   changes, here or in what this calls. test/src-main/exif/read-exif-pinned.spec.em.main.ts pins what it gives of
@@ -134,26 +175,32 @@ export async function readExif(filePath: string): Promise<ExifReadResult> {
   if (FilenameExtension.isCr3(extension))
     return readCr3Exif(filePath);
   const parseStart = performance.now();
-  let output: Record<string, unknown> | undefined;
-  let frame: FrameSize | null;
+  let read: PhotoRead;
+  let isTiffFile = false;
   try {
     const tiff = FilenameExtension.isTiff(extension) ? await readTiffExif(filePath) : null;
     if (tiff !== null) {
-      output = await withGeoTiffLocation(filePath, tiff);
-      frame = null;
+      isTiffFile = true;
+      read = { output: await withGeoTiffLocation(filePath, tiff), frame: null, thumbnail: undefined };
     } else {
-      ({ output, read: frame } = await managedExifr.parseWithRead(filePath, exifrOptions, frameSizeOf));
+      const handle = await open(filePath, 'r');
+      try {
+        read = await readPhotoExifOf(handle);
+      } finally {
+        await handle.close();
+      }
     }
   } catch (error) {
     return { parse: 'failed', error: describe(error) };
   }
   const parseMs = performance.now() - parseStart;
-  if (!output) return { parse: 'empty' };
+  if (!read.output) return { parse: 'empty' };
 
-  const picked = pickOutput(output);
+  const picked = pickOutput(read.output);
+  const { frame } = read;
   const thumbnailStart = performance.now();
   try {
-    const bytes = await exifThumbnailBytes(filePath);
+    const bytes = isTiffFile ? (await tiffExifThumbnail(filePath)) ?? undefined : read.thumbnail;
     return { parse: 'ok', output: picked, frame, thumbnail: bytes ? exifThumbnailRead(bytes, picked.Orientation) : null, parseMs,
       thumbnailMs: performance.now() - thumbnailStart };
   } catch (error) {

@@ -65,18 +65,36 @@ describe('The face regions of a photo\'s metadata (in main process)', () => {
   });
 
   it('reads JPEG files only, and takes a file that cannot be read for one without regions', async () => {
-    // HEIF files' XMP is an item of their own, which exifr does not read; a file of another name is not read at all.
+    // A file of another name is not read at all: the search looks for faces in a HEIF photo as in any other.
     assert.strictEqual(await hasFaceRegion(photoWith(mwgRegion('Face'), 'photo.heic')), false);
     assert.strictEqual(await hasFaceRegion(photoWith(mwgRegion('Face'), 'photo.JPG')), true);
     assert.strictEqual(await hasFaceRegion(path.join(directory, 'missing.jpg')), false);
   });
 
-  it('reads the regions from what exifr gives, an object for one item of a bag and an array for more', () => {
-    assert.strictEqual(hasFaceRegionIn({ 'mwg-rs': { Regions: { RegionList: { Type: 'Face' } } } }), true);
-    assert.strictEqual(hasFaceRegionIn({ 'mwg-rs': { Regions: { RegionList: [{ Type: 'Pet' }, { Type: 'Face' }] } } }), true);
-    assert.strictEqual(hasFaceRegionIn({ 'mwg-rs': { Regions: { RegionList: [{ Type: 'Pet' }] } } }), false);
-    assert.strictEqual(hasFaceRegionIn({ MP: { RegionInfo: { Regions: { Rectangle: '0, 0, 1, 1' } } } }), true);
-    for (const nothing of [undefined, null, {}, { 'mwg-rs': {} }, { 'mwg-rs': { Regions: 'text' } }, { MP: { RegionInfo: {} } }])
+  it('finds a region whose XMP segment starts in the last bytes before 64 KiB, where exifr 7.1.3 lost the XMP', async () => {
+    // exifr's issue 141: an XMP segment that starts within the last 37 bytes of exifr's first chunk of 64 KiB, as
+    // after a phone's EXIF and APP4 segments, left exifr with its errors alone.
+    const source = fs.readFileSync(photo);
+    const exifEnd = 2 + 2 + source.readUInt16BE(4); // Kobe's photo starts with its EXIF segment.
+    for (const xmpStart of [65_500, 65_520, 65_531]) {
+      const filler = Buffer.alloc(xmpStart - exifEnd, 0x20);
+      filler.set([0xff, 0xe4, (filler.length - 2) >> 8, (filler.length - 2) & 0xff]);
+      const withRegion = withXmp(Buffer.concat([source.subarray(0, 2), source.subarray(exifEnd)]), mwgRegion('Face'));
+      const xmpSegment = withRegion.subarray(2, 4 + withRegion.readUInt16BE(4));
+      const filePath = path.join(directory, `${xmpStart}.jpg`);
+      fs.writeFileSync(filePath, Buffer.concat([source.subarray(0, exifEnd), filler, xmpSegment, source.subarray(exifEnd)]));
+      assert.strictEqual(await hasFaceRegion(filePath), true, String(xmpStart));
+    }
+  });
+
+  it('reads the regions from what ExifReader gives: the fields of a struct and the items of a bag in `value`', () => {
+    const regionList = (...types: string[]) => ({ Regions: { value: { RegionList: { value: types.map(type => ({ Type: { value: type } })) } } } });
+    assert.strictEqual(hasFaceRegionIn(regionList('Face')), true);
+    assert.strictEqual(hasFaceRegionIn(regionList('Pet', 'Face')), true);
+    assert.strictEqual(hasFaceRegionIn(regionList('Pet')), false);
+    assert.strictEqual(hasFaceRegionIn({ RegionInfo: { value: { Regions: { value: [{ Rectangle: { value: '0, 0, 1, 1' } }] } } } }), true);
+    for (const nothing of [undefined, null, {}, { Regions: {} }, { Regions: { value: 'text' } }, { Regions: { value: { RegionList: { value: 'text' } } } },
+      { RegionInfo: { value: {} } }, { RegionInfo: { value: { Regions: { value: [] } } } }])
       assert.strictEqual(hasFaceRegionIn(nothing), false, JSON.stringify(nothing));
   });
 });

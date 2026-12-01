@@ -1,7 +1,7 @@
 import assert from 'assert';
+import ExifReader from 'exifreader';
 import * as fs from 'fs';
 import * as path from 'path';
-import { managedExifr } from '../../../../electron-util/managed-exifr.js';
 import { orientedJpeg } from '../../../../src-shared/jpeg/oriented-jpeg.js';
 import { rotateImage } from '../../../../src/app/shared/image-rotation.js';
 import { ThumbnailObjectUrlStorage } from '../../../../src/app/shared/thumbnail-object-url-storage.js';
@@ -126,7 +126,8 @@ describe('orientedJpeg', () => {
     for (const photo of photos) {
       assert(fs.existsSync(photo), photo);
       // As the main process reads a photo's thumbnail when the page shows it (exifThumbnailJpeg in src-main/exif/).
-      const thumbnail = await managedExifr.thumbnail(photo);
+      const image = ExifReader.load(fs.readFileSync(photo), { expanded: true }).thumbnail?.image;
+      const thumbnail = image && new Uint8Array(image);
       assert(thumbnail, `${path.basename(photo)} has a thumbnail`);
       const dataUrl = `data:image/jpg;base64,${btoa(String.fromCharCode(...thumbnail))}`;
       for (const orientation of [1, 2, 3, 4, 5, 6, 7, 8]) {
