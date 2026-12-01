@@ -6,6 +6,7 @@ import { menuTemplateOnMac } from './menu-template-on-mac.js';
 import { configureIpcForMapFullScreen } from './map-full-screen.js';
 import { configureIpcForSelectionMenu } from './selection-menu.js';
 import { configureIpcForShowPreviousNextMenu } from './show-previous-next-menu.js';
+import { keepAppKitFullScreenItemOut } from './toggle-full-screen.js';
 
 const getMenuTemplate = () => {
   switch (os.platform()) {
@@ -22,6 +23,7 @@ const getMenuTemplate = () => {
   }
 };
 
+keepAppKitFullScreenItemOut();
 const menu = Menu.buildFromTemplate(getMenuTemplate());
 Menu.setApplicationMenu(menu);
 configureIpcForSelectionMenu(menu);
