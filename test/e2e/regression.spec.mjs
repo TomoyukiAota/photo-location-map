@@ -15,7 +15,7 @@ import { jpegWithoutExifThumbnail } from '../test-util/jpeg-without-exif-thumbna
 import { jpegWithUndecodableExifThumbnail } from '../test-util/jpeg-with-undecodable-exif-thumbnail.mjs';
 import { jpegWithCutShortExifThumbnail } from '../test-util/jpeg-with-cut-short-exif-thumbnail.mjs';
 import { jpegWithSwappedExifSize } from '../test-util/jpeg-with-swapped-exif-size.mjs';
-import { jpegOfColor, tiffFile } from '../test-util/tiff-file.mjs';
+import { imageOfJpeg, jpegOfColor, tiffFile } from '../test-util/tiff-file.mjs';
 import { tiffWithDirectoriesAfterPixels } from '../test-util/tiff-with-directories-after-pixels.mjs';
 import { answerDatedLayers } from '../test-util/dated-layer-answers.mjs';
 const require = createRequire(import.meta.url);
@@ -4317,13 +4317,18 @@ test('Show Photo Taken Before and Show Photo Taken After go through every photo 
 });
 test('Narrow Down to Photos with Faces keeps selected the photos in which faces are found, as a step that Undo takes back', async () => {
   // Faces are found in the two photos of astronauts by the detector, which runs in a worker of the page with the
-  // page's Content Security Policy, and gets the photos through plm-file: with CORS. The photo of Unga has a face in its
-  // metadata, as Lightroom writes one, which counts without being looked at. The photo of Kobe and the HEIF photo have
-  // none; the HEIF photo is looked at in the thumbnail that the app makes of it, which the search waits for.
+  // page's Content Security Policy, and gets the photos through plm-file: with CORS, and in a TIFF file of the crew's,
+  // which holds no thumbnail, as most TIFF files: Chromium decodes no TIFF, so it is looked at in the thumbnail that the
+  // app makes of it, which the search waits for. The photo of Unga has a face in its metadata, as Lightroom writes one,
+  // which counts without being looked at. The photo of Kobe and the HEIF photo have none; the HEIF photo is looked at in
+  // the thumbnail that the app makes of it too.
   const folder = path.join(profile, 'Faces');
   await mkdir(folder);
   await copyFile(path.join(root, 'test/e2e/fixtures/faces/astronaut-portrait.jpg'), path.join(folder, 'portrait.jpg'));
   await copyFile(path.join(root, 'test/e2e/fixtures/faces/astronaut-crew.jpg'), path.join(folder, 'crew.jpg'));
+  await writeFile(path.join(folder, 'crew.tif'), tiffFile({ littleEndian: false, dateTime: '2004:07:01 10:00:00',
+    location: { latitude: 29.5593, longitude: -95.09 },
+    pages: [{ ...imageOfJpeg(await readFile(path.join(root, 'test/e2e/fixtures/faces/astronaut-crew.jpg'))), compression: 'lzw', predictor: true }] }));
   await writeFile(path.join(folder, 'tagged.jpg'), jpegWithFaceRegion(await readFile(path.join(photoFolder, 'Unga/IMG_2581.JPG'))));
   await copyFile(path.join(photoFolder, 'Kobe/IMG_4676.JPG'), path.join(folder, 'kobe.jpg'));
   await copyFile(path.join(root, 'test/e2e/fixtures/demo.heic'), path.join(folder, 'demo.heic'));
@@ -4332,7 +4337,7 @@ test('Narrow Down to Photos with Faces keeps selected the photos in which faces 
     enabled: () => app.evaluate(({ Menu }, id) => Menu.getApplicationMenu().getMenuItemById(id).enabled, id),
   });
   const narrowDown = menuItem('photo-selection-narrow-down-to-photos-with-faces');
-  const withFaces = ['portrait.jpg', 'crew.jpg', 'tagged.jpg'];
+  const withFaces = ['portrait.jpg', 'crew.jpg', 'crew.tif', 'tagged.jpg'];
   const withoutFaces = ['kobe.jpg', 'demo.heic'];
   async function expectSelected(names) {
     for (const name of [...withFaces, ...withoutFaces])
@@ -4344,12 +4349,12 @@ test('Narrow Down to Photos with Faces keeps selected the photos in which faces 
   // Nothing is selected before a folder is opened.
   await expect.poll(narrowDown.enabled).toBe(false);
   await openFolderWithPicker(folder);
-  await expect(page.locator('app-loaded-files-status-bar')).toContainText('5 files have location data.');
+  await expect(page.locator('app-loaded-files-status-bar')).toContainText('6 files have location data.');
   await expectSelected([...withFaces, ...withoutFaces]);
   await expect.poll(narrowDown.enabled).toBe(true);
 
   await narrowDown.click();
-  // The HEIF photo's thumbnail may take a while to be made.
+  // The thumbnails of the HEIF and the TIFF photos may take a while to be made.
   await expect(treeCheckbox('kobe.jpg')).not.toBeChecked({ timeout: 30000 });
   await expectSelected(withFaces);
   await expect(dialog).toHaveCount(0);

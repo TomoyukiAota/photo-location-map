@@ -6,6 +6,7 @@ import { madeThumbnailUrl, photoFileUrl } from '../../../src-shared/main-window-
 import { DirectoryTreeViewDataService } from '../directory-tree-view/directory-tree-view-data.service';
 import { DirectoryTreeViewSelectionService } from '../directory-tree-view/directory-tree-view-selection.service';
 import { HeifThumbnailService } from '../heif-thumbnail/heif-thumbnail.service';
+import { JpegPngThumbnailService } from '../jpeg-png-thumbnail/jpeg-png-thumbnail.service';
 import { Photo } from '../shared/model/photo.model';
 import { Thumbnail } from '../shared/model/thumbnail.model';
 import { Dimensions } from '../shared/model/dimensions.model';
@@ -35,10 +36,17 @@ describe('FaceSearchService', () => {
   let decodingHeld: Map<string, Promise<void>>;
   /** The photos whose metadata marks a face. */
   let regions: Set<string>;
-  /** The thumbnail of each HEIF photo, by the photo's path, once the attempt to make it has finished. */
+  /** The thumbnail of each HEIF or TIFF photo in the cache, by the photo's path, once the app has made it. */
   let thumbnails: Map<string, string>;
-  /** The HEIF photos of which no thumbnail could be made, as of a file cut short. */
+  /** The HEIF or TIFF photos of which no thumbnail could be made, as of a file cut short. */
   let failedThumbnails: Set<string>;
+  /** The TIFF photos whose thumbnails the app does not make, as one that holds a thumbnail at Fast. */
+  let notMade: Set<string>;
+  /** Asks the app for the thumbnail of a HEIF photo, and of a TIFF photo, as a place that shows it does. */
+  let watchHeif: Mock<(path: string) => void>;
+  let watchTiff: Mock<(path: string) => boolean>;
+  /** The photos whose thumbnails `watch` was asked for, each once, in the order that they were first asked for. */
+  const askedFor = (watch: Mock) => [...new Set(watch.mock.calls.map(([path]) => path))];
 
   /** A photo with a location, of the file's extension, with an EXIF thumbnail when `exifThumbnail` is given. */
   function photo(path: string, exifThumbnail?: string): Photo {
@@ -59,6 +67,9 @@ describe('FaceSearchService', () => {
     regions = new Set();
     thumbnails = new Map();
     failedThumbnails = new Set();
+    notMade = new Set();
+    watchHeif = vi.fn();
+    watchTiff = vi.fn((path: string) => !notMade.has(path));
     close = vi.fn();
     // A dialog that says it has closed once it is closed, as MatDialog's does.
     open = vi.fn(() => {
@@ -88,10 +99,20 @@ describe('FaceSearchService', () => {
         {
           provide: HeifThumbnailService,
           useValue: {
-            watch: vi.fn(),
+            watch: watchHeif,
             stateOf: (path: string) => failedThumbnails.has(path) ? { kind: 'failed' }
               : thumbnails.has(path) ? { kind: 'generated', filePath: thumbnails.get(path), longerSide: 400 }
               : { kind: 'pending', provisionalUrl: null },
+          },
+        },
+        {
+          // Of a photo whose thumbnail it does not make, the state stays pending, which the search does not read.
+          provide: JpegPngThumbnailService,
+          useValue: {
+            watch: watchTiff,
+            stateOf: (path: string) => failedThumbnails.has(path) ? { kind: 'photoItself' }
+              : thumbnails.has(path) ? { kind: 'cached', filePath: thumbnails.get(path), longerSide: 400 }
+              : { kind: 'pending' },
           },
         },
       ],
@@ -207,15 +228,89 @@ describe('FaceSearchService', () => {
     expect(state()).toEqual({ kind: 'notLookedAt', count: 1 });
   });
 
-  it('looks at a TIFF file\'s EXIF thumbnail, and cannot look at one without', async () => {
-    const [withThumbnail, without] = [photo('/trip/a.tif', 'blob:plm-app://app/thumbnail'), photo('/trip/b.tiff')];
-    scores.set('blob:plm-app://app/thumbnail', 0.95);
-    selectPhotos([withThumbnail, without]);
+  it('waits for the thumbnail that the app makes of a TIFF photo without an EXIF thumbnail, and looks at it once it is made', async () => {
+    const [jpeg, tiff] = [photo('/trip/a.jpg'), photo('/trip/b.TIF')];
+    scores.set(photoFileUrl(jpeg.path), 0.1).set(madeThumbnailUrl('/cache/b.TIF.plm.jpg', 400), 0.9);
+    selectPhotos([tiff, jpeg]);
+
+    const searching = service.narrowDownSelectedPhotos();
+    await vi.waitFor(() => expect(state()).toEqual({ kind: 'searching', done: 1, total: 2 }));
+    expect(score).toHaveBeenCalledTimes(1);
+    thumbnails.set(tiff.path, '/cache/b.TIF.plm.jpg');
+    await searching;
+
+    expect(score.mock.calls.map(([image]) => image.url)).toEqual([photoFileUrl(jpeg.path), madeThumbnailUrl('/cache/b.TIF.plm.jpg', 400)]);
+    expect(watchTiff).toHaveBeenCalledWith(tiff.path);
+    expect(select).toHaveBeenCalledWith([tiff.path]);
+  });
+
+  it('looks at the EXIF thumbnail of a TIFF photo of which the app makes no thumbnail, or could make none, and cannot look at one without', async () => {
+    // At Fast, the app makes no thumbnail of a TIFF photo that holds one, as Photoshop writes one: a place shows it.
+    const [photoshop, failed, without] = [photo('/trip/a.tif', 'blob:plm-app://app/a'), photo('/trip/b.tif', 'blob:plm-app://app/b'),
+      photo('/trip/c.tiff')];
+    notMade.add(photoshop.path);
+    failedThumbnails.add(failed.path).add(without.path);
+    scores.set('blob:plm-app://app/a', 0.95).set('blob:plm-app://app/b', 0.9);
+    selectPhotos([photoshop, failed, without]);
 
     await service.narrowDownSelectedPhotos();
 
-    expect(select).toHaveBeenCalledWith([withThumbnail.path]);
+    expect(score.mock.calls.map(([image]) => image.url).sort()).toEqual(['blob:plm-app://app/a', 'blob:plm-app://app/b']);
+    expect(select).toHaveBeenCalledWith([photoshop.path, failed.path]);
     expect(state()).toEqual({ kind: 'notLookedAt', count: 1 });
+  });
+
+  it('asks for the thumbnails of the TIFF photos as it comes to them, two at a time, not for those of every selected photo at once', async () => {
+    const tiffs = ['a', 'b', 'c', 'd', 'e'].map(name => photo(`/trip/${name}.tif`));
+    tiffs.forEach(each => scores.set(madeThumbnailUrl(`/cache${each.path}.plm.jpg`, 400), 0.1));
+    selectPhotos(tiffs);
+
+    const searching = service.narrowDownSelectedPhotos();
+    await vi.waitFor(() => expect(askedFor(watchTiff)).toEqual([tiffs[0].path, tiffs[1].path]));
+    // Whatever time the first two take to be made.
+    await new Promise(resolve => setTimeout(resolve, 300));
+    expect(askedFor(watchTiff)).toEqual([tiffs[0].path, tiffs[1].path]);
+    thumbnails.set(tiffs[1].path, `/cache${tiffs[1].path}.plm.jpg`);
+    await vi.waitFor(() => expect(askedFor(watchTiff)).toEqual([tiffs[0].path, tiffs[1].path, tiffs[2].path]));
+    tiffs.forEach(each => thumbnails.set(each.path, `/cache${each.path}.plm.jpg`));
+    await searching;
+
+    expect(askedFor(watchTiff)).toEqual(tiffs.map(each => each.path));
+    expect(score).toHaveBeenCalledTimes(5);
+  });
+
+  it('asks again for a thumbnail that it waits for, as the app forgets the thumbnails when their settings are saved', async () => {
+    // The places that show a photo ask for its thumbnail again then; nothing else asks for a photo that none shows.
+    const [heif, tiff] = [photo('/trip/a.HEIC'), photo('/trip/b.tif')];
+    scores.set(madeThumbnailUrl('/cache/a.HEIC.plm.jpg', 400), 0.9).set(madeThumbnailUrl('/cache/b.tif.plm.jpg', 400), 0.9);
+    selectPhotos([heif, tiff]);
+
+    const searching = service.narrowDownSelectedPhotos();
+    await vi.waitFor(() => {
+      expect(watchHeif.mock.calls.filter(([path]) => path === heif.path).length).toBeGreaterThan(1);
+      expect(watchTiff.mock.calls.filter(([path]) => path === tiff.path).length).toBeGreaterThan(1);
+    });
+    thumbnails.set(heif.path, '/cache/a.HEIC.plm.jpg').set(tiff.path, '/cache/b.tif.plm.jpg');
+    await searching;
+
+    expect(select).toHaveBeenCalledWith([heif.path, tiff.path]);
+  });
+
+  it('stops waiting for a thumbnail at Cancel, and no longer asks for it', async () => {
+    const tiff = photo('/trip/b.tif');
+    selectPhotos([tiff]);
+
+    const searching = service.narrowDownSelectedPhotos();
+    await vi.waitFor(() => expect(watchTiff).toHaveBeenCalled());
+    service.cancel();
+    await searching;
+    const asked = watchTiff.mock.calls.length;
+    await new Promise(resolve => setTimeout(resolve, 300));
+
+    expect(watchTiff).toHaveBeenCalledTimes(asked);
+    expect(score).not.toHaveBeenCalled();
+    expect(select).not.toHaveBeenCalled();
+    expect(close).toHaveBeenCalledTimes(1);
   });
 
   it('waits for the thumbnail that the app makes of a HEIF photo, and looks at it once it is made', async () => {
@@ -230,7 +325,7 @@ describe('FaceSearchService', () => {
     await searching;
 
     expect(score).toHaveBeenCalledTimes(2);
-    expect(TestBed.inject(HeifThumbnailService).watch).toHaveBeenCalledWith(heif.path);
+    expect(watchHeif).toHaveBeenCalledWith(heif.path);
     expect(select).toHaveBeenCalledWith([heif.path]);
   });
 
