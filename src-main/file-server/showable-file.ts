@@ -33,7 +33,10 @@ const openFlags = constants.O_RDONLY | (constants.O_NONBLOCK ?? 0)
 export interface ShowableFile {
   /** The file: what is read of it is read through this, never again by its path. */
   readonly handle: FileHandle;
-  /** Its real path, which is in a folder that the page may read: for its name, its extension and the log. */
+  /**
+   * Its real path, which is in a folder that the page may read: for its name, its extension and the log, and for a
+   * process that opens it again and checks that it is the file of the handle, as the decoder of TIFF images does.
+   */
   readonly path: string;
   /** Its stats as it was opened, read through the handle. */
   readonly stats: BigIntStats;
