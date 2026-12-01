@@ -201,8 +201,8 @@ function withDefaults(spec) {
  * A TIFF file of `pages`, the first page and the others after it, and of `subIfds`, images that the first page's
  * SubIFDs point to, with what the first page's directory says of the photo: its orientation, the camera's make, the
  * date and the place where it was taken (EXIF's DateTimeOriginal and GPS), Photoshop's thumbnail (image resource 1036),
- * and a thumbnail as EXIF puts one in the IFD1 of a TIFF file, a directory of compression 6 that points to a JPEG and
- * describes no strips.
+ * its ICC profile, and a thumbnail as EXIF puts one in the IFD1 of a TIFF file, a directory of compression 6 that points
+ * to a JPEG and describes no strips.
  * @param {object} file
  * @param {TiffImageSpec[]} file.pages
  * @param {TiffImageSpec[]} [file.subIfds]
@@ -217,6 +217,8 @@ function withDefaults(spec) {
  * @param {{ latitude: number, longitude: number }} [file.location]
  * @param {Uint8Array} [file.photoshopThumbnail] A JPEG.
  * @param {Uint8Array} [file.exifThumbnail] A JPEG.
+ * @param {Uint8Array} [file.iccProfile] The first page's ICC profile (InterColorProfile), as test-util/icc-profile.mjs
+ *   makes one.
  * @returns {Buffer}
  */
 export function tiffFile(file) {
@@ -352,6 +354,7 @@ export function tiffFile(file) {
   if (file.orientation) firstExtras.push({ tag: 274, type: types.SHORT, values: [file.orientation] });
   if (file.make) firstExtras.push({ tag: 0x010f, type: types.ASCII, value: file.make });
   if (photoshop) firstExtras.push({ tag: 34377, type: types.UNDEFINED, values: [...photoshop] });
+  if (file.iccProfile) firstExtras.push({ tag: 34675, type: types.UNDEFINED, values: [...file.iccProfile] });
   if (subStarts.length) firstExtras.push({ tag: 330, type: offsetType, values: subStarts });
   if (file.dateTime) {
     const exif = writeDirectory([{ tag: 0x9003, type: types.ASCII, value: file.dateTime }]);
