@@ -278,7 +278,7 @@
     },
     "cache": {
       "title": "サムネイルのキャッシュ",
-      "generationRequired": "EXIF に十分な大きさのサムネイルが無い JPEG/PNG ファイルと、このコンピューターがグラフィックスのハードウェアでデコードできない<heifLink>HEIF ファイル</heifLink>にはサムネイルの生成が必要ですが、生成には時間がかかります。",
+      "generationRequired": "EXIF に十分な大きさのサムネイルが無い JPEG/PNG/TIFF ファイルと、このコンピューターがグラフィックスのハードウェアでデコードできない<heifLink>HEIF ファイル</heifLink>にはサムネイルの生成が必要ですが、生成には時間がかかります。",
       "thereforeCached": "そのため、生成したサムネイルをキャッシュしています。",
       "usedNextTime": "次回からはキャッシュを使用して、サムネイルの生成を省略します。",
       "size": "キャッシュのサイズ:",

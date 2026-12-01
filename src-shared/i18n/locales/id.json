@@ -278,7 +278,7 @@
     },
     "cache": {
       "title": "Cache gambar mini",
-      "generationRequired": "File JPEG/PNG tanpa gambar mini yang cukup besar di EXIF-nya, serta <heifLink>file HEIF</heifLink> yang tidak dapat didekode oleh perangkat keras grafis komputer ini, memerlukan pembuatan gambar mini, dan itu memakan waktu.",
+      "generationRequired": "File JPEG/PNG/TIFF tanpa gambar mini yang cukup besar di EXIF-nya, serta <heifLink>file HEIF</heifLink> yang tidak dapat didekode oleh perangkat keras grafis komputer ini, memerlukan pembuatan gambar mini, dan itu memakan waktu.",
       "thereforeCached": "Karena itu, gambar mini yang dibuat disimpan dalam cache.",
       "usedNextTime": "Selanjutnya, cache digunakan sehingga gambar mini tidak perlu dibuat lagi.",
       "size": "Ukuran cache:",
