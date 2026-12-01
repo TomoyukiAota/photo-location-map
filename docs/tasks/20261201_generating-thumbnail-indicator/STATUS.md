@@ -95,12 +95,14 @@ HEVC, `PLM_TEST_HEVC_IN_PAGE=off`), in English, Japanese and Arabic: the indicat
 in every tile of the cluster's popup, with its text, 60 × 60 pixels in a box of 200, uncut and inside its box, its alt
 the text of the language, and the text of `::after` with its empty alternative.
 
-## Left
+## Done since
 
-- "No thumbnail available" gets the same treatment in a change of its own: the same picture crossed out, still, with
-  its text. The rules of the box can then be one for both.
-- A HEIF photo whose thumbnail cannot be made, without a small thumbnail of its own, shows a broken image after it
-  was waited for: `HeifThumbnailService.stateOf()` gives the path of a thumbnail that was never written. That change
-  is to show "No thumbnail available" there.
-- `test/layout/app-in-every-language.mjs` measures the texts of the DOM, not the text of `::after`: whether it leaves
-  its box shows in the box's `scrollHeight` and `scrollWidth`.
+What was left when this was merged, and is done:
+
+- "No thumbnail available" has the same treatment, since #908: the same picture crossed out, still, with its text, and
+  one set of rules for the box of both (`docs/tasks/20261201_no-thumbnail-indicator/STATUS.md`).
+- A HEIF photo whose thumbnail cannot be made, without a small thumbnail of its own, showed a broken image after it
+  was waited for, as `HeifThumbnailService.stateOf()` gave the path of a thumbnail that was never written. Since #908,
+  it gives `failed`, and the viewer shows "No thumbnail available".
+- `test/layout/app-in-every-language.mjs` measured the texts of the DOM, not the text of `::after`. Since #921, it
+  measures the texts under both indicators in every language.
