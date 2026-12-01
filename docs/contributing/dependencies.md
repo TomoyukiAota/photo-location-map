@@ -139,6 +139,21 @@ of `CdkTree` in `@angular/cdk/fesm2022/tree.mjs`. Until then, the folder tree's
 unit tests fail when an upgrade has the CDK's bindings stop calling the node's
 `_getPositionInSet()`, or call the tree's.
 
+**View > Toggle Full Screen on macOS** (`src-main/menu/toggle-full-screen.ts`)
+is an item of the app's own rather than Electron's `togglefullscreen` role, and
+the app registers AppKit's user default `NSFullScreenMenuItemEverywhere` as
+false. With the role, the View menu showed the item twice on a Mac with the
+Globe key shortcuts, with Globe+F and with Ctrl+Cmd+F: AppKit keeps
+Ctrl+Cmd+F in a hidden copy of the role's item, which Electron shows again
+([electron/electron#50531](https://github.com/electron/electron/issues/50531),
+closed without a fix). The item has Ctrl+Cmd+F alone, so Globe+F does not
+toggle full screen in the app.
+
+Go back to the role, and drop the default, when Electron keeps AppKit's copy
+hidden: on each upgrade of Electron, check `menuNeedsUpdate:` and
+`menuWillOpen:` in `shell/browser/ui/cocoa/electron_menu_controller.mm`, or
+build the app with the role and look at its View menu on such a Mac.
+
 
 ## Electron binary
 

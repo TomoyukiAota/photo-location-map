@@ -8,6 +8,7 @@ import { mainWindow } from '../electron-main.js';
 import { mapFullScreenMenuItemTemplate } from './map-full-screen.js';
 import { selectionMenuTemplate } from './selection-menu.js';
 import { showPreviousNextMenuItemTemplates } from './show-previous-next-menu.js';
+import { toggleFullScreenMenuItemTemplate } from './toggle-full-screen.js';
 
 const handleOpenSettingsClicked = () => {
   // The versions in which the item was named "Manage Settings" recorded this event as 'Clicked "Manage Settings"':
@@ -41,7 +42,7 @@ export const commonMenuTemplate: MenuItemConstructorOptions[] = [
       { role: 'zoomIn', label: t('menu.view.zoomIn') },
       { role: 'zoomOut', label: t('menu.view.zoomOut') },
       { type: 'separator' },
-      { role: 'togglefullscreen', label: t('menu.view.toggleFullScreen') },
+      toggleFullScreenMenuItemTemplate(),
       mapFullScreenMenuItemTemplate,
       { type: 'separator' },
       ...showPreviousNextMenuItemTemplates,
