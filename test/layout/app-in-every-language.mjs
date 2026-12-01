@@ -10,14 +10,17 @@
 // chart's menu, its message for a duration that it cannot show and its button for the photos within a zoom, the date of
 // the map's layer of a past date and while its dates load, a region on the map, the tabs of the Settings dialog with the choices of the clock's
 // field, the note on the thumbnails' sizes and the Thumbnails tab in a window of 800x600, the question before a restart, the About box, the status bar while the thumbnails of HEIF files are made, the
-// dialog of the thumbnails that failed, the dialog of a folder without location data, and the dialog of the search for
-// faces, while it looks and when it found none.
+// dialog of the thumbnails that failed, the dialog of a folder without location data, the dialog of the search for
+// faces, while it looks and when it found none, and the pictures that stand in for a thumbnail that the app cannot show
+// and for one that is being made, with their texts, in a photo's row of the tree, in its popup, and in the tiles of a
+// cluster's popup with the photo chosen in it.
 //
 // In each screen it finds the texts that are cut, the texts that reach outside their dialog or the window, to a side
 // or in height, the texts of buttons, tabs, menu items, labels and headings that are on more than one line, and the
-// boxes that scroll. It prints what a language has and English does not have in the same screen, a text on more
-// lines than the English one among it, and what English itself has, and writes everything to measurements.json in
-// the output folder. With --pictures, it also writes a picture of each screen in each language,
+// boxes that scroll; and the text under the picture that stands in for a thumbnail, which CSS draws, outside the
+// thumbnail's box, and on more than one line. It prints what a language has and English does not have in the same
+// screen, a text on more lines than the English one among it, and what English itself has, and writes everything to
+// measurements.json in the output folder. With --pictures, it also writes a picture of each screen in each language,
 // <screen>-<code>.png, which contact-sheets.mjs puts side by side.
 //
 // The windows are kept off the screen as in the e2e suite (test/e2e/README.md): hidden on macOS, transparent on
@@ -27,6 +30,8 @@ import { cp, copyFile, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from '
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { answerDatedLayers } from '../test-util/dated-layer-answers.mjs';
+import { jpegWithoutExifThumbnail } from '../test-util/jpeg-without-exif-thumbnail.mjs';
+import { tiffWithDirectoriesAfterPixels } from '../test-util/tiff-with-directories-after-pixels.mjs';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const option = name => process.argv.slice(2).find(argument => argument.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -68,11 +73,29 @@ const faces = path.join(folders, 'Faces');
 await mkdir(faces);
 await copyFile(path.join(root, 'test/e2e/fixtures/faces/astronaut-portrait.jpg'), path.join(faces, 'portrait.jpg'));
 await copyFile(path.join(root, 'test/e2e/fixtures/demo.heic'), path.join(faces, 'faces.heic'));
+// Photos of which the app can show no thumbnail, as in the e2e case of the picture that says so: TIFF files that hold
+// none and whose image is in JPEG 2000, which the app does not decode. Two taken at one place, which the map puts in a
+// cluster, and one far from them, which has a marker and a popup of its own.
+const kobe = [34.688075, 135.195861];
+const goldCoast = [-28.002, 153.431];
+const noThumbnails = path.join(folders, 'No thumbnail');
+await mkdir(noThumbnails);
+for (const [name, [latitude, longitude], minute] of [['Scan 1.tif', kobe, '30'], ['Scan 2.tif', kobe, '31'], ['Scan 3.tif', goldCoast, '32']])
+  await writeFile(path.join(noThumbnails, name), tiffWithDirectoriesAfterPixels(latitude, longitude, `2024:04:01 09:${minute}:00`, { compression: 34712 }));
+// Photos whose thumbnails the page makes, as their EXIF data hold none, and keep their locations: two from Kobe, in a
+// cluster, and one from the Gold Coast. The step of the picture that says that a thumbnail is being made holds them.
+const madeThumbnails = path.join(folders, 'Thumbnails to make');
+await mkdir(madeThumbnails);
+const kobeWithoutThumbnail = jpegWithoutExifThumbnail(await readFile(path.join(photos, 'Kobe/IMG_4676.JPG')));
+for (const name of ['Kobe 1.JPG', 'Kobe 2.JPG']) await writeFile(path.join(madeThumbnails, name), kobeWithoutThumbnail);
+await writeFile(path.join(madeThumbnails, 'Gold Coast.JPG'), jpegWithoutExifThumbnail(await readFile(path.join(photos, 'Gold Coast/IMG_1579.JPG'))));
 
 /**
  * What is wrong with the texts within the elements of `selector`, in the page: those that an element around them
  * cuts, those that reach outside `within` (the dialog, the map; the window otherwise), those of a button, a tab, a
- * menu item, a label or a heading that are on more than one line, and the boxes that scroll.
+ * menu item, a label or a heading that are on more than one line, and the boxes that scroll; and the text under the
+ * picture that stands in for a thumbnail, outside the thumbnail's box or on more than one line, with the sizes of the
+ * text, its box and its picture in `indicators`.
  */
 const measure = ([selector, within]) => {
   const found = { cut: [], outside: [], lines: [], scrolls: [] };
@@ -95,6 +118,40 @@ const measure = ([selector, within]) => {
         found.scrolls.push(`${nameOf(box)} sideways: ${box.scrollWidth - box.clientWidth}px`);
       if (['auto', 'scroll'].includes(style.overflowY) && box.scrollHeight > box.clientHeight + 1)
         found.scrolls.push(`${nameOf(box)} in height: ${box.scrollHeight - box.clientHeight}px`);
+    }
+    // TL;DR: The text under the picture that stands in for a thumbnail that is being made, or for one that the app
+    // cannot show, is the ::after of the thumbnail's box (photo-info-viewer.component.scss), which no text node holds:
+    // it is measured by its box, which lets out what does not fit.
+    // Details:
+    // - Its lines are its height over its line's, as getComputedStyle gives the size that it is drawn at.
+    // - What of it leaves the box is in the box's scroll sizes, as its overflow is visible: a word longer than a line,
+    //   past the line's end in the direction of the text, or more lines than the box has room for, below it. The
+    //   picture's row gives way to the text first, so that the picture shrinks before the text leaves the box: the
+    //   picture's size is in `indicators`.
+    const thumbnailBox = '.photo-info-viewer-thumbnail-container';
+    for (const box of [...(root.matches(thumbnailBox) ? [root] : []), ...root.querySelectorAll(thumbnailBox)]) {
+      const after = getComputedStyle(box, '::after');
+      // The first string of `content`, as CSS writes it, with a backslash before a quote, a backslash and the code of
+      // a line break (src/app/shared/css-string.ts).
+      const string = /^"((?:[^"\\]|\\[\s\S])*)"/.exec(after.content)?.[1];
+      if (!string || after.display === 'none' || after.visibility === 'hidden' || box.getClientRects().length === 0) continue;
+      const text = string.replace(/\\([\da-f]{1,6}) ?|\\([\s\S])/gi, (_, code, character) => code ? String.fromCodePoint(parseInt(code, 16)) : character);
+      const place = box.closest('[data-place]')?.getAttribute('data-place');
+      const shown = `${nameOf(box)}::after in ${place} “${text.length > 50 ? text.slice(0, 50) + '…' : text}”`;
+      const lines = Math.round(parseFloat(after.height) / parseFloat(after.lineHeight));
+      const past = { side: box.scrollWidth - box.clientWidth, below: box.scrollHeight - box.clientHeight };
+      const boxStyle = getComputedStyle(box);
+      for (const [where, overflow, length] of [['side', boxStyle.overflowX, past.side], ['below', boxStyle.overflowY, past.below]]) {
+        if (length <= 1) continue;
+        if (overflow === 'visible') found.outside.push(`${shown} ${where === 'side' ? 'past the side of' : 'below'} its box: ${length}px`);
+        else found.cut.push(`${shown} by its box (${overflow}${where === 'below' ? ', in height' : ''}): ${length}px`);
+      }
+      if (lines > 1) found.lines.push(`${shown}: ${lines} lines`);
+      const picture = box.querySelector(':scope > img')?.getBoundingClientRect();
+      // Sizes as [width, height], in pixels.
+      (found.indicators ??= []).push({ place, text, lines, box: [box.clientWidth, box.clientHeight],
+        textBox: [parseFloat(after.width), parseFloat(after.height)].map(Math.round),
+        picture: picture && [picture.width, picture.height].map(Math.round), past: [past.side, past.below] });
     }
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -536,7 +593,68 @@ for (const code of codes) {
       await openFolder(nowhere);
       await page.waitForSelector('app-no-photos-with-location-data-dialog');
       await screen('no-location', dialog, dialog);
-      await page.keyboard.press('Escape');
+      // By its button, as Escape does not close it (disableClose, in open-folder.service.ts).
+      await page.locator('app-no-photos-with-location-data-dialog .close-button').click();
+      await page.waitForSelector('app-no-photos-with-location-data-dialog', { state: 'detached' });
+    });
+    /**
+     * Waits until every thumbnail within `within` shows the picture that stands in for one that is being made
+     * (`generating`), or for one that the app cannot show, with its text, `count` of them or more. Both fade in after
+     * 500 ms where a thumbnail is being made (photo-info-viewer.component.scss), whenever their element is put in the
+     * page, as a popup's is when it opens.
+     */
+    const untilIndicators = (within, generating, count) => page.waitForFunction(([within, generating, count]) => {
+      const images = [...document.querySelectorAll(`${within} .photo-info-viewer-thumbnail-container > .photo-info-viewer-thumbnail`)];
+      return images.length >= count && images.every(image => image.classList.contains('photo-info-viewer-thumbnail-placeholder')
+        && image.classList.contains('photo-info-viewer-generating-thumbnail') === generating
+        && getComputedStyle(image).opacity === '1' && getComputedStyle(image.parentElement, '::after').opacity === '1');
+    }, [within, generating, count], { timeout: 40000 });
+    /**
+     * The pictures that stand in for the thumbnails, and their texts: in the rows of the tree, in the popup of the photo
+     * that has a marker of its own, and in the popup of the cluster of the other two, in their tiles and beside them.
+     */
+    const indicatorScreens = async (name, generating) => {
+      await untilIndicators('#home-sidebar-lower-pane', generating, 3);
+      await screen(`${name}-tree`, '#home-sidebar-lower-pane', '#home-sidebar-lower-pane');
+      for (const [where, marker, count] of [['popup', '.plm-leaflet-map-div-icon', 1], ['cluster', '.marker-cluster', 3]]) {
+        // Clicked in the page, as the popup's step clicks a marker.
+        await page.locator(marker).first().dispatchEvent('click');
+        await untilIndicators('.leaflet-popup', generating, count);
+        await untilStill('.leaflet-popup');
+        await screen(`${name}-${where}`, '.leaflet-popup', '.leaflet-popup', '#home-map');
+        await page.locator('.leaflet-popup-close-button').dispatchEvent('click');
+        await page.waitForSelector('.leaflet-popup', { state: 'detached' });
+      }
+    };
+    await step('thumbnail-unavailable', async () => {
+      await openFolder(noThumbnails);
+      await indicatorScreens('thumbnail-unavailable', false);
+    });
+    await step('thumbnail-generating', async () => {
+      // TL;DR: The page makes the thumbnails of these photos, which takes a fraction of a second, less than the picture
+      // waits before it shows: each one is held at its last step, until the step has measured them.
+      // Details: The last step is the JPEG that a canvas makes of the decoded photo (jpeg-png-image-decoding.ts),
+      // after the decoding, which fails after 10 seconds. Only two thumbnails are made at a time, so the others wait
+      // behind them meanwhile (JpegPngThumbnailService).
+      await page.evaluate(() => {
+        const convertToBlob = OffscreenCanvas.prototype.convertToBlob;
+        let release;
+        const held = new Promise(resolve => release = resolve);
+        OffscreenCanvas.prototype.convertToBlob = async function (...options) {
+          await held;
+          return convertToBlob.apply(this, options);
+        };
+        window.__plmLayoutReleaseThumbnails = () => {
+          OffscreenCanvas.prototype.convertToBlob = convertToBlob;
+          release();
+        };
+      });
+      try {
+        await openFolder(madeThumbnails);
+        await indicatorScreens('thumbnail-generating', true);
+      } finally {
+        await page.evaluate(() => window.__plmLayoutReleaseThumbnails());
+      }
     });
   } catch (problem) {
     failures.push(`${code}: ${String(problem.message).split('\n')[0]}`);
