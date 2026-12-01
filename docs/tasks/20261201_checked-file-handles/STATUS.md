@@ -61,10 +61,21 @@ not read, whose request failed with the error of `net.fetch` and now gets 404, a
 
 ## Measured
 
-`test/performance/tree-rows.mjs`, which opens a folder of 2,000 copies of a JPEG with an EXIF thumbnail, whose rows
-show their thumbnails from `plm-file:`, on an Apple M5, with the build of `main` before the change against this one:
+The photos of a folder are read as before (their EXIF data is not read through the helper, see below): the helper is
+on the way of the thumbnails that the rows and the markers in view show, from `plm-file:`.
+`test/performance/tree-rows.mjs`, which opens a folder of 2,000 copies of a JPEG with an EXIF thumbnail, measured the
+production build of `main` before the change (1b28d896) against this one, 5 trials each, in turns, on an Apple M5
+that other sessions were using too. The medians:
 
-(to be filled)
+| Build | `openMs` | `rowsAgainMs` | `checkboxMs` | `undoMs` | `scrollFrameMs` | `scrollLongestFrameMs` | `heapMb` | `nodes` | `processMb` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| before | 590 | 195 | 22 | 22 | 16.7 | 19 | 46.7 | 57,051 | 381 |
+| this | 584 | 184 | 24 | 23 | 16.7 | 19 | 46.7 | 57,051 | 390 |
+
+Each trial's rows in view showed their thumbnails, decoded, in both builds. The slowest trials, 845 and 4,527 ms of
+the build before and 757 ms of this one, came at random. The launches were made with `CFFIXED_USER_HOME` set to a
+folder of their own: macOS kept prompting the development Electron of every worktree to reopen its windows, which
+held each launch before Electron's `ready` until it was killed, and a folder of its own has no such history.
 
 ## Not changed: the places that check the path as it is written
 
