@@ -1,8 +1,8 @@
 import type { FileHandle } from 'node:fs/promises';
-import { managedExifr } from '../../electron-util/managed-exifr.js';
 import type { Cr3JpegForThumbnail } from '../../src-shared/bridge/plm-bridge.js';
 import { isCutShort } from '../../src-shared/jpeg/cut-short-jpeg.js';
-import { FrameSize, isBrowserDecodableFrame, jpegFrameSize } from '../../src-shared/jpeg/jpeg-segments.js';
+import { exifSegmentOf, FrameSize, isBrowserDecodableFrame, jpegFrameSize } from '../../src-shared/jpeg/jpeg-segments.js';
+import { tiffExifOfBlocks } from '../tiff/tiff-file.js';
 import { Cr3Container, Cr3Preview, readCr3Container, readCr3Range } from './cr3-container.js';
 import { cr3HevcPreviewToJpeg } from './cr3-hevc-preview.js';
 import { readCr3Metadata } from './cr3-metadata.js';
@@ -23,15 +23,12 @@ function validOrientation(value: unknown): number | undefined {
 }
 
 async function orientationOf(bytes: Buffer, frame: FrameSize, metadata: Record<string, unknown>): Promise<number> {
-  try {
-    // If the embedded JPEG describes its own pixels, use its orientation.
-    const jpeg = await managedExifr.parse(bytes, { translateValues: false, pick: ['Orientation'] });
-    const orientation = validOrientation(jpeg?.Orientation);
-    if (orientation !== undefined)
-      return orientation;
-  } catch {
-    // A bad APP1 segment does not prevent the JPEG from being shown with the camera's orientation.
-  }
+  // If the embedded JPEG describes its own pixels, use its orientation. A bad APP1 segment gives none, and the JPEG is
+  // shown with the camera's orientation.
+  const exif = exifSegmentOf(bytes);
+  const own = validOrientation(exif && (await tiffExifOfBlocks({ ifd0: exif })).orientation);
+  if (own !== undefined)
+    return own;
 
   const orientation = validOrientation(metadata.Orientation) ?? 1;
   const width = metadata.ExifImageWidth;

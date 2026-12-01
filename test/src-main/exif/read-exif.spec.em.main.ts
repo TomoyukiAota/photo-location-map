@@ -3,8 +3,6 @@ import * as fs from 'fs';
 import { syncBuiltinESMExports } from 'module';
 import * as os from 'os';
 import * as path from 'path';
-import { managedExifr } from '../../../electron-util/managed-exifr.js';
-import { exifrOptions } from '../../../src-main/exif/exifr-options.js';
 import { exifThumbnailJpeg, readExif } from '../../../src-main/exif/read-exif.js';
 import { readShowableIn } from '../../../src-main/file-server/showable-file.js';
 import type { ExifReadResult } from '../../../src-shared/exif/exif-read-result.js';
@@ -98,11 +96,8 @@ describe('readExif (in main process)', () => {
     const file = path.join(directory, 'IMG_0001_1.tif');
     fs.writeFileSync(file, tiffFile({ valuesBeforeDirectories: true, make: 'MicaSense', dateTime: '2022:04:06 18:50:25', orientation: 1,
       location: { latitude: 47.7036143, longitude: -122.1414373 }, pages: [multispectralBand()] }));
-    // exifr 7.1.3 reads the location, whose values come right after the EXIF directory, which it reads, but neither text.
-    // When this fails, an upgrade of exifr reads them, and readExif() need not read them itself (withTiffExifTexts).
-    const byExifr = await managedExifr.parse(file, exifrOptions);
-    assert.deepStrictEqual([byExifr.DateTimeOriginal, byExifr.Make, Math.round(byExifr.latitude * 1000)], [undefined, undefined, 47704]);
-
+    // exifr 7.1.3 read the location, whose values come right after the EXIF directory, but neither text: the app reads a
+    // TIFF file itself (readTiffExif in src-main/exif/read-exif.ts).
     const result = await readExif(file);
     assert.strictEqual(result.parse, 'ok');
     if (result.parse !== 'ok')
@@ -141,16 +136,16 @@ describe('readExif (in main process)', () => {
     }
   });
 
-  it('reports a TIFF file that cannot be read for its texts as failed, as one that exifr cannot read, so that the photo is not kept without its date', async () => {
+  it('reports a TIFF file that cannot be read as failed, so that the photo is not kept without its date', async () => {
     const file = path.join(directory, 'IMG_0001_1.tif');
     fs.writeFileSync(file, tiffFile({ valuesBeforeDirectories: true, make: 'MicaSense', dateTime: '2022:04:06 18:50:25',
       location: { latitude: 47.7036143, longitude: -122.1414373 }, pages: [multispectralBand()] }));
-    // exifr opens the file first, then src-main/tiff/tiff-file.ts for the texts, which reads open from the ES module
-    // fs/promises, whose exports follow those of fs.promises, which this replaces, once syncBuiltinESMExports() is called.
+    // src-main/tiff/tiff-file.ts opens the file first, for its EXIF data, with open from the ES module fs/promises, whose
+    // exports follow those of fs.promises, which this replaces, once syncBuiltinESMExports() is called.
     const originalOpen = fs.promises.open;
     let opens = 0;
     fs.promises.open = (async (...args: Parameters<typeof originalOpen>) => {
-      if (++opens === 2)
+      if (++opens === 1)
         throw Object.assign(new Error('EBUSY: resource busy or locked'), { code: 'EBUSY' });
       return originalOpen(...args);
     }) as typeof originalOpen;
@@ -162,7 +157,7 @@ describe('readExif (in main process)', () => {
       fs.promises.open = originalOpen;
       syncBuiltinESMExports();
     }
-    assert.strictEqual(opens, 2);
+    assert.strictEqual(opens, 1);
   });
 
   describe('of a GeoTIFF', () => {
