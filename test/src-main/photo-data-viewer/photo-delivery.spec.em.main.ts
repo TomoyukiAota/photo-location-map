@@ -7,7 +7,7 @@ import { app, protocol, type WebContents } from 'electron';
 import { forgetUserChosenFolders, rememberUserChosenFolder } from '../../../src-main/ipc/user-chosen-folders.js';
 import { grantPhoto, isViewerPage, keepOnViewerPages, photoFor, photoMimeType, respondToPhotoRequest } from '../../../src-main/photo-data-viewer/photo-delivery.js';
 import { getPhotoDataViewerServerUrl } from '../../../src-main/photo-data-viewer/photo-data-viewer-server-config.js';
-import { makeCr3Fixture, makeJpeg } from '../../test-util/cr3-fixture.js';
+import { makeCr3Fixture, makeJpeg } from '../../test-util/cr3-fixture.mjs';
 
 // A stand-in for the web contents of a window of Photo Data Viewer: its events are emitted by the test.
 class Contents extends EventEmitter {

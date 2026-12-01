@@ -75,8 +75,8 @@ export function orientedJpegToDecode({ bytes, orientation }: { bytes: Uint8Array
 }
 
 /**
- * A JPEG of the photo whose file holds `bytes`, at most `longerSide` pixels on its longer side, turned as the photo is
- * shown.
+ * The photo whose file holds `bytes`, drawn on a canvas at most `longerSide` pixels on its longer side, turned as the
+ * photo is shown.
  * What a PNG leaves transparent is white, as the page is around the thumbnail: a JPEG has no transparency, and shows
  * a transparent pixel black. Rejects when the photo cannot be decoded, as one whose file is cut short.
  * TL;DR: The decoder takes the bytes' buffer, rather than a copy of it, where the bytes are the whole of it, as those
@@ -85,7 +85,7 @@ export function orientedJpegToDecode({ bytes, orientation }: { bytes: Uint8Array
  * made thumbnails: the page went up to 1.39 GB while it made those of 2,000 photos of 12 megapixels, 4.5 MB each,
  * against 903 MB while it showed the photos themselves. Taken, they go with the decoder.
  */
-export async function makeThumbnailJpeg(bytes: Uint8Array, filePath: string, longerSide: number): Promise<Blob> {
+async function drawnPhoto(bytes: Uint8Array, filePath: string, longerSide: number): Promise<OffscreenCanvas> {
   const type = imageTypeOf(bytes, filePath);
   const isWholeBuffer = bytes.buffer instanceof ArrayBuffer && bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength;
   const desiredSize = desiredSizeOf(longerSide);
@@ -108,10 +108,28 @@ export async function makeThumbnailJpeg(bytes: Uint8Array, filePath: string, lon
     context.fillRect(0, 0, width, height);
     context.imageSmoothingQuality = 'high';
     context.drawImage(frame, 0, 0, width, height);
-    return await canvas.convertToBlob({ type: 'image/jpeg', quality: jpegQuality });
+    return canvas;
   } finally {
     clearTimeout(timer);
     frame?.close();
     decoder.close();
   }
+}
+
+/**
+ * A JPEG of the photo whose file holds `bytes`, at most `longerSide` pixels on its longer side, turned as the photo is
+ * shown, for its thumbnail. Takes the bytes' buffer, and rejects when the photo cannot be decoded (drawnPhoto).
+ */
+export async function makeThumbnailJpeg(bytes: Uint8Array, filePath: string, longerSide: number): Promise<Blob> {
+  return (await drawnPhoto(bytes, filePath, longerSide)).convertToBlob({ type: 'image/jpeg', quality: jpegQuality });
+}
+
+/**
+ * An image of the photo whose file holds `bytes`, at most `longerSide` pixels on its longer side, turned as the photo
+ * is shown, as its thumbnail is drawn: for the search for faces, which looks at a CR3 photo in a JPEG that its camera
+ * wrote in it (src/app/face-search/face-search-image.ts). Takes the bytes' buffer, and rejects when the photo cannot
+ * be decoded (drawnPhoto).
+ */
+export async function decodeImageBitmap(bytes: Uint8Array, filePath: string, longerSide: number): Promise<ImageBitmap> {
+  return (await drawnPhoto(bytes, filePath, longerSide)).transferToImageBitmap();
 }

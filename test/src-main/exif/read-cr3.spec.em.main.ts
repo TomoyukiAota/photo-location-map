@@ -9,7 +9,7 @@ import { cr3HevcPreviewToJpeg } from '../../../src-main/cr3/cr3-hevc-preview.js'
 import { readCr3JpegForThumbnail, readCr3Preview } from '../../../src-main/cr3/cr3-preview.js';
 import { readExif } from '../../../src-main/exif/read-exif.js';
 import { codedSizeOf, hevcConfigurationOf } from '../../../src-main/heif/hevc-configuration.js';
-import { ascii, box, makeCr3Fixture, makeJpeg, tiff } from '../../test-util/cr3-fixture.js';
+import { ascii, box, makeCr3Fixture, makeJpeg, tiff } from '../../test-util/cr3-fixture.mjs';
 import { repositoryPath } from '../../test-util/repository.js';
 
 /**
