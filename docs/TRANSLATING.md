@@ -262,6 +262,11 @@ npm run test:unit:ng
   application did not handle, above the error's details, which stay in English.
   `unhandledError.copyError` is the dialog's button that copies the message and
   the details, for a report.
+- `viewData.loadFailed` is shown in a dialog when the window that View Data opens
+  could not load its page, which comes from a server, and
+  `viewData.checkConnection` under it. Word them as Photo Data Viewer's
+  `language.loadFailed` is in your language: its second sentence is the second
+  text.
 - `explorerContextMenu.openWithAccessKey` is the item added to Explorer's
   context menu on Windows. `&` marks the letter after it as the item's access
   key; languages that do not write in Latin letters put it at the end, as

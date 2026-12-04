@@ -115,6 +115,10 @@
     "pathTooLong": "Pikkukuvaa ei voi näyttää, koska tiedoston polun pituus on {{length}} merkkiä. Windows rajoittaa polun pituuden {{maximum}} merkkiin. Siirrä tiedosto, jotta sen polku lyhenee. Saat lisätietoja painamalla Ctrl+Vaihto+I ja lukemalla konsolin viestit.",
     "generatedThumbnailPathTooLong": "Pikkukuvaa ei voi näyttää, koska luodun pikkukuvan polun pituus on {{length}} merkkiä. Windows rajoittaa polun pituuden {{maximum}} merkkiin. Siirrä tiedosto, jotta luodun pikkukuvan polku lyhenee. Saat lisätietoja painamalla Ctrl+Vaihto+I ja lukemalla konsolin viestit."
   },
+  "viewData": {
+    "loadFailed": "Kuvan tietoja ei voitu ladata.",
+    "checkConnection": "Tarkista yhteys ja yritä uudelleen."
+  },
   "map": {
     "zoomIn": "Lähennä",
     "zoomOut": "Loitonna",

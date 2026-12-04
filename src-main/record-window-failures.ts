@@ -34,8 +34,9 @@ const recorders: WindowFailureRecorders = {
  *   tells the main process when it stops answering and when it answers again; how long it took is recorded with
  *   the second event.
  * The other ways in which a window fails are recorded elsewhere: a page that does not load makes loadURL() reject,
- * which is an unhandled rejection of the main process (unhandled-errors.ts), and a renderer process
- * that ends is recorded by record-process-gone.ts.
+ * which is an unhandled rejection of the main process (unhandled-errors.ts), or a logged warning where Photo Data
+ * Viewer's server could not be reached (photo-data-viewer/load-viewer-page.ts), and a renderer process that ends is
+ * recorded by record-process-gone.ts.
  */
 export function recordWindowFailures(window: BrowserWindow, windowName: RecordedWindow, record = recorders): void {
   window.webContents.on('preload-error', (_event, preloadPath, error) => {

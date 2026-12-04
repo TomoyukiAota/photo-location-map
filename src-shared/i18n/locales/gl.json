@@ -115,6 +115,10 @@
     "pathTooLong": "Non se pode mostrar a miniatura porque a lonxitude da ruta do ficheiro é de {{length}} caracteres. Windows limita a lonxitude das rutas a {{maximum}} caracteres como máximo. Cambia a localización do ficheiro para acurtar a ruta. Para ver os detalles, preme Ctrl+Maiús+I e le as mensaxes da consola.",
     "generatedThumbnailPathTooLong": "Non se pode mostrar a miniatura porque a lonxitude da ruta da miniatura xerada é de {{length}} caracteres. Windows limita a lonxitude das rutas a {{maximum}} caracteres como máximo. Cambia a localización do ficheiro para acurtar a ruta da miniatura xerada. Para ver os detalles, preme Ctrl+Maiús+I e le as mensaxes da consola."
   },
+  "viewData": {
+    "loadFailed": "Non se puideron cargar os datos da foto.",
+    "checkConnection": "Comproba a conexión e téntao de novo."
+  },
   "map": {
     "zoomIn": "Ampliar",
     "zoomOut": "Reducir",

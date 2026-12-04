@@ -115,6 +115,10 @@
     "pathTooLong": "De miniatuur kan niet worden weergegeven, omdat het bestandspad {{length}} tekens lang is. Windows beperkt de lengte van een pad tot {{maximum}} tekens. Verplaats het bestand om het pad korter te maken. Druk voor details op Ctrl+Shift+I en lees de meldingen in de console.",
     "generatedThumbnailPathTooLong": "De miniatuur kan niet worden weergegeven, omdat het bestandspad van de aangemaakte miniatuur {{length}} tekens lang is. Windows beperkt de lengte van een pad tot {{maximum}} tekens. Verplaats het bestand om het pad van de aangemaakte miniatuur korter te maken. Druk voor details op Ctrl+Shift+I en lees de meldingen in de console."
   },
+  "viewData": {
+    "loadFailed": "De gegevens van de foto konden niet worden geladen.",
+    "checkConnection": "Controleer je verbinding en probeer het opnieuw."
+  },
   "map": {
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom uit",

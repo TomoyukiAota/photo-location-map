@@ -115,6 +115,10 @@
     "pathTooLong": "Lakaran kecil tidak dapat dipaparkan kerana panjang laluan fail ialah {{length}} aksara. Windows mengehadkan panjang laluan kepada maksimum {{maximum}} aksara. Tukar lokasi fail untuk memendekkan laluan. Untuk butiran, tekan Ctrl+Shift+I dan baca mesej konsol.",
     "generatedThumbnailPathTooLong": "Lakaran kecil tidak dapat dipaparkan kerana panjang laluan lakaran kecil yang dijana ialah {{length}} aksara. Windows mengehadkan panjang laluan kepada maksimum {{maximum}} aksara. Tukar lokasi fail untuk memendekkan laluan lakaran kecil yang dijana. Untuk butiran, tekan Ctrl+Shift+I dan baca mesej konsol."
   },
+  "viewData": {
+    "loadFailed": "Data foto tidak dapat dimuatkan.",
+    "checkConnection": "Semak sambungan anda, kemudian cuba lagi."
+  },
   "map": {
     "zoomIn": "Zum masuk",
     "zoomOut": "Zum keluar",

@@ -115,6 +115,10 @@
     "pathTooLong": "Minijaturu nije moguće prikazati jer je broj znakova u putu datoteke {{length}}. Windows ograničava broj znakova u putu na {{maximum}}. Premjestite datoteku kako biste skratili njezin put. Za pojedinosti pritisnite Ctrl+Shift+I i pročitajte poruke u konzoli.",
     "generatedThumbnailPathTooLong": "Minijaturu nije moguće prikazati jer je broj znakova u putu izrađene minijature {{length}}. Windows ograničava broj znakova u putu na {{maximum}}. Premjestite datoteku kako biste skratili put izrađene minijature. Za pojedinosti pritisnite Ctrl+Shift+I i pročitajte poruke u konzoli."
   },
+  "viewData": {
+    "loadFailed": "Podaci o fotografiji nisu se mogli učitati.",
+    "checkConnection": "Provjerite vezu i pokušajte ponovno."
+  },
   "map": {
     "zoomIn": "Povećaj",
     "zoomOut": "Smanji",

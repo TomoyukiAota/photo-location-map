@@ -115,6 +115,10 @@
     "pathTooLong": "文件路径的长度为 {{length}} 个字符，因此无法显示缩略图。Windows 将路径长度限制为最多 {{maximum}} 个字符。请更改文件的位置以缩短路径。有关详细信息，请按 Ctrl+Shift+I 并查看控制台消息。",
     "generatedThumbnailPathTooLong": "生成的缩略图的路径长度为 {{length}} 个字符，因此无法显示缩略图。Windows 将路径长度限制为最多 {{maximum}} 个字符。请更改文件的位置以缩短生成的缩略图的路径。有关详细信息，请按 Ctrl+Shift+I 并查看控制台消息。"
   },
+  "viewData": {
+    "loadFailed": "无法加载照片数据。",
+    "checkConnection": "请检查网络连接，然后重试。"
+  },
   "map": {
     "zoomIn": "放大",
     "zoomOut": "缩小",

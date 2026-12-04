@@ -115,6 +115,10 @@
     "pathTooLong": "Miniaturen kan ikke vises, fordi filens sti er {{length}} tegn lang. Windows begrænser stiens længde til {{maximum}} tegn. Flyt filen for at gøre stien kortere. Tryk på Ctrl+Skift+I, og læs meddelelserne i konsollen for at få flere oplysninger.",
     "generatedThumbnailPathTooLong": "Miniaturen kan ikke vises, fordi stien til den oprettede miniature er {{length}} tegn lang. Windows begrænser stiens længde til {{maximum}} tegn. Flyt filen for at gøre stien til den oprettede miniature kortere. Tryk på Ctrl+Skift+I, og læs meddelelserne i konsollen for at få flere oplysninger."
   },
+  "viewData": {
+    "loadFailed": "Billedets data kunne ikke indlæses.",
+    "checkConnection": "Kontrollér din forbindelse, og prøv igen."
+  },
   "map": {
     "zoomIn": "Zoom ind",
     "zoomOut": "Zoom ud",

@@ -115,6 +115,10 @@
     "pathTooLong": "파일 경로의 길이({{length}}자) 때문에 썸네일을 표시할 수 없습니다. Windows에서는 경로 길이가 최대 {{maximum}}자로 제한됩니다. 파일 위치를 변경하여 경로를 줄이세요. 자세한 내용은 Ctrl+Shift+I를 눌러 콘솔 메시지를 확인하세요.",
     "generatedThumbnailPathTooLong": "생성된 썸네일 경로의 길이({{length}}자) 때문에 썸네일을 표시할 수 없습니다. Windows에서는 경로 길이가 최대 {{maximum}}자로 제한됩니다. 파일 위치를 변경하여 생성되는 썸네일의 경로를 줄이세요. 자세한 내용은 Ctrl+Shift+I를 눌러 콘솔 메시지를 확인하세요."
   },
+  "viewData": {
+    "loadFailed": "사진 데이터를 불러올 수 없습니다.",
+    "checkConnection": "연결을 확인한 후 다시 시도하세요."
+  },
   "map": {
     "zoomIn": "확대",
     "zoomOut": "축소",
