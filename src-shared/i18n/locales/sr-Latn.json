@@ -115,6 +115,10 @@
     "pathTooLong": "Sličicu nije moguće prikazati jer je broj znakova u putanji datoteke {{length}}. Windows ograničava broj znakova u putanji na {{maximum}}. Premestite datoteku da biste skratili njenu putanju. Za detalje pritisnite Ctrl+Shift+I i pročitajte poruke u konzoli.",
     "generatedThumbnailPathTooLong": "Sličicu nije moguće prikazati jer je broj znakova u putanji napravljene sličice {{length}}. Windows ograničava broj znakova u putanji na {{maximum}}. Premestite datoteku da biste skratili putanju napravljene sličice. Za detalje pritisnite Ctrl+Shift+I i pročitajte poruke u konzoli."
   },
+  "viewData": {
+    "loadFailed": "Podaci o fotografiji nisu mogli da se učitaju.",
+    "checkConnection": "Proverite vezu i pokušajte ponovo."
+  },
   "map": {
     "zoomIn": "Uvećaj",
     "zoomOut": "Umanji",

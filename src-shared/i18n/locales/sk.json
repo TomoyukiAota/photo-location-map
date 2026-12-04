@@ -115,6 +115,10 @@
     "pathTooLong": "Miniatúru nie je možné zobraziť, pretože počet znakov v ceste k súboru je {{length}}. Windows obmedzuje počet znakov v ceste na {{maximum}}. Presuňte súbor inam, aby bola jeho cesta kratšia. Podrobnosti zistíte stlačením Ctrl+Shift+I a prečítaním správ v konzole.",
     "generatedThumbnailPathTooLong": "Miniatúru nie je možné zobraziť, pretože počet znakov v ceste k vytvorenej miniatúre je {{length}}. Windows obmedzuje počet znakov v ceste na {{maximum}}. Presuňte súbor inam, aby bola cesta k vytvorenej miniatúre kratšia. Podrobnosti zistíte stlačením Ctrl+Shift+I a prečítaním správ v konzole."
   },
+  "viewData": {
+    "loadFailed": "Údaje fotky sa nepodarilo načítať.",
+    "checkConnection": "Skontrolujte pripojenie a skúste to znova."
+  },
   "map": {
     "zoomIn": "Priblížiť",
     "zoomOut": "Vzdialiť",

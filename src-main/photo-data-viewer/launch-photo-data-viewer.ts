@@ -13,6 +13,7 @@ import { grantPhoto, keepOnViewerPages } from './photo-delivery.js';
 import { trackOpeningPhotoDataViewer } from './photo-data-viewer-tracker.js';
 import { createPhotoDataViewerUrl } from './photo-data-viewer-url.js';
 import { PhotoDataViewerWindowState } from './photo-data-viewer-window-state.js';
+import { tellNotLoaded } from './tell-not-loaded.js';
 
 /**
  * Opens Photo Data Viewer's window for the photo of `ipcParams`, where the last one was while that is on a display, or
@@ -60,7 +61,8 @@ export async function launchPhotoDataViewer(ipcParams: PhotoDataViewerIpcParams,
   PhotoDataViewerWindowState.manage({browserWindow, photo});
   const photoDataViewerUrl = createPhotoDataViewerUrl(photo);
   // A headless test keeps the window off the screen instead (electron-util/e2e-test-hooks.js).
-  await loadViewerPage(browserWindow, photoDataViewerUrl, !isHeadlessTest);
+  await loadViewerPage(browserWindow, photoDataViewerUrl, !isHeadlessTest,
+    errorCode => tellNotLoaded(browserWindow, photoDataViewerUrl, errorCode));
 }
 
 /**

@@ -115,6 +115,10 @@
     "pathTooLong": "Miniatiūros parodyti negalima, nes simbolių skaičius failo kelyje yra {{length}}. „Windows“ riboja simbolių skaičių kelyje iki {{maximum}}. Pakeiskite failo vietą, kad kelias būtų trumpesnis. Norėdami sužinoti daugiau, paspauskite Ctrl+Shift+I ir perskaitykite konsolės pranešimus.",
     "generatedThumbnailPathTooLong": "Miniatiūros parodyti negalima, nes simbolių skaičius sukurtos miniatiūros kelyje yra {{length}}. „Windows“ riboja simbolių skaičių kelyje iki {{maximum}}. Pakeiskite failo vietą, kad sukurtos miniatiūros kelias būtų trumpesnis. Norėdami sužinoti daugiau, paspauskite Ctrl+Shift+I ir perskaitykite konsolės pranešimus."
   },
+  "viewData": {
+    "loadFailed": "Nepavyko įkelti nuotraukos duomenų.",
+    "checkConnection": "Patikrinkite ryšį ir bandykite dar kartą."
+  },
   "map": {
     "zoomIn": "Artinti",
     "zoomOut": "Tolinti",

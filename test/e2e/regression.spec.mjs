@@ -6818,6 +6818,38 @@ test('closing Photo Data Viewer while its page loads shows and records no error'
   expect(await app.evaluate(() => globalThis.__plmAnalyticsEvents
     .filter(event => event.action === 'Unhandled Error (Main)').map(event => event.label))).toEqual([]);
 });
+test('View Data says that the photo\'s data could not be loaded when the viewer\'s server cannot be reached', async () => {
+  // The viewer's page comes from its server. Its load once failed as an unhandled error, whose dialog was shown in front
+  // of the blank window. The dialogs are recorded instead of shown.
+  await dismissWelcome();
+  const photo = path.join(root, 'test/test-resources/actual-photos/Kobe/IMG_4676.JPG');
+  await openFolderWithPicker(path.dirname(photo));
+  await app.context().route(url => url.hostname === 'pdv-in-plm.vercel.app', route => route.abort('connectionaborted'));
+  await app.evaluate(({ app, dialog }) => {
+    globalThis.__plmE2eDialogs = [];
+    dialog.showMessageBoxSync = options => {
+      globalThis.__plmE2eDialogs.push(options);
+      return 0;
+    };
+    dialog.showMessageBox = async (window, options) => {
+      globalThis.__plmE2eDialogs.push({ isOnViewer: window === globalThis.__plmE2eViewer, ...options });
+      return { response: 0, checkboxChecked: false };
+    };
+    globalThis.__plmE2eViewerClosed = new Promise(resolve => app.once('browser-window-created', (_event, window) => {
+      globalThis.__plmE2eViewer = window;
+      window.once('closed', resolve);
+    }));
+  });
+  await page.evaluate(photo => window.plm.photoDataViewer.open({ photo: { name: 'IMG_4676.JPG', path: photo } }), photo);
+  await expect.poll(() => app.evaluate(() => globalThis.__plmE2eDialogs), { timeout: 20000 }).toEqual([expect.objectContaining({
+    isOnViewer: true, message: 'The photo’s data could not be loaded.', buttons: ['OK'],
+    detail: expect.stringMatching(/^Check your connection, then try again\.\n\n.+: ERR_CONNECTION_ABORTED$/),
+  })]);
+  // The window, which shows nothing, closes with the dialog.
+  await app.evaluate(() => globalThis.__plmE2eViewerClosed);
+  expect(await app.evaluate(() => globalThis.__plmAnalyticsEvents
+    .filter(event => event.action === 'Unhandled Error (Main)').map(event => event.label))).toEqual([]);
+});
 test('Photo Data Viewer opens first wide enough to split its panes, in the middle of the main window\'s display, and then where the user left it', async () => {
   await dismissWelcome();
   const photo = path.join(root, 'test/test-resources/actual-photos/Kobe/IMG_4676.JPG');

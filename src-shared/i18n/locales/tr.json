@@ -115,6 +115,10 @@
     "pathTooLong": "Dosya yolunun uzunluğu {{length}} karakter olduğu için küçük resim gösterilemiyor. Windows, yol uzunluğunu en fazla {{maximum}} karakterle sınırlar. Yolu kısaltmak için dosyanın konumunu değiştirin. Ayrıntılar için Ctrl+Shift+I tuşlarına basın ve konsol iletilerini okuyun.",
     "generatedThumbnailPathTooLong": "Oluşturulan küçük resmin yolunun uzunluğu {{length}} karakter olduğu için küçük resim gösterilemiyor. Windows, yol uzunluğunu en fazla {{maximum}} karakterle sınırlar. Oluşturulan küçük resmin yolunu kısaltmak için dosyanın konumunu değiştirin. Ayrıntılar için Ctrl+Shift+I tuşlarına basın ve konsol iletilerini okuyun."
   },
+  "viewData": {
+    "loadFailed": "Fotoğrafın verileri yüklenemedi.",
+    "checkConnection": "Bağlantınızı kontrol edip yeniden deneyin."
+  },
   "map": {
     "zoomIn": "Yakınlaştır",
     "zoomOut": "Uzaklaştır",

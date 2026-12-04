@@ -115,6 +115,10 @@
     "pathTooLong": "Không thể hiển thị hình thu nhỏ vì độ dài đường dẫn tệp là {{length}} ký tự. Windows giới hạn độ dài đường dẫn tối đa là {{maximum}} ký tự. Hãy đổi vị trí của tệp để rút ngắn đường dẫn. Để biết chi tiết, nhấn Ctrl+Shift+I và đọc các thông báo trong bảng điều khiển.",
     "generatedThumbnailPathTooLong": "Không thể hiển thị hình thu nhỏ vì độ dài đường dẫn của hình thu nhỏ đã tạo là {{length}} ký tự. Windows giới hạn độ dài đường dẫn tối đa là {{maximum}} ký tự. Hãy đổi vị trí của tệp để rút ngắn đường dẫn của hình thu nhỏ đã tạo. Để biết chi tiết, nhấn Ctrl+Shift+I và đọc các thông báo trong bảng điều khiển."
   },
+  "viewData": {
+    "loadFailed": "Không thể tải dữ liệu ảnh.",
+    "checkConnection": "Hãy kiểm tra kết nối rồi thử lại."
+  },
   "map": {
     "zoomIn": "Phóng to",
     "zoomOut": "Thu nhỏ",

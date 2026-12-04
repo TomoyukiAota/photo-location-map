@@ -115,6 +115,10 @@
     "pathTooLong": "Sličice ni mogoče prikazati, ker je število znakov v poti datoteke {{length}}. Windows omejuje število znakov v poti na {{maximum}}. Premaknite datoteko, da skrajšate njeno pot. Za podrobnosti pritisnite Ctrl+Shift+I in preberite sporočila v konzoli.",
     "generatedThumbnailPathTooLong": "Sličice ni mogoče prikazati, ker je število znakov v poti ustvarjene sličice {{length}}. Windows omejuje število znakov v poti na {{maximum}}. Premaknite datoteko, da skrajšate pot ustvarjene sličice. Za podrobnosti pritisnite Ctrl+Shift+I in preberite sporočila v konzoli."
   },
+  "viewData": {
+    "loadFailed": "Podatkov o fotografiji ni bilo mogoče naložiti.",
+    "checkConnection": "Preverite povezavo in poskusite znova."
+  },
   "map": {
     "zoomIn": "Povečaj",
     "zoomOut": "Pomanjšaj",

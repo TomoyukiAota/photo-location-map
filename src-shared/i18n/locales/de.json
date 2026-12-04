@@ -115,6 +115,10 @@
     "pathTooLong": "Die Miniatur kann nicht angezeigt werden, da der Dateipfad {{length}} Zeichen lang ist. Windows beschränkt die Pfadlänge auf höchstens {{maximum}} Zeichen. Bitte verschieben Sie die Datei, um ihren Pfad zu verkürzen. Für Details drücken Sie Strg+Umschalt+I und lesen Sie die Meldungen in der Konsole.",
     "generatedThumbnailPathTooLong": "Die Miniatur kann nicht angezeigt werden, da der Dateipfad der erstellten Miniatur {{length}} Zeichen lang ist. Windows beschränkt die Pfadlänge auf höchstens {{maximum}} Zeichen. Bitte verschieben Sie die Datei, um den Pfad der erstellten Miniatur zu verkürzen. Für Details drücken Sie Strg+Umschalt+I und lesen Sie die Meldungen in der Konsole."
   },
+  "viewData": {
+    "loadFailed": "Die Daten des Fotos konnten nicht geladen werden.",
+    "checkConnection": "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
+  },
   "map": {
     "zoomIn": "Vergrößern",
     "zoomOut": "Verkleinern",

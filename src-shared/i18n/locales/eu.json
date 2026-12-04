@@ -115,6 +115,10 @@
     "pathTooLong": "Ezin da miniatura erakutsi, fitxategiaren bide-izenaren luzera {{length}} karaktere delako. Windows-ek gehienez {{maximum}} karaktereko bide-izenak onartzen ditu. Aldatu fitxategiaren kokalekua bide-izena laburtzeko. Xehetasunak ikusteko, sakatu Ctrl+Shift+I eta irakurri kontsolako mezuak.",
     "generatedThumbnailPathTooLong": "Ezin da miniatura erakutsi, sortutako miniaturaren bide-izenaren luzera {{length}} karaktere delako. Windows-ek gehienez {{maximum}} karaktereko bide-izenak onartzen ditu. Aldatu fitxategiaren kokalekua sortutako miniaturaren bide-izena laburtzeko. Xehetasunak ikusteko, sakatu Ctrl+Shift+I eta irakurri kontsolako mezuak."
   },
+  "viewData": {
+    "loadFailed": "Ezin izan dira argazkiaren datuak kargatu.",
+    "checkConnection": "Egiaztatu konexioa eta saiatu berriro."
+  },
   "map": {
     "zoomIn": "Handitu",
     "zoomOut": "Txikitu",
