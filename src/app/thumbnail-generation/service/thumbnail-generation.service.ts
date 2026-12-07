@@ -1,22 +1,25 @@
 import { inject, Service, untracked } from '@angular/core';
 import { bridge, ThumbnailState } from '../../../../src-shared/bridge/plm-bridge';
-import { convertToFlattenedDirTree } from '../../../../src-shared/dir-tree/dir-tree-util';
-import { FilenameExtension } from '../../../../src-shared/filename-extension/filename-extension';
+import { logged } from '../../../../src-shared/log/logged-line';
 import { thumbnailGenerationLogger as logger } from '../../../../src-shared/thumbnail/generation/thumbnail-generation-logger';
 import { ThumbnailSizeService } from '../../shared/thumbnail-size/thumbnail-size.service';
 
-/** The HEIF files of a folder, and whether each has its thumbnail in the cache, as the main process checked them. */
-export interface ThumbnailCacheCheck {
-  readonly allHeifFilePaths: string[];
-  readonly states: ThumbnailState[];
+/** How many photos one request asks the main process about, so that it answers other requests between them. */
+const photosPerStateRequest = 1000;
+
+/** A photo's thumbnail in the cache: its file, at the longer side that the settings chose when it was asked about. */
+export interface CachedThumbnail {
+  readonly filePath: string;
+  readonly longerSide: number;
 }
 
 /**
  * The thumbnails of HEIF photos that the main process makes (src-main/thumbnail-generation/), with libheif in its
- * utility processes, and caches.
+ * utility processes, and caches; and whether the cache has a photo's, which a place that shows it asks.
  * TL;DR: Those of the photos that a place shows that the page could not make itself, one by one
  * (src/app/heif-thumbnail/): where the page cannot decode HEVC, every HEIF photo shown at High quality. Each place
- * shows its photo's thumbnail once it is made (GeneratedThumbnailService); nothing else says how far they are.
+ * shows its photo's thumbnail once it is made (GeneratedThumbnailService); nothing else says how far they are. The
+ * cache is asked about a photo as a place shows it (cachedThumbnailOf()).
  * Details:
  * - The page decodes a photo's images with WebCodecs where the platform decodes HEVC: 20 to 35 ms for a thumbnail of
  *   high quality, 4 ms for the small thumbnail that the photo holds, against 0.6 to 2 seconds for the main process to
@@ -32,44 +35,58 @@ export interface ThumbnailCacheCheck {
  *   said: the photo's small thumbnail while its own is made, the image that says that one is being made, or the one
  *   that says that none could be made. The owner had the status bar removed, and the files whose thumbnails could not
  *   be made are in the log (src-main/thumbnail-generation/thumbnail-generation.ts).
+ * - Every HEIF photo of a folder was looked up in the cache when it was opened, before its tree was shown: one
+ *   synchronous file operation a photo in the main process where the cache has none, 0.1 s for 100,000, and four where
+ *   it has one, about 10 s for 100,000 photos at each opening, on a computer where the page cannot decode HEVC, whose
+ *   cache the previous versions filled with every HEIF photo of the folders opened. The owner chose to look up those
+ *   that a place shows only, as the JPEG and PNG photos are (src/app/jpeg-png-thumbnail/).
  */
 @Service()
 export class ThumbnailGenerationService {
   private readonly thumbnailSizeService = inject(ThumbnailSizeService);
 
-  private allHeifFilePaths: string[] = [];
-  /** The folder's HEIF files whose thumbnail was in the cache when it was opened. */
-  private cachedFilePaths = new Set<string>();
   /** The files that the main process was asked to make since the folder was opened or the settings changed. */
   private readonly filesToGenerate = new Set<string>();
+  /** The files that the main process was asked to make since the folder was opened, whatever the settings. */
+  private readonly filesMadeInFolder = new Set<string>();
   /** The files asked for one by one in this turn, which are asked for together. */
   private readonly filesAskedFor = new Set<string>();
+  /** The files asked about in this turn, with what waits for each answer, which are asked about together. */
+  private readonly lookUpsOfTurn = new Map<string, ((thumbnail: CachedThumbnail | null) => void)[]>();
 
   /**
-   * Has the main process check which HEIF files of a folder have their thumbnail in the cache
-   * (src-main/thumbnail-generation/thumbnail-state.ts), for setFolder.
+   * Takes a newly opened folder: the previous folder's thumbnails that wait to be made are dropped, and nothing is
+   * asked of the cache until a place shows a photo (cachedThumbnailOf()).
    */
-  public async checkThumbnailCache(dirTreeObj: DirectoryTree): Promise<ThumbnailCacheCheck> {
-    const allHeifFilePaths = convertToFlattenedDirTree(dirTreeObj)
-      .filter(element => FilenameExtension.isHeif(element.extension))
-      .map(element => element.path);
-    return { allHeifFilePaths, states: await this.thumbnailStates(allHeifFilePaths) };
-  }
-
-  /**
-   * Takes the HEIF files of a newly opened folder, and which of them have their thumbnails in the cache, which a place
-   * then shows (isCached). The previous folder's thumbnails that wait to be made are dropped.
-   */
-  public async setFolder(check: ThumbnailCacheCheck): Promise<void> {
+  public async setFolder(): Promise<void> {
     // The thumbnails of the previous folder that wait to be made are not made before this folder's.
     await this.dropWaiting();
-    this.allHeifFilePaths = check.allHeifFilePaths;
-    this.cachedFilePaths = new Set(this.allHeifFilePaths.filter((_filePath, index) => check.states[index].cacheAvailable));
+    this.filesMadeInFolder.clear();
   }
 
-  /** Whether the thumbnail of `filePath` was in the cache when its folder was opened. */
-  public isCached(filePath: string): boolean {
-    return this.cachedFilePaths.has(filePath);
+  /**
+   * The thumbnail of `filePath` in the cache, at the size that the settings choose, which a place then shows
+   * (HeifThumbnailService.watch()); null where the cache has none. The files asked about in one turn are asked about
+   * together, in one request.
+   * TL;DR: At Fast, whose size is 400, not a thumbnail that the main process was asked to make since the folder was
+   * opened: Fast shows the small thumbnail that the photo holds, rather than one of high quality made in this session.
+   * Details: A photo whose thumbnail is in the cache shows it, and waits for it until the cache has it at the size asked
+   * for (GeneratedThumbnailService). Asked when the folder opened, at Fast a photo counted as cached only if it was in
+   * the cache then and at 400 since, as one made in this session at High would replace the small thumbnail that Fast
+   * shows (the e2e case of Fast chosen while the main process makes thumbnails). Never rejects: a file that cannot be
+   * asked about has no thumbnail in the cache.
+   */
+  public cachedThumbnailOf(filePath: string): Promise<CachedThumbnail | null> {
+    return new Promise(resolve => {
+      const waiting = this.lookUpsOfTurn.get(filePath);
+      if (waiting) {
+        waiting.push(resolve);
+        return;
+      }
+      this.lookUpsOfTurn.set(filePath, [resolve]);
+      if (this.lookUpsOfTurn.size === 1)
+        queueMicrotask(() => void this.lookUpTurn());
+    });
   }
 
   /** Whether the main process makes the thumbnail of `filePath`, or has made it, in this folder. */
@@ -92,23 +109,37 @@ export class ThumbnailGenerationService {
 
   /**
    * Follows new settings of the thumbnails' quality and size (ThumbnailSizeService): the thumbnails that wait to be
-   * made are dropped, as they are of the previous settings, and those in the cache are looked up again at the new size.
-   * The places that show the photos then ask for theirs again (HeifThumbnailService.applyThumbnailSettings).
-   * TL;DR: At Fast, whose size is 400, a photo counts as cached only if it did when the folder was opened and its
-   * thumbnail is in the cache at 400.
-   * Details: A photo whose thumbnail is in the cache shows it (HeifThumbnailService.watch), and waits for it until the
-   * cache has it at the size asked for (GeneratedThumbnailService). With the set of the previous size, one cached at
-   * 800 pixels waited for ever at Fast, as nothing makes it at 400 then. One that the main process made in this
-   * session at High is not taken either: Fast shows the small thumbnail that the photo holds, rather than the one
-   * that the main process no longer makes (the e2e case of Fast chosen while the main process makes thumbnails).
+   * made are dropped, as they are of the previous settings. The places that show the photos then ask for theirs again
+   * (HeifThumbnailService.applyThumbnailSettings), and the cache is asked about them at the new size
+   * (cachedThumbnailOf()).
    */
   public async applyThumbnailSettings(): Promise<void> {
     await this.dropWaiting();
-    const states = await this.thumbnailStates(this.allHeifFilePaths);
-    const cached = new Set(this.allHeifFilePaths.filter((_filePath, index) => states[index].cacheAvailable));
-    this.cachedFilePaths = untracked(this.thumbnailSizeService.quality) === 'fast'
-      ? new Set([...this.cachedFilePaths].filter(filePath => cached.has(filePath)))
-      : cached;
+  }
+
+  /** Asks the main process about the files asked about in this turn, a thousand at a time, and answers each. */
+  private async lookUpTurn(): Promise<void> {
+    const asked = new Map(this.lookUpsOfTurn);
+    this.lookUpsOfTurn.clear();
+    const filePaths = [...asked.keys()];
+    const isFast = untracked(this.thumbnailSizeService.quality) === 'fast';
+    const longerSide = untracked(this.thumbnailSizeService.longerSide);
+    for (let start = 0; start < filePaths.length; start += photosPerStateRequest) {
+      const chunk = filePaths.slice(start, start + photosPerStateRequest);
+      let states: ThumbnailState[];
+      try {
+        states = await bridge().thumbnails.state(chunk, longerSide);
+      } catch (error) {
+        logger.error(logged`Failed to check the thumbnail cache for ${chunk.length} HEIF files, which are made again.`, error);
+        states = [];
+      }
+      chunk.forEach((filePath, index) => {
+        const state = states[index];
+        const thumbnail = state?.cacheAvailable === true && !(isFast && this.filesMadeInFolder.has(filePath))
+          ? { filePath: state.thumbnailFilePath, longerSide } : null;
+        asked.get(filePath).forEach(resolve => resolve(thumbnail));
+      });
+    }
   }
 
   /**
@@ -134,17 +165,11 @@ export class ThumbnailGenerationService {
     if (filePaths.length === 0)
       return;
     logger.info(`The page could not make the thumbnails of ${filePaths.length} HEIF files, which the main process makes.`);
-    filePaths.forEach(filePath => this.filesToGenerate.add(filePath));
+    filePaths.forEach(filePath => {
+      this.filesToGenerate.add(filePath);
+      this.filesMadeInFolder.add(filePath);
+    });
     bridge().thumbnails.generate(filePaths, untracked(this.thumbnailSizeService.longerSide))
       .catch(error => logger.error(`Failed to request thumbnail generation.`, error));
-  }
-
-  /**
-   * Where the thumbnail of each file is, at the size that the settings choose; none to ask about for a folder without
-   * HEIF files.
-   */
-  private thumbnailStates(filePaths: string[]): Promise<ThumbnailState[]> {
-    return filePaths.length === 0 ? Promise.resolve([])
-      : bridge().thumbnails.state(filePaths, untracked(this.thumbnailSizeService.longerSide));
   }
 }

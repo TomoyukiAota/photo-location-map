@@ -44,7 +44,8 @@ const lanes = 2;
  * TL;DR: The photo's small thumbnail first, which takes a few milliseconds; then, for the high quality, the whole image
  * at the chosen size, 400 pixels by default, which the page decodes with WebCodecs where it can, in 20 to 35 ms, and
  * the main process makes where it cannot, in 0.6 to 2 seconds, and keeps in the cache (ThumbnailGenerationService). A
- * thumbnail in the cache at that size is shown as it is. No photo that no place shows is made.
+ * thumbnail in the cache at that size is shown as it is: the cache is asked about each photo as a place shows it, the
+ * photos shown in one turn together. No photo that no place shows is made or asked about.
  * Details:
  * - The fast quality keeps the small thumbnail: 320x240 for an iPhone's photo of 12 megapixels, 416x312 for 24 and
  *   576x432 for 48. A photo that holds none, as one converted by macOS's sips, gets its thumbnail from the whole image
@@ -98,17 +99,26 @@ export class HeifThumbnailService {
     return this.stateOf(photoPath).kind !== 'pending';
   }
 
-  /** Makes the photo's thumbnail, unless it is made or being made. */
+  /**
+   * Shows the photo's thumbnail from the cache, or makes it where the cache has none at the size that the settings
+   * choose, unless it is shown, made or being made.
+   */
   public watch(photoPath: string): void {
     if (this.watched.has(photoPath))
       return;
     this.watched.add(photoPath);
-    if (this.thumbnailGenerationService.isCached(photoPath)) {
-      this.useGenerated(photoPath);
-      return;
-    }
-    this.smallThumbnailsToMake.push(photoPath);
-    this.makeNext();
+    const generation = this.generation;
+    void this.thumbnailGenerationService.cachedThumbnailOf(photoPath).then(cached => {
+      if (generation !== this.generation)
+        return;
+      if (cached) {
+        this.update(photoPath, { generated: true });
+        this.generatedThumbnailService.take(photoPath, cached);
+        return;
+      }
+      this.smallThumbnailsToMake.push(photoPath);
+      this.makeNext();
+    });
   }
 
   /** Forgets every thumbnail, for another folder. */
@@ -125,8 +135,8 @@ export class HeifThumbnailService {
 
   /**
    * Remakes the thumbnails for new settings of their quality or size. The main process follows them first, dropping
-   * the thumbnails that wait to be made, and the cache is looked up again at the new size
-   * (ThumbnailGenerationService.applyThumbnailSettings); then the shown photos ask for theirs again.
+   * the thumbnails that wait to be made (ThumbnailGenerationService.applyThumbnailSettings); then the shown photos ask
+   * for theirs again, and the cache is asked about them at the new size (watch).
    * TL;DR: The thumbnails are forgotten only once the main process has followed the setting, as a photo asked for
    * before is made for the setting that the main process still has.
    * Details: The places that show a photo ask for its thumbnail again as soon as it is forgotten (watch). When the
