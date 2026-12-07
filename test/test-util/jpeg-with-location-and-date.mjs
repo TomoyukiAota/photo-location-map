@@ -16,6 +16,14 @@ export function writeDegreesMinutesSeconds(tiff, offset, coordinate) {
 
 /** The source JPEG, taken at `latitude` and `longitude` at `dateTime`, as EXIF writes it: "YYYY:MM:DD HH:MM:SS". */
 export function jpegWithLocationAndDate(sourceJpeg, latitude, longitude, dateTime) {
+  return withExifReplaced(sourceJpeg, exifWithLocationAndDate(latitude, longitude, dateTime));
+}
+
+/**
+ * The TIFF structure of EXIF data with `latitude`, `longitude` and `dateTime` alone, as a JPEG's APP1 segment holds it
+ * after "Exif\0\0", for a photo of another format too (png-with-exif.mjs, webp-with-exif.mjs, avif-with-exif.mjs).
+ */
+export function exifWithLocationAndDate(latitude, longitude, dateTime) {
   if (!/^\d{4}:\d{2}:\d{2} \d{2}:\d{2}:\d{2}$/.test(dateTime)) throw new Error(`Not an EXIF date and time: ${dateTime}`);
   // The TIFF header, IFD0 with two entries (the EXIF and GPS blocks' offsets), the EXIF block with one entry
   // (DateTimeOriginal) and its value, then the GPS block with four entries and its values.
@@ -49,5 +57,5 @@ export function jpegWithLocationAndDate(sourceJpeg, latitude, longitude, dateTim
   tiff.writeUInt32LE(gpsValuesOffset + 24, entry(gpsEntry(3), 0x0004, 5, 3)); // GPSLongitude
   writeDegreesMinutesSeconds(tiff, gpsValuesOffset, Math.abs(latitude));
   writeDegreesMinutesSeconds(tiff, gpsValuesOffset + 24, Math.abs(longitude));
-  return withExifReplaced(sourceJpeg, tiff);
+  return tiff;
 }

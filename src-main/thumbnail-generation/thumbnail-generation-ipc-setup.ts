@@ -11,22 +11,25 @@ import { isLastModified, isThumbnailJpeg, readPhotoForThumbnail, saveJpegPngThum
 import { cancelThumbnailGeneration, handleThumbnailGenerationIpcRequest } from './thumbnail-generation.js';
 import { thumbnailStates } from './thumbnail-state.js';
 
-/** A JPEG or PNG photo of a folder that the user opened, whose thumbnail the page makes from the whole file. */
+/**
+ * A JPEG, PNG, WebP or AVIF photo of a folder that the user opened, whose thumbnail the page makes from the whole file.
+ */
 function assertJpegOrPngInUserChosenFolder(filePath: unknown, operation: string): asserts filePath is string {
   if (!isInUserChosenFolder(filePath) || !FilenameExtension.isDisplayableInBrowser(path.extname(filePath).toLowerCase()))
-    throw new Error(`${operation} needs the path of a JPEG or PNG file in a folder that the user opened.`);
+    throw new Error(`${operation} needs the path of a JPEG, PNG, WebP or AVIF file in a folder that the user opened.`);
 }
 
 /**
- * A photo of a folder that the user opened whose thumbnail the page makes: a JPEG or PNG file, a CR3 file, from the
- * JPEG that the camera wrote in it, or a TIFF file, from a JPEG that the main process read of it or made of one of its
- * images (src/app/jpeg-png-thumbnail/, src-main/tiff/).
+ * A photo of a folder that the user opened whose thumbnail the page makes: a JPEG, PNG, WebP or AVIF file, a CR3 file,
+ * from the JPEG that the camera wrote in it, or a TIFF file, from a JPEG that the main process read of it or made of
+ * one of its images (src/app/jpeg-png-thumbnail/, src-main/tiff/).
  */
 function assertPhotoWithPageMadeThumbnail(filePath: unknown, operation: string): asserts filePath is string {
   const extension = typeof filePath === 'string' ? path.extname(filePath).toLowerCase() : '';
   if (!isInUserChosenFolder(filePath) || !(FilenameExtension.isDisplayableInBrowser(extension) || FilenameExtension.isCr3(extension)
     || FilenameExtension.isTiff(extension)))
-    throw new Error(`${operation} needs the path of a JPEG, PNG, CR3 or TIFF file in a folder that the user opened.`);
+    throw new Error(`${operation} needs the path of a JPEG, PNG, WebP, AVIF, CR3 or TIFF file in a folder that the user `
+      + 'opened.');
 }
 
 /** The longer side of a thumbnail, one of the sizes that the settings can choose. */
