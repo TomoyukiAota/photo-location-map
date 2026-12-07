@@ -31,10 +31,10 @@ function writeNumber(bytes, at, size, value) {
 
 /**
  * `sourceHeic` with the data of its Exif item replaced by `tiff`, the TIFF structure of EXIF data, as a JPEG's APP1
- * segment holds it after "Exif\0\0" (exifSegmentOf in src-shared/jpeg/jpeg-segments.ts). The item's data are added at
- * the end of the file, after the image, where its iloc box then places them: as the HEIF specification has them, the
- * offset of the TIFF header, of 4 bytes, then "Exif\0\0" and the TIFF structure. Throws for an Exif item that is not
- * one extent of the file itself.
+ * segment holds it after "Exif\0\0" (exifSegmentOf in src-shared/jpeg/jpeg-segments.ts). The item's data are added in
+ * an mdat box of their own at the end of the file, after the image, where its iloc box then places them: as the HEIF
+ * specification has them, the offset of the TIFF header, of 4 bytes, then "Exif\0\0" and the TIFF structure. Throws for
+ * an Exif item that is not one extent of the file itself.
  */
 export function heicWithExif(sourceHeic, tiff) {
   const heic = Buffer.from(sourceHeic);
@@ -71,9 +71,13 @@ export function heicWithExif(sourceHeic, tiff) {
       if (!inFile || extentCount !== 1)
         throw new Error('The Exif item is not one extent of the file itself.');
       at += indexSize;
-      writeNumber(heic, at, offsetSize, heic.length - baseOffset);
+      // After the 8 bytes of the box's size and type, as a file has no bytes outside a box.
+      const mdat = Buffer.alloc(8);
+      mdat.writeUInt32BE(8 + data.length, 0);
+      mdat.write('mdat', 4, 'latin1');
+      writeNumber(heic, at, offsetSize, heic.length + mdat.length - baseOffset);
       writeNumber(heic, at + offsetSize, lengthSize, data.length);
-      return Buffer.concat([heic, data]);
+      return Buffer.concat([heic, mdat, data]);
     }
     at += extentCount * (indexSize + offsetSize + lengthSize);
   }

@@ -53,6 +53,15 @@ export class GeneratedThumbnailService {
     return this.failed().has(photoPath);
   }
 
+  /**
+   * Takes the photo's thumbnail that the cache has, which a look-up found as a place showed the photo
+   * (HeifThumbnailService.watch()), without asking about it again: the place shows it after one request rather than two.
+   */
+  public take(photoPath: string, thumbnail: { readonly filePath: string, readonly longerSide: number }): void {
+    this.awaitedPhotoPaths.delete(photoPath);
+    this.filePaths.update(filePaths => new Map(filePaths).set(photoPath, { filePath: thumbnail.filePath, longerSide: thumbnail.longerSide }));
+  }
+
   /** Asks the main process about the photo's thumbnail until the attempt to make it has finished. */
   public watch(photoPath: string): void {
     // Not a dependency of the effect that calls this: it would run again for every thumbnail that is finished.

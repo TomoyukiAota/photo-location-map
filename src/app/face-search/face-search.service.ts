@@ -58,9 +58,11 @@ const notMade: JpegPngThumbnailState = { kind: 'photoItself' };
  * - The photos are those selected when the item is chosen. A HEIF or TIFF photo waits for the thumbnail that the app
  *   makes of it (HeifThumbnailService, JpegPngThumbnailService), of the quality and the size that the settings choose;
  *   they come last. Each is asked for when the search comes to it, as a place asks for the photo that it shows, so that
- *   two are made for the search at a time, not those of every selected photo at once. A photo whose image cannot be
- *   decoded is not taken for one with a face: the dialog says how many such photos were deselected, and the next
- *   search looks at them again, as what kept them from being looked at may have passed.
+ *   two are made for the search at a time, not those of every selected photo at once. A CR3 photo is looked at in the
+ *   JPEG of 1620 x 1080 that its camera wrote in it, at either quality, which the main process reads when the search
+ *   comes to it, two at a time too. A photo whose image cannot be decoded is not taken for one with a face: the dialog
+ *   says how many such photos were deselected, and the next search looks at them again, as what kept them from being
+ *   looked at may have passed.
  * - When no selected photo has a face, the selection stays, so that the map is not left empty, and the dialog says
  *   so. Cancel leaves the selection as it was; what was found until then is kept.
  * - The log says how many photos were looked at and how long it took, never which photos have faces, and an error of
@@ -239,7 +241,7 @@ export class FaceSearchService {
    */
   private async outcomeOf(photo: Photo, search: Search): Promise<Outcome | undefined> {
     const kind = faceSearchImageKindOf(photo);
-    let url: string;
+    let url: string | undefined;
     if (kind === 'none') {
       return 'failed';
     } else if (kind === 'heifThumbnail' || kind === 'tiffThumbnail') {
@@ -250,16 +252,19 @@ export class FaceSearchService {
       if (thumbnailUrl === null)
         return 'failed'; // No thumbnail could be made, and the page has no other image of the photo.
       url = thumbnailUrl;
-    } else {
+    } else if (kind !== 'cr3Jpeg') {
       url = faceSearchImageUrlOf(photo, kind);
     }
 
-    let image: ImageBitmap;
+    let image: ImageBitmap | null;
     try {
-      image = await this.imageDecoder.decode(url);
+      // The JPEG of a CR3 photo's camera has no address: it is read now, and decoded from its bytes.
+      image = kind === 'cr3Jpeg' ? await this.imageDecoder.decodeCr3Jpeg(photo.path) : await this.imageDecoder.decode(url);
     } catch {
       return 'failed'; // As a file that was removed, or a thumbnail that could not be made.
     }
+    if (image === null)
+      return 'failed'; // A CR3 photo that holds no JPEG that the page decodes.
     if (search.canceled) {
       image.close();
       return undefined;

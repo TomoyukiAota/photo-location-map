@@ -60,6 +60,10 @@ const madeTiffs: Record<string, () => Uint8Array> = {
   'A GeoTIFF in UTM, as GDAL writes an orthomosaic, without EXIF data': () => tiffFile({
     geoTiff: geoTiffAsGdalWrites({ epsg: 32653, citation: 'WGS 84 / UTM zone 53N', x: 517924.2109702531, y: 3838482.1080686646, pixelSize: 0.5 }),
     pages: [{ width: 64, height: 48, samples: () => [90, 120, 60] }] }),
+  'A GeoTIFF in Japan\'s Plane Rectangular CS IX of JGD2011, by its EPSG code alone, as GDAL writes it': () => tiffFile({
+    geoTiff: geoTiffAsGdalWrites({ epsg: 6677, citation: 'JGD2011 / Japan Plane Rectangular CS IX', x: 6982.004975854255, y: -9437.60844821748,
+      pixelSize: 0.5 }),
+    pages: [{ width: 64, height: 48, samples: () => [90, 120, 60] }] }),
   'A BigTIFF file of a band, with its location, of which exifr gave nothing': () => tiffFile({ bigTiff: true, make: 'MicaSense',
     dateTime: '2022:04:06 18:50:25', orientation: 1, location: { latitude: 47.7036143, longitude: -122.1414373 }, pages: [multispectralBand()] }),
   'A TIFF file with a GPS directory but no EXIF directory, after its first 64 KB, of which exifr gave nothing': () => tiffFile({
@@ -107,7 +111,7 @@ function pinnableResult(result: ExifReadResult): unknown {
  * with the readerVersion here as it was, would pass without the bump.
  */
 const pinned = {
-  readerVersion: 7,
+  readerVersion: 8,
   results: {
     'test/test-resources/actual-photos/Apple Park/IMG_5769.JPG': {
       parse: 'ok',
@@ -264,6 +268,12 @@ const pinned = {
     'A GeoTIFF in UTM, as GDAL writes an orthomosaic, without EXIF data': {
       parse: 'ok',
       output: { latitude: 34.688075, longitude: 135.195861 },
+      frame: null,
+      thumbnail: null,
+    },
+    'A GeoTIFF in Japan\'s Plane Rectangular CS IX of JGD2011, by its EPSG code alone, as GDAL writes it': {
+      parse: 'ok',
+      output: { latitude: 35.91480277777913, longitude: 139.910872222223 },
       frame: null,
       thumbnail: null,
     },

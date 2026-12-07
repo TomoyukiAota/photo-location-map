@@ -1,6 +1,8 @@
 import { Service } from '@angular/core';
+import { bridge } from '../../../src-shared/bridge/plm-bridge';
 import { FilenameExtension } from '../../../src-shared/filename-extension/filename-extension';
 import { photoFileUrl } from '../../../src-shared/main-window-schemes';
+import { decodeImageBitmap, orientedJpegToDecode } from '../jpeg-png-thumbnail/jpeg-png-image-decoding';
 import { Photo } from '../shared/model/photo.model';
 import { yunetInputSize } from './yunet';
 
@@ -15,6 +17,11 @@ import { yunetInputSize } from './yunet';
  *   pixels in fast. Where the app makes none, as in fast of a file that holds a thumbnail, which a place shows
  *   instead, or none could be made, the thumbnail in its EXIF data, as Photoshop's of 160 pixels, in which only larger
  *   faces are found.
+ * - 'cr3Jpeg': a JPEG that the camera wrote in a CR3 file, which Chromium does not decode, at either quality: the one
+ *   of 1620 x 1080 (PRVW), which a place shows at High quality where the app makes no thumbnail, or the one of
+ *   160 x 120 where that one cannot be used (src-main/cr3/cr3-preview.ts). It is read when the search comes to the
+ *   photo, and decoded down to the detector's input size, turned as the photo's orientation says, as the photo of a
+ *   JPEG file is (decodeCr3JpegForFaceSearch).
  * - 'exifThumbnail': the thumbnail in the photo's EXIF data, of a photo of another kind, which the page cannot decode
  *   itself.
  * - 'none': a photo of which the page has no image.
@@ -23,7 +30,7 @@ import { yunetInputSize } from './yunet';
  * the 39 without, in images of 400 pixels as in images of 800; in images of 160 pixels, in 26 and in 3
  * (docs/tasks/20261121_face-search/STATUS.md). The detector enlarges a smaller image to its input (letterboxScale).
  */
-export type FaceSearchImageKind = 'photo' | 'heifThumbnail' | 'tiffThumbnail' | 'exifThumbnail' | 'none';
+export type FaceSearchImageKind = 'photo' | 'heifThumbnail' | 'tiffThumbnail' | 'cr3Jpeg' | 'exifThumbnail' | 'none';
 
 export function faceSearchImageKindOf(photo: Photo): FaceSearchImageKind {
   if (FilenameExtension.isDisplayableInBrowser(photo.filenameExtension))
@@ -32,6 +39,8 @@ export function faceSearchImageKindOf(photo: Photo): FaceSearchImageKind {
     return 'heifThumbnail';
   if (FilenameExtension.isTiff(photo.filenameExtension))
     return 'tiffThumbnail';
+  if (FilenameExtension.isCr3(photo.filenameExtension))
+    return 'cr3Jpeg';
   return photo.exif?.thumbnail ? 'exifThumbnail' : 'none';
 }
 
@@ -67,10 +76,42 @@ export async function decodeForFaceSearch(url: string, size = yunetInputSize): P
   });
 }
 
+/**
+ * The image of a CR3 photo that the search looks at: a JPEG that its camera wrote in it, the one of 1620 x 1080 (PRVW)
+ * where it can be used, which the main process reads with the photo's orientation (readCr3Preview in
+ * src-main/cr3/cr3-preview.ts), decoded and scaled down, keeping its shape, so that its longer side is the detector's
+ * input size, turned as the orientation says; null where the photo holds none that the page decodes, or cannot be read.
+ * TL;DR: Its bytes are decoded as a photo's are for its thumbnail (decodeImageBitmap), not through an object URL, so
+ * that no Blob of them stays in the main process.
+ * Details:
+ * - Not the thumbnail that the app makes of the photo, as for a TIFF photo (JpegPngThumbnailService): at High quality,
+ *   it is of the size that the settings choose, 400 pixels by default, and at Fast, the app makes none, as a place
+ *   shows the camera's JPEG of 160 x 120. PRVW is in the file at either quality, and gives the 640 pixels that a JPEG
+ *   photo gives (docs/tasks/20261121_face-search/STATUS.md).
+ * - The page cannot ask for it by an address, as for a photo or its EXIF thumbnail through plm-file:
+ *   (decodeForFaceSearch): it is in the CR3 file, which the main process reads, and sends.
+ * - An object URL of its bytes, as a place that shows it makes (src/app/photo-info-viewer/cr3-preview.service.ts),
+ *   holds a Blob, whose data stay in the main process until the page collects the Blob, which it does late for
+ *   objects as small as Blobs are on its side: Blobs of photos came to 2.2 GB after 900 photos in a prototype
+ *   (decodeForFaceSearch). The bytes go with the decoder.
+ * - PRVW is 1620 x 1080 in the CR3 files of most cameras, and 1440 x 1080 of a PowerShot SX70 HS; HEVC in a photo
+ *   taken with HDR PQ, of which the main process makes a JPEG of SDR (docs/tasks/20261130_cr3-thumbnails/STATUS.md).
+ */
+export async function decodeCr3JpegForFaceSearch(photoPath: string, size = yunetInputSize): Promise<ImageBitmap | null> {
+  const jpeg = await bridge().cr3.preview(photoPath, true);
+  const bytes = jpeg && orientedJpegToDecode(jpeg);
+  return bytes ? decodeImageBitmap(bytes, photoPath, size) : null;
+}
+
 /** Decodes the images that the search looks at: a service, so that the unit tests can give images of their own. */
 @Service()
 export class FaceSearchImageDecoder {
   public decode(url: string): Promise<ImageBitmap> {
     return decodeForFaceSearch(url);
+  }
+
+  /** The image of a CR3 photo, from a JPEG of its camera; null where it has none (decodeCr3JpegForFaceSearch). */
+  public decodeCr3Jpeg(photoPath: string): Promise<ImageBitmap | null> {
+    return decodeCr3JpegForFaceSearch(photoPath);
   }
 }

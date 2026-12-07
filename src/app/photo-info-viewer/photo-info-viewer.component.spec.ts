@@ -823,7 +823,7 @@ describe('PhotoInfoViewerComponent', () => {
 
     for (const fast of [false, true]) {
       it(`is its EXIF thumbnail, filling the box, until the small thumbnail that the photo holds, which is larger, comes${fast ? ', at Fast too' : ''}`, async () => {
-        let small: (blob: Blob | null) => void = () => {};
+        let small: ((blob: Blob | null) => void) | undefined;
         TestBed.overrideProvider(HeifImageSource, {
           useValue: {
             pageDecodesHevc: async () => true,
@@ -837,6 +837,14 @@ describe('PhotoInfoViewerComponent', () => {
           { thumbnail: new Thumbnail('blob:thumbnail-of-IMG_0005', new Dimensions(160, 120)) } as Exif);
         expect(thumbnail().getAttribute('src')).toBe('blob:thumbnail-of-IMG_0005');
         expect(thumbnail().className).toBe('photo-info-viewer-thumbnail photo-info-viewer-provisional-thumbnail');
+
+        // The small thumbnail is asked for once the photo is shown, after the cache, where the service asks it first,
+        // has said that it has none (HeifThumbnailService.watch): the EXIF thumbnail stays meanwhile.
+        await vi.waitFor(() => expect(small).toBeDefined());
+        if (!small)
+          throw new Error('The small thumbnail was not asked for.');
+        fixture.detectChanges();
+        expect(thumbnail().getAttribute('src')).toBe('blob:thumbnail-of-IMG_0005');
 
         // It replaces the EXIF thumbnail at once, as the one of high quality replaces it: neither came in place of the
         // image that says that the thumbnail is being made.
