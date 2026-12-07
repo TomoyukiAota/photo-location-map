@@ -54,6 +54,10 @@ describe('Where a GeoTIFF is, by its tags of GeoTIFF (in main process)', () => {
   it('places an image in latitude and longitude, of WGS 84 and of a datum that agrees with it', () => {
     assertAt(geoTiffLocation(asGdalWritesAt(kobe.longitude, kobe.latitude, 4326, 'WGS 84', true)), kobe);
     assertAt(geoTiffLocation(asGdalWritesAt(unga.longitude, unga.latitude, 6668, 'JGD2011', true)), unga);
+    // Of the datum of a national grid, and of a datum that the file defines itself, of CGCS2000's ellipsoid.
+    assertAt(geoTiffLocation(asGdalWritesAt(121.5645, 25.034, 3824, 'TWD97', true)), { latitude: 25.034, longitude: 121.5645 });
+    const ofCgcs2000 = imageAt(114.0579, 22.5431, [[1024, 2], [2048, 32767], [2050, 32767], [2054, 9102], [2056, 1024]], 1e-6);
+    assertAt(geoTiffLocation(ofCgcs2000), { latitude: 22.5431, longitude: 114.0579 });
     // A longitude written from 0 to 360, as a GIS may.
     assertAt(geoTiffLocation(asGdalWritesAt(360 + applePark.longitude, applePark.latitude, 4326, 'WGS 84', true)), applePark);
     // In radians, which the GeoKeys say.
@@ -69,6 +73,29 @@ describe('Where a GeoTIFF is, by its tags of GeoTIFF (in main process)', () => {
       { latitude: 52, longitude: 13 }, 'ETRS89');
     assertAt(geoTiffLocation(asGdalWritesAt(683476.5090749968, 7460687.308290513, 31983, 'SIRGAS 2000 / UTM zone 23S')),
       { latitude: -22.9519, longitude: -43.2105 }, 'SIRGAS 2000');
+  });
+
+  it('places an image in a national grid of Transverse Mercator by its EPSG code alone, whose parameters are not in the file', () => {
+    // Japan's Plane Rectangular CS, of JGD2011 and of JGD2000, whose zones' origins do not follow each other.
+    assertAt(geoTiffLocation(asGdalWritesAt(6998.004975854255, -9449.60844821748, 6677, 'JGD2011 / Japan Plane Rectangular CS IX')), unga, 'IX');
+    assertAt(geoTiffLocation(asGdalWritesAt(79029.35933060909, -145200.91201166803, 2447, 'JGD2000 / Japan Plane Rectangular CS V')), kobe, 'V');
+    // Zones whose central meridians follow each other, of false eastings that follow each other too, or that begin with
+    // the zone's number.
+    const taipei = { latitude: 25.034, longitude: 121.5645 }, shenzhen = { latitude: 22.5431, longitude: 114.0579 };
+    assertAt(geoTiffLocation(asGdalWritesAt(306965.5326095872, 2769662.2236887086, 3826, 'TWD97 / TM2 zone 121')), taipei, 'TWD97');
+    assertAt(geoTiffLocation(asGdalWritesAt(505955.84617369174, 2493941.2457406837, 4547, 'CGCS2000 / 3-degree Gauss-Kruger CM 114E')),
+      shenzhen, 'CGCS2000 CM 114E');
+    assertAt(geoTiffLocation(asGdalWritesAt(38505955.84617369, 2493941.2457406837, 4526, 'CGCS2000 / 3-degree Gauss-Kruger zone 38')),
+      shenzhen, 'CGCS2000 zone 38');
+    assertAt(geoTiffLocation(asGdalWritesAt(7500833.512392671, 5788456.486539315, 2178, 'ETRF2000-PL / CS2000/21')),
+      { latitude: 52.2297, longitude: 21.0122 }, 'CS2000/21');
+    // Of an origin away from the equator, or a false northing.
+    assertAt(geoTiffLocation(asGdalWritesAt(1748735.5530602792, 5427916.478887198, 2193, 'NZGD2000 / New Zealand Transverse Mercator 2000')),
+      { latitude: -41.2865, longitude: 174.7762 }, 'NZTM');
+    assertAt(geoTiffLocation(asGdalWritesAt(1000599.9862806695, 1012694.7222278307, 3116, 'MAGNA-SIRGAS / Colombia Bogota zone')),
+      { latitude: 4.711, longitude: -74.0721 }, 'Bogota zone');
+    assertAt(geoTiffLocation(asGdalWritesAt(198056.36673702704, 551885.0305887164, 5186, 'KGD2002 / Central Belt 2010')),
+      { latitude: 37.5665, longitude: 126.978 }, 'Central Belt 2010');
   });
 
   it('places an image in Transverse Mercator whose parameters the GeoKeys give, in metres or in feet, as GDAL writes them', () => {
@@ -119,10 +146,11 @@ describe('Where a GeoTIFF is, by its tags of GeoTIFF (in main process)', () => {
       { latitude: -17, longitude: 179.8 });
   });
 
-  it('gives no location in an older datum, tens to hundreds of metres from WGS 84, nor in a projection that is not read', () => {
+  it('gives no location in an older datum, tens to hundreds of metres from WGS 84, nor in a projection or a grid that is not read', () => {
     const projected = (epsg: number, citation: string) => asGdalWritesAt(500000, 4000000, epsg, citation);
     for (const [epsg, citation] of [[26711, 'NAD27 / UTM zone 11N'], [27700, 'OSGB36 / British National Grid'],
-      [2154, 'RGF93 v1 / Lambert-93'], [3395, 'WGS 84 / World Mercator'], [6677, 'JGD2011 / Japan Plane Rectangular CS IX']] as const)
+      [30169, 'Tokyo / Japan Plane Rectangular CS IX'], [3828, 'TWD67 / TM2 zone 121'], [2154, 'RGF93 v1 / Lambert-93'],
+      [3395, 'WGS 84 / World Mercator'], [2965, 'NAD83 / Indiana East (ftUS)'], [2053, 'Hartebeesthoek94 / Lo29']] as const)
       assert.strictEqual(geoTiffLocation(projected(epsg, citation)), undefined, citation);
     assert.strictEqual(geoTiffLocation(asGdalWritesAt(139.7, 35.7, 4301, 'Tokyo', true)), undefined, 'Tokyo');
     // A datum that the file defines itself, of Bessel's ellipsoid, with its shift to WGS 84, as GDAL writes one.

@@ -3,18 +3,20 @@
 // Details:
 // - A GeoTIFF, such as a drone's orthomosaic or a GIS's export, has no GPS data: where its pixels are is in its tags of
 //   GeoTIFF (OGC GeoTIFF 1.1), in the coordinate system that its GeoKeys name, as an EPSG code or by its parameters.
-// - The coordinate systems read are those of 94% of the images of drones that OpenAerialMap had on 2026-12-01: of
-//   11,281, two thirds were in UTM of WGS 84, 15% in latitude and longitude of WGS 84, 11% in Web Mercator, and 5% in
-//   another Transverse Mercator, half of them UTM of another datum (docs/tasks/20261201_geotiff-location/STATUS.md).
-//   So: latitude and longitude; UTM, by the EPSG codes of its zones (utmGrids); another Transverse Mercator, by its
-//   parameters in the GeoKeys; and Web Mercator.
+// - The coordinate systems read are those of 97% of the images of drones that OpenAerialMap had on 2026-12-07: of
+//   11,280, two thirds were in UTM of WGS 84, 15% in latitude and longitude of WGS 84, 11% in Web Mercator, and 5% in
+//   another Transverse Mercator, UTM of another datum or a national grid, as Taiwan's TM2 and Japan's Plane Rectangular
+//   CS (docs/tasks/20261201_geotiff-location/STATUS.md). So: latitude and longitude; UTM, by the EPSG codes of its
+//   zones (utmGrids); a national grid of Transverse Mercator, by the EPSG codes of its zones, whose parameters are
+//   EPSG's, not in the file (nationalGrids); another Transverse Mercator, by its parameters in the GeoKeys; and Web
+//   Mercator.
 // - Of WGS 84, and of the datums that agree with it within a few metres, which the map shows at the same place: NAD83,
-//   ETRS89, SIRGAS 2000, GDA94, GDA2020, JGD2000 and JGD2011 (nearWgs84). An older datum, as NAD27, ED50, OSGB36 or
-//   Tokyo, is tens to hundreds of metres away, which a shift of datum would correct: such a GeoTIFF has no location, as
-//   it had none before, rather than one in the wrong place.
-// - Not read: another projection, such as Lambert's conformal conic of the State Plane of the US and of France; a
-//   national grid of Transverse Mercator by its EPSG code, such as Japan's Plane Rectangular CS, whose parameters are
-//   EPSG's, not in the file; and an image placed by ground control points alone, a tiepoint for each.
+//   ETRS89, SIRGAS 2000, GDA94, GDA2020, JGD2000, JGD2011 and those of the national grids (nearWgs84). An older datum,
+//   as NAD27, ED50, OSGB36 or Tokyo, is tens to hundreds of metres away, which a shift of datum would correct: such a
+//   GeoTIFF has no location, as it had none before, rather than one in the wrong place.
+// - Not read: another projection, such as Lambert's conformal conic of the State Plane of the US and of France; the
+//   grids of Transverse Mercator that nationalGrids leaves out, such as the State Plane's; and an image placed by ground
+//   control points alone, a tiepoint for each.
 // - The formulas, rather than a library of projections such as proj4js with EPSG's definitions: Transverse Mercator by
 //   Krüger's series to the sixth order of n (C. F. F. Karney, "Transverse Mercator with an accuracy of a few
 //   nanometers", J. Geodesy 85, 2011), within 0.13 mm of PROJ 9.3 up to 25° from the central meridian, the most
@@ -69,14 +71,19 @@ const transverseMercatorMethod = 1, mercatorMethod = 7;
 /**
  * The geodetic coordinate systems of EPSG, and their datums, of WGS 84 and of the datums that agree with it within a
  * few metres, which the map shows at the same place: WGS 84, NAD83 and its realizations (CSRS, HARN, NSRS2007, 2011),
- * ETRS89, SIRGAS 2000, GDA94, GDA2020, JGD2000 and JGD2011. Each has the ellipsoid of WGS 84 or of GRS 1980, whose
- * semi-minor axes differ by 0.1 mm.
+ * ETRS89, SIRGAS 2000, GDA94, GDA2020, JGD2000 and JGD2011; and those of the national grids (nationalGrids): TWD97,
+ * NZGD2000, TUREF, MOLDREF99, MAGNA-SIRGAS and MAGNA-SIRGAS 2018, ETRF2000-PL, SWEREF99, LKS-92, CGCS2000, DGN95
+ * and KGD2002, each a realization of ITRF or of ETRS89, from which PROJ 9.3 transforms to WGS 84 without a shift. Each
+ * has the ellipsoid of WGS 84 or of GRS 1980, whose semi-minor axes differ by 0.1 mm, or CGCS2000's, which is GRS
+ * 1980's by its numbers.
  */
 const nearWgs84 = {
-  geodeticCrs: new Set([4326, 4269, 4617, 4152, 4759, 6318, 4258, 4674, 4283, 7844, 4612, 6668]),
-  datums: new Set([6326, 6269, 6140, 6152, 6759, 1116, 6258, 6674, 6283, 1168, 6612, 1128]),
-  /** EPSG's ellipsoids WGS 84 and GRS 1980. */
-  ellipsoids: new Set([7030, 7019]),
+  geodeticCrs: new Set([4326, 4269, 4617, 4152, 4759, 6318, 4258, 4674, 4283, 7844, 4612, 6668,
+    3824, 4167, 5252, 4023, 4686, 20046, 9702, 4619, 4661, 4490, 4755, 4737]),
+  datums: new Set([6326, 6269, 6140, 6152, 6759, 1116, 6258, 6674, 6283, 1168, 6612, 1128,
+    1026, 6167, 1057, 1032, 6686, 1329, 1305, 6619, 6661, 1043, 6755, 6737]),
+  /** EPSG's ellipsoids WGS 84, GRS 1980 and CGCS2000. */
+  ellipsoids: new Set([7030, 7019, 1024]),
 };
 
 /**
@@ -96,6 +103,61 @@ const utmGrids: readonly (readonly [first: number, last: number, firstZone: numb
   [28348, 28358, 48, true], [6736, 6737, 46, true], [6738, 6738, 59, true], // GDA94's MGA
   [7846, 7859, 46, true], // GDA2020's MGA
   [3097, 3101, 51, false], [6688, 6692, 51, false], // JGD2000, JGD2011
+];
+
+/**
+ * Japan's Plane Rectangular CS I to XIX, on which Japan's public surveys are made: the latitude and the longitude of
+ * each zone's origin, in degrees and minutes, of a scale of 0.9999, without a false easting or northing. EPSG's codes
+ * of the zones follow each other, from those of japanPlaneRectangularCodes.
+ */
+const japanPlaneRectangularOrigins: readonly (readonly [latitude: number, longitude: number])[] = [
+  [33, 129 + 30 / 60], [33, 131], [36, 132 + 10 / 60], [33, 133 + 30 / 60], [36, 134 + 20 / 60], [36, 136],
+  [36, 137 + 10 / 60], [36, 138 + 30 / 60], [36, 139 + 50 / 60], [40, 140 + 50 / 60], [44, 140 + 15 / 60],
+  [44, 142 + 15 / 60], [44, 144 + 15 / 60], [26, 142], [26, 127 + 30 / 60], [26, 124], [26, 131], [20, 136], [26, 154],
+];
+/** EPSG's codes of Japan's Plane Rectangular CS I of JGD2011 and of JGD2000. */
+const japanPlaneRectangularCodes = [6669, 2443];
+
+/**
+ * The national grids of Transverse Mercator of EPSG, of the datums of nearWgs84, which a file names by their codes
+ * alone, without their parameters, besides Japan's (japanPlaneRectangularOrigins): a run of codes for zones that
+ * follow each other, the first code, the last, the latitude of the first zone's origin and its central meridian, in
+ * degrees, its scale, its false easting and northing, in metres, and how far the central meridian, in degrees, and the
+ * false easting, in metres, move from a zone to the next. As EPSG lists them in PROJ 9.3's database.
+ * Which grids: Japan's, and those that OpenAerialMap's images of drones were in on 2026-12-07, 2.3% of them, each with
+ * all of its zones, also under EPSG's other codes for the same zones, of the zone's number before the false easting or
+ * of the axes in the other order. Left out (docs/tasks/20261201_geotiff-location/STATUS.md):
+ * - the grids of a state, a county or a province rather than of a country, as the State Planes of the US, Canada's MTM
+ *   and New Zealand's meridional circuits: 790 codes of Transverse Mercator of NAD83 and its realizations alone. The
+ *   State Planes of more than half of the states are of Lambert's conformal conic, which is not read either, so that
+ *   they are better taken on with it;
+ * - the other national grids of these datums, of no drone's image there, as Norway's NTM, China's zones of 6° and
+ *   Korea's Unified CS: each would be a row to check and to keep;
+ * - South Africa's, which are south-orientated, of coordinates that grow westwards and southwards: another method.
+ */
+const nationalGrids: readonly (readonly [first: number, last: number, latitude: number, longitude: number, scale: number,
+  falseEasting: number, falseNorthing: number, longitudeStep?: number, eastingStep?: number])[] = [
+  [3825, 3826, 0, 119, 0.9999, 250_000, 0, 2], // TWD97 / TM2 zone 119 and 121, of Taiwan
+  [2193, 2193, 0, 173, 0.9996, 1_600_000, 10_000_000], // NZGD2000 / New Zealand Transverse Mercator 2000
+  [5253, 5259, 0, 27, 1, 500_000, 0, 3], // TUREF / TM27 to TM45, of Turkey
+  [5269, 5275, 0, 27, 1, 9_500_000, 0, 3, 1_000_000], // TUREF / 3-degree Gauss-Kruger zone 9 to 15: the same zones
+  [4026, 4026, 0, 28.4, 0.99994, 200_000, -5_000_000], // MOLDREF99 / Moldova TM
+  // MAGNA-SIRGAS / Colombia Far West, West, Bogota, East Central and East zone, whose origin is Bogotá's observatory.
+  [3114, 3118, 4 + 35 / 60 + 46.3215 / 3600, -(80 + 4 / 60 + 39.0285 / 3600), 1, 1_000_000, 1_000_000, 3],
+  [9377, 9377, 4, -73, 0.9992, 5_000_000, 2_000_000], // MAGNA-SIRGAS 2018 / Origen-Nacional, of Colombia
+  [3067, 3067, 0, 27, 0.9996, 500_000, 0], // ETRS89 / TM35FIN(E,N), of Finland
+  [5048, 5048, 0, 27, 0.9996, 500_000, 0], // ETRS89 / TM35FIN(N,E): the same grid
+  [3126, 3138, 0, 19, 1, 500_000, 0, 1], // ETRS89 / ETRS-GK19FIN to GK31FIN, of Finland
+  [3873, 3885, 0, 19, 1, 19_500_000, 0, 1, 1_000_000], // ETRS89 / GK19FIN to GK31FIN: the same zones
+  [3763, 3763, 39 + 40 / 60 + 5.73 / 3600, -(8 + 7 / 60 + 59.19 / 3600), 1, 0, 0], // ETRS89 / Portugal TM06
+  [2176, 2179, 0, 15, 0.999923, 5_500_000, 0, 3, 1_000_000], // ETRF2000-PL / CS2000/15 to /24, of Poland
+  [3006, 3006, 0, 15, 0.9996, 500_000, 0], // SWEREF99 TM, of Sweden
+  [3059, 3059, 0, 24, 0.9996, 500_000, -6_000_000], // LKS-92 / Latvia TM
+  [5316, 5316, 0, -7, 0.999997, 200_000, -6_000_000], // ETRS89 / Faroe TM
+  [4534, 4554, 0, 75, 1, 500_000, 0, 3], // CGCS2000 / 3-degree Gauss-Kruger CM 75E to 135E, of China
+  [4513, 4533, 0, 75, 1, 25_500_000, 0, 3, 1_000_000], // CGCS2000 / 3-degree Gauss-Kruger zone 25 to 45: the same zones
+  [23830, 23845, 0, 94.5, 0.9999, 200_000, 1_500_000, 3], // DGN95 / Indonesia TM-3 zone 46.2 to 54.1
+  [5185, 5188, 38, 125, 1, 200_000, 600_000, 2], // KGD2002 / West, Central, East and East Sea Belt 2010, of Korea
 ];
 
 /** EPSG's codes of Web Mercator: WGS 84 / Pseudo-Mercator, and the deprecated Popular Visualisation CRS / Mercator. */
@@ -284,6 +346,26 @@ const utm = (zone: number, south: boolean): TransverseMercator => ({
   falseNorthing: south ? 10_000_000 : 0,
 });
 
+/** Transverse Mercator of its origin at `latitude` and `longitude`, in degrees. */
+const transverseMercator = (latitude: number, longitude: number, scale: number, falseEasting: number, falseNorthing: number): TransverseMercator => ({
+  originLatitude: latitude * Math.PI / 180, centralMeridian: longitude * Math.PI / 180, scale, falseEasting, falseNorthing,
+});
+
+/** The zone of a national grid by its EPSG code (nationalGrids, japanPlaneRectangularOrigins); undefined for another code. */
+function nationalGridOf(code: number): TransverseMercator | undefined {
+  for (const first of japanPlaneRectangularCodes) {
+    const origin = japanPlaneRectangularOrigins[code - first];
+    if (origin)
+      return transverseMercator(...origin, 0.9999, 0, 0);
+  }
+  const grid = nationalGrids.find(([first, last]) => code >= first && code <= last);
+  if (!grid)
+    return undefined;
+  const [first, , latitude, longitude, scale, falseEasting, falseNorthing, longitudeStep = 0, eastingStep = 0] = grid;
+  const zone = code - first;
+  return transverseMercator(latitude, longitude + zone * longitudeStep, scale, falseEasting + zone * eastingStep, falseNorthing);
+}
+
 /**
  * The inverse of Web Mercator, of easting `x` and northing `y` in metres, on a sphere of WGS 84's semi-major axis, of
  * the central meridian `centralMeridian` in radians.
@@ -338,7 +420,8 @@ function projectedToPlace(keys: Map<number, GeoKeyValue>, metres: number): ToPla
     if (webMercatorCodes.has(code))
       return fromWebMercator();
     const grid = utmGrids.find(([first, last]) => code >= first && code <= last);
-    return grid ? fromTransverseMercator(utm(grid[2] + code - grid[0], grid[3])) : undefined;
+    const projection = grid ? utm(grid[2] + code - grid[0], grid[3]) : nationalGridOf(code);
+    return projection && fromTransverseMercator(projection);
   }
   const degrees = degreesOf(keys);
   if (degrees === undefined)
