@@ -28,7 +28,7 @@ export function heicWithLongerFtyp(sourceHeic, compatibleBrands = iPhone17Compat
  * The boxes from `start` to `end` of `bytes`: a box's size is in its first 4 bytes, or in 8 bytes after its type where
  * those say 1, as of mdat; 0 is the rest of the file.
  */
-function boxesOf(bytes, start, end) {
+export function boxesOf(bytes, start, end) {
   const boxes = [];
   for (let offset = start; offset + 8 <= end;) {
     let size = bytes.readUInt32BE(offset), header = 8;

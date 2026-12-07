@@ -290,11 +290,14 @@ export class PhotoInfoViewerComponent {
    * none that a place may show (hasUsableExifThumbnail), unless the page could not decode the photo either. A TIFF
    * photo, which the page cannot show itself, shows its EXIF thumbnail then where the page decodes it, even on its side.
    * For a HEIF photo, the one that HeifThumbnailService makes: the small thumbnail that the photo holds, shown until the
-   * one of the quality that the settings choose is made. A CR3 photo shows at High quality the one that
-   * JpegPngThumbnailService makes of the JPEG that the camera wrote in it, and at Fast, or where none can be made, that
-   * JPEG itself, read when it comes near the view (Cr3PreviewService). Another photo shows the one in its EXIF data where
-   * it has one that the page decodes, even on its side, as the app makes no other of it. A photo that has none of these
-   * shows the image that says that it has no thumbnail: a TIFF photo of which none can be made and without an EXIF
+   * one of the quality that the settings choose is made; its EXIF thumbnail, where it has one that a place may show,
+   * until the small one is decoded, or where the photo holds none, until the one of that quality is made; and where none
+   * could be made, its EXIF thumbnail where the page decodes it, even on its side. A CR3 photo shows at High quality the
+   * one that JpegPngThumbnailService makes of the JPEG that the camera wrote in it, and at Fast, or where none can be
+   * made, that JPEG itself, read when it comes near the view (Cr3PreviewService). Another photo shows the one in its
+   * EXIF data where it has one that the page decodes, even on its side, as the app makes no other of it. A photo that
+   * has none of these shows the image that says that it has no thumbnail: a TIFF photo of which none can be made and
+   * without an EXIF thumbnail that the page decodes, a HEIF photo of which none could be made and without an EXIF
    * thumbnail that the page decodes, a CR3 photo without a usable JPEG, and a photo whose image could not be decoded.
    */
   protected thumbnail(): Thumbnail {
@@ -346,8 +349,8 @@ export class PhotoInfoViewerComponent {
           return hasExifThumbnail ? thumbnailOfExif(photo, true) : generatingThumbnail;
       }
     }
-    if (this.hasDecodableExifThumbnail(photo))
-      return thumbnailOfExif(photo);
+    // A HEIF photo's EXIF thumbnail, as a camera writes one, is smaller than the thumbnail item that the photo holds,
+    // 320 pixels or more in an iPhone's photo, which is decoded in a few milliseconds: it is shown until then only.
     if (FilenameExtension.isThumbnailGenerationAvailable(photo.filenameExtension)) {
       const heifThumbnail = this.heifThumbnailService.stateOf(photo.path);
       switch (heifThumbnail.kind) {
@@ -356,12 +359,15 @@ export class PhotoInfoViewerComponent {
         case 'generated':
           return thumbnailOfGeneratedFile(photo, heifThumbnail.filePath, heifThumbnail.longerSide);
         case 'failed':
-          return unavailableThumbnail;
+          return this.hasDecodableExifThumbnail(photo) ? thumbnailOfExif(photo) : unavailableThumbnail;
         default:
-          return heifThumbnail.provisionalUrl === null ? generatingThumbnail
-            : { kind: 'image', provisional: true, src: heifThumbnail.provisionalUrl, alt: null, warning: null };
+          if (heifThumbnail.provisionalUrl !== null)
+            return { kind: 'image', provisional: true, src: heifThumbnail.provisionalUrl, alt: null, warning: null };
+          return hasUsableExifThumbnail(photo, this.undecodableThumbnailService) ? thumbnailOfExif(photo, true) : generatingThumbnail;
       }
     }
+    if (this.hasDecodableExifThumbnail(photo))
+      return thumbnailOfExif(photo);
     return unavailableThumbnail;
   }
 
