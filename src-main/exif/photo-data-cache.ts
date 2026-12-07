@@ -48,7 +48,7 @@ const formatVersion = 1;
  * when it changes. The test does not bump this, but what its failure prints to pin passes only once this is the
  * number printed with it.
  */
-export const readerVersion = 7;
+export const readerVersion = 8;
 
 /** How recently changed a photo is not kept, in milliseconds: more than the 2 s precision of FAT32's times. */
 const recentlyChangedMs = 3000;
