@@ -25,7 +25,10 @@ export interface ThumbnailState {
   thumbnailFilePath: string;
 }
 
-/** A JPEG or PNG photo's file, read for its thumbnail (src-main/thumbnail-generation/jpeg-png-thumbnail-files.ts). */
+/**
+ * A JPEG, PNG, WebP or AVIF photo's file, read for its thumbnail
+ * (src-main/thumbnail-generation/jpeg-png-thumbnail-files.ts).
+ */
 export interface PhotoFileForThumbnail {
   bytes: Uint8Array;
   /** The time that the file was last modified when it was read, as an ISO string, which the cache keeps. */

@@ -8,7 +8,7 @@ import { yunetInputSize } from './yunet';
 
 /**
  * Where the search for faces takes a photo's image from, by what the page can decode of it:
- * - 'photo': a JPEG or PNG file itself, the most detail, decoded down to the size that the detector takes.
+ * - 'photo': a JPEG, PNG, WebP or AVIF file itself, the most detail, decoded down to the size that the detector takes.
  * - 'heifThumbnail': the thumbnail that the app makes of a HEIF file, which the page cannot show as it is: 400
  *   pixels in high quality, the file's own small thumbnail, 320 pixels or more, in fast (src/app/heif-thumbnail/).
  * - 'tiffThumbnail': the thumbnail that the app makes of a TIFF file, which Chromium does not decode, from a JPEG that

@@ -90,8 +90,9 @@ function thumbnailOfExif(photo: Photo, provisional = false): Thumbnail {
 }
 
 /**
- * The photo itself as its thumbnail, which the page can show for a JPEG or PNG file, for one whose thumbnail the page
- * cannot make (JpegPngThumbnailService), and that has no EXIF thumbnail that a place may show (hasUsableExifThumbnail).
+ * The photo itself as its thumbnail, which the page can show for a JPEG, PNG, WebP or AVIF file, for one whose
+ * thumbnail the page cannot make (JpegPngThumbnailService), and that has no EXIF thumbnail that a place may show
+ * (hasUsableExifThumbnail).
  */
 function thumbnailOfPhotoItself(photo: Photo): Thumbnail {
   if (!isFilePathTooLongOnWindows(photo.path))
