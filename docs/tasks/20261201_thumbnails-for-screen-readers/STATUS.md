@@ -121,7 +121,10 @@ built, to tell where a build lies from the change, with a load average of about 
 
 - The tiles of a cluster's popup cannot be reached or chosen with the keyboard: a tile is a generic element, with
   neither a name nor the focus. The picker of overlapping photos has a button for each photo, with its name and time,
-  over an inert viewer. With such a button, a tile's image would be left out as well.
+  over an inert viewer. With such a button, a tile's image would be left out as well. Done on 2026-12-07
+  (`docs/tasks/20261201_cluster-tiles-keyboard/STATUS.md`): the tiles are a list box, each named by its photo's name
+  and shooting time, and what a tile holds, its image among it, is hidden from screen readers, with the image's alt
+  empty as in a row and a popup.
 - A row's name ends with "Rotate Thumbnail Open File More Options", as its buttons are only transparent until the
   pointer is over the row, and each row starts with a disabled button without a name: the room that lines the checkbox
   up with a folder's expand button.

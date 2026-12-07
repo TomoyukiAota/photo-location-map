@@ -26,10 +26,16 @@
   --plm-popup-room-beside-thumbnail: calc(56px + 20px + 3 * 104px + 5px + 17px);
 }
 
+// A tile, which the keyboard's focus marks with an outline inside it, as it does the buttons of the picker of
+// overlapping photos: the outline takes no room, so that the tiles keep their places.
 .photo-cluster-viewer-tile {
   padding: 2px;
   cursor: pointer;
   transition: background-color 0.2s ease;
   &:hover         { background-color: $white-background_hover;    }
   &.selected-tile { background-color: $white-background_selected; }
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
 }

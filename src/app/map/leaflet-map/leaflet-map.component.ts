@@ -145,8 +145,9 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
   // What is needed to reveal a photo once the map shows it. The effect that asks the map to render the pinned photos
   // runs a moment after they change, and the render may wait for a moment more (renderMapWithThrottling), so a
   // request to reveal a photo that the request has just pinned comes before both.
-  // - The reveal asked for, until the map shows the photos pinned now.
-  private photoToReveal: MapRevealRequest | null = null;
+  // - The reveal asked for, until the map shows the photos pinned now, and whether it takes the keyboard's focus along
+  //   (hasFocusOnPhotos()), as the focus was when it was asked for.
+  private photoToReveal: (MapRevealRequest & { readonly takesFocus?: boolean }) | null = null;
   // - How many requests to reveal a photo or to close the popup have come: a reveal that waits for the map to be still
   //   gives way to a later request, as when a shortcut held down goes through the photos.
   private revealRequests = 0;
@@ -708,6 +709,13 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
     });
     addEachMarker(photos, photo => markerClusterGroup.addLayer(this.createPhotoMarker(photo)), this.recordMarkerError);
     markerClusterGroup.on('clusterclick',  e => this.handleClusterClick(e));
+    // Enter on a cluster, which Leaflet makes a button that Tab reaches, does what a click does. Leaflet.markercluster
+    // fires a key on a cluster as clusterkeypress, which its own listener took only while its zoom or spiderfy on click
+    // was on, both of which are off above.
+    markerClusterGroup.on('clusterkeypress', (e: LeafletKeyboardEvent) => {
+      if (e.originalEvent.key === 'Enter')
+        this.handleClusterClick(e, { byKeyboard: true });
+    });
     this.markerClusterGroup = markerClusterGroup;
     // Before the group is added, which then clusters the markers at the zoom of the view that shows them.
     const bounds = markerClusterGroup.getBounds();
@@ -761,12 +769,21 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
   // the condition to call cluster.zoomToBounds() or cluster.spiderfy() in Leaflet.markercluster's source code.
   // Permalink to Leaflet.markercluster's repo as of Feb 3, 2023:
   // https://github.com/Leaflet/Leaflet.markercluster/blob/b2512acb4dcf444352ea258472ae05871c12eda7/src/MarkerClusterGroup.js#L856-L886
-  private handleClusterClick(e: LeafletEvent) {
+  // The popup gives the focus to its chosen tile, after a click as after Enter, as the picker of overlapping photos gives
+  // it to its first photo: the cluster under the popup comes after the popup in the order of Tab (PhotosOfOpenPopup's
+  // pane), so the popup could not be reached from it. After Enter, a zoom gives the focus to the map, whose cluster is
+  // gone, as Leaflet.markercluster does.
+  private handleClusterClick(e: LeafletEvent, { byKeyboard = false } = {}) {
     // The markers of the popup that the click has just closed are in the cluster again, if they go into it.
     this.photosOfOpenPopup.giveBackNow();
     const cluster = e.layer;
-    if (cluster._childClusters.length >= 2) {
+    const zoomToBounds = () => {
       cluster.zoomToBounds();
+      if (byKeyboard)
+        this.map.getContainer().focus({ preventScroll: true });
+    };
+    if (cluster._childClusters.length >= 2) {
+      zoomToBounds();
       return;
     }
     if (cluster._childClusters.length === 1) {
@@ -777,13 +794,33 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
       // Named as originalSpiderfyCondition because this is the condition when cluster.spiderfy() is called in Leaflet.markercluster
       const originalSpiderfyCondition = bottomCluster._zoom === this.map.getMaxZoom() && bottomCluster._childCount === cluster._childCount;
       if (!originalSpiderfyCondition) {
-        cluster.zoomToBounds();
+        zoomToBounds();
         return;
       }
     }
     // The code above handles the case to zoom, which is to call cluster.zoomToBounds().
     // The code below handles the case to show a popup, which corresponds with calling cluster.spiderfy() in Leaflet.markercluster.
-    this.showPopupForMarkerCluster(cluster);
+    const popup = this.showPopupForMarkerCluster(cluster);
+    this.viewerOfClusterPopup.get(popup)?.instance.focusChosenTile();
+  }
+
+  /**
+   * Escape in a cluster's popup: the popup closes, and the cluster of its photos gets the focus, as the picker of
+   * overlapping photos gives it back to its pin. Leaflet closes a popup with Escape only while the map's own element has
+   * the focus.
+   * TL;DR: The focus goes to the cluster once its photos are back among the others, which makes its element anew.
+   * Details: The map keeps the photos of the popup open under it, apart from the other markers, and gives them back
+   * once the popup has closed (PhotosOfOpenPopup.giveBack()), in a microtask: the cluster that shows them then, or the
+   * photo's own marker at a zoom that shows it alone, is another element.
+   */
+  private dismissClusterPopup(): void {
+    const popup = this.popupOpen;
+    const markers = popup ? this.markersOfPopup.get(popup) : undefined;
+    if (!popup || !markers?.length)
+      return;
+    const markerClusterGroup = this.markerClusterGroup;
+    this.map.closePopup(popup);
+    queueMicrotask(() => markerClusterGroup?.getVisibleParent(markers[0])?.getElement()?.focus({ preventScroll: true }));
   }
 
   /** Opens the popup of a cluster's photos, with the tile of the photo given chosen, or of the first one without. */
@@ -794,7 +831,7 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
     if (viewer) {
       this.giveViewerPhotos(viewer, photos, chosenPhoto);
     } else {
-      viewer = this.createMarkerContent(PhotoClusterViewerComponent, { photos, chosenPhoto });
+      viewer = this.createMarkerContent(PhotoClusterViewerComponent, { photos, chosenPhoto, dismiss: () => this.dismissClusterPopup() });
       this.clusterViewers.set(cluster, viewer);
     }
     const popupContent: HTMLElement = viewer.location.nativeElement;
@@ -1027,19 +1064,47 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
   private handleRevealInMapRequested(request: MapRevealRequest): void {
     logger.info(`Reveal ${request.photo.path}, moving the map ${request.move === 'asClick' ? 'as a click does' : 'to have it in the middle'}`);
     this.revealRequests++;
-    this.photoToReveal = request;
+    this.photoToReveal = { ...request, takesFocus: this.hasFocusOnPhotos() };
     this.revealPhotoToReveal();
   }
 
   /**
    * A request to show no popup, for a photo that the map does not show, which Show Photo Taken Before or After goes to
    * (PhotoRevealService.revealInMapWithoutPinning()): the popup open closes, and a reveal still to come is forgotten.
+   * The focus, if the popup had it, goes to the map, from which the next photo revealed takes it (hasFocusOnPhotos()),
+   * rather than to the window's body with the popup.
    */
   private handleMapPopupCloseRequested(): void {
     logger.info('Close the popup, for a photo that the map does not show');
     this.revealRequests++;
     this.photoToReveal = null;
+    const popupHadFocus = !!this.popupOpen?.getElement()?.contains(document.activeElement);
     this.map?.closePopup();
+    if (popupHadFocus)
+      this.map.getContainer().focus({ preventScroll: true });
+  }
+
+  /**
+   * Whether the keyboard's focus is on the map's photos: a tile or a button of a popup, a marker, a cluster, or the map
+   * itself, rather than on one of the map's controls or out of the map. A reveal then takes it to what shows the photo
+   * revealed (focusRevealed()), so that a screen reader says the photo that Show Photo Taken Before or After goes to,
+   * and the focus is not lost with the popup that closes.
+   */
+  private hasFocusOnPhotos(): boolean {
+    const focused = document.activeElement;
+    return !!focused && !!this.map?.getContainer().contains(focused) && !focused.closest('.leaflet-control-container');
+  }
+
+  /**
+   * Gives the focus to what shows the photo that a reveal has shown: the chosen tile of a cluster's popup, or the
+   * photo's marker, as the picker of overlapping photos gives it to the marker of the photo chosen.
+   */
+  private focusRevealed(popup: Popup, marker: Marker): void {
+    const viewer = this.viewerOfClusterPopup.get(popup);
+    if (viewer)
+      viewer.instance.focusChosenTile();
+    else
+      marker.getElement()?.focus({ preventScroll: true });
   }
 
   /** Whether the map shows the photos that are pinned now, with no render to come. */
@@ -1057,7 +1122,7 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
     this.photoToReveal = null;
     const marker = this.markers.get(request.photo.path);
     if (marker)
-      this.revealMarker(marker, request.photo, request.move);
+      this.revealMarker(marker, request.photo, request.move, request.takesFocus ?? false);
     else
       logger.warn(logged`Cannot reveal ${request.photo.path}, which is not on the map.`);
   }
@@ -1070,21 +1135,28 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
    * For 'asClick', the map stays where it is when it shows the marker by itself, or the photo in the popup open, as
    * after a click on the marker or the tile; elsewhere, it moves as for 'toMiddle'.
    * A later request to reveal a photo or to close the popup, which comes before the map is still, ends this one.
+   * When `takesFocus`, the focus goes to what shows the photo then (focusRevealed()).
    */
-  private revealMarker(marker: Marker, photo: Photo, move: MapRevealMove): void {
+  private revealMarker(marker: Marker, photo: Photo, move: MapRevealMove, takesFocus: boolean): void {
     const map = this.map;
     const markerClusterGroup = this.markerClusterGroup;
     const request = this.revealRequests;
+    const takeFocusTo = (popup: Popup) => {
+      if (takesFocus)
+        this.focusRevealed(popup, marker);
+    };
     this.whenStill(map, markerClusterGroup, () => {
       if (request !== this.revealRequests)
         return;
       if (this.popupOpen !== this.overlappingPhotoPickerPopup && this.photosOfOpenPopup.shows(marker)) {
         this.revealInPopupOpen(photo, move);
+        if (this.viewerOfClusterPopup.has(this.popupOpen))
+          takeFocusTo(this.popupOpen);
         return;
       }
       if (move === 'asClick' && this.isMarkerOnScreen(marker, map.getContainer().getBoundingClientRect())) {
         // Leaflet pans the map as much as the popup needs to be in view, as for a click (autoPan).
-        this.openPhotoPopup(marker);
+        takeFocusTo(this.openPhotoPopup(marker));
         return;
       }
       const view = viewToReveal(marker as unknown as ClusteredMarker, map.getMaxZoom());
@@ -1095,9 +1167,13 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
           return;
         const shown = markerClusterGroup.getVisibleParent(marker);
         if (shown === marker) {
-          this.centerOnPopup(this.openPhotoPopup(marker));
+          const popup = this.openPhotoPopup(marker);
+          this.centerOnPopup(popup);
+          takeFocusTo(popup);
         } else if (shown) {
-          this.centerOnPopup(this.showPopupForMarkerCluster(shown, photo));
+          const popup = this.showPopupForMarkerCluster(shown, photo);
+          this.centerOnPopup(popup);
+          takeFocusTo(popup);
         } else {
           logger.warn(logged`Cannot reveal ${photo.path}, whose marker is not shown.`);
         }

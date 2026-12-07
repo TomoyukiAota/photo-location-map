@@ -132,8 +132,11 @@ describe('PhotoInfoViewerComponent', () => {
 
     expect(element.querySelector('.photo-info-viewer-name')).toBeNull();
     expect(element.querySelector('.photo-info-viewer-lower-div')).toBeNull();
-    // The photo's file name for a screen reader, as the tile shows none.
-    expect(thumbnail().getAttribute('alt')).toBe('IMG_0001.JPG');
+    // Hidden from screen readers, which hear the tile's name from the cluster's list box (PhotoClusterViewerComponent),
+    // with the small button out of the order of Tab, and the image of the photo with alt="", as in a row and a popup.
+    expect(element.querySelector(':scope > div').getAttribute('aria-hidden')).toBe('true');
+    expect(element.querySelector('.photo-info-viewer-rotate-button-in-thumbnail-container').getAttribute('tabindex')).toBe('-1');
+    expect(thumbnail().getAttribute('alt')).toBe('');
     const lines = Array.from(element.querySelectorAll('.photo-info-viewer-date-time-taken > div'), line => line.textContent);
     expect(lines).toEqual(['2019-03-16 Sat', '17:29:58']);
     expect(element.querySelector<HTMLImageElement>('.photo-info-viewer-rotate-button-in-thumbnail-container > img').title).toBe('Rotate Thumbnail');
