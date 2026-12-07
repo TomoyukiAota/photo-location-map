@@ -140,9 +140,10 @@ where a build lies from the change, and a load average of 4 to 6:
   pane, and Escape there still does nothing while a button of the popup has the focus. The same handling as a cluster's
   popup would fit it: the focus into the popup when it opens, and back to the marker with Escape.
 - **Leaflet's close button of a popup** is named "Close popup" in every language: Leaflet's own `aria-label`, which
-  `common.close` could replace.
+  `common.close` could replace. Done on 2026-12-07: it is named "Close" in the application's language
+  (`nameCloseButtonOfPopups()` in `LeafletMapComponent`).
 - **The six buttons of the region tools (Leaflet-Geoman)** have no name: their tooltips are translated, but on the
-  element around each button.
+  element around each button. Done on 2026-12-07: each button is named by its tooltip (`configureLeafletGeoman()`).
 - A cluster is named by its number alone ("3"), and a photo's pin by its shooting time alone, as their labels show.
   "3 photos" would be a new text, with its plural forms, in each language.
 - PageUp and PageDown, which could go through the tiles of a large cluster a view at a time.
