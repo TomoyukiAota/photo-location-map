@@ -190,3 +190,42 @@ search looks at a TIFF photo in that thumbnail, as at a HEIF photo in the one th
   against 0.93 to 0.94 upright, in images of 160 to 640 pixels, measured in Node.js with the app's model and ONNX
   Runtime Web. So that case does not tell whether a TIFF photo is turned; the case of the thumbnails of TIFF photos
   does ("a TIFF photo shows a thumbnail that the app makes of its image").
+
+## CR3 photos in the JPEG that their cameras wrote (2026-12-01)
+
+The search took every Canon CR3 photo for one that it could not look at: the app reads no EXIF thumbnail of a CR3 file
+(`readCr3Exif()` gives none), and Chromium decodes no CR3 file. So CR3 photos were deselected and counted among the
+photos that could not be looked at. Now the search looks at a CR3 photo in a JPEG that its camera wrote in the file
+(`face-search-image.ts`).
+
+- **What it looks at**: the JPEG of 1620x1080 (PRVW), which a place shows at High quality where the app makes no
+  thumbnail, or THMB, 160x120, where PRVW cannot be used. The main process reads it with the photo's orientation
+  (`readCr3Preview()` in `src-main/cr3/cr3-preview.ts`) when one of the search's two lanes comes to the photo, at
+  either quality. The page decodes it, turned as the orientation says, down to 640 pixels on its longer side, the
+  detector's input, as it decodes a JPEG photo's file. Of a photo taken with HDR PQ, PRVW is HEVC, of which the main
+  process makes a JPEG of SDR: 0.72 s a photo on a busy Apple M5 (`docs/tasks/20261130_cr3-thumbnails/STATUS.md`).
+- **Not the thumbnail that the app makes, as of a TIFF photo**:
+  - At High quality, the thumbnail is of the size that the settings choose, 400 pixels by default, which the detector
+    enlarges, and PRVW gives the 640 that a JPEG photo gives. At 1,700 to 2,000 pixels, the thumbnail is made of the
+    JPEG as large as the photo, of 0.73 to 8.1 MB, more than the search needs.
+  - At Fast, the app makes none: a place shows THMB, 160x120, with black bars above and below a photo of 3:2. In the
+    test of 71 photos above, YuNet found faces in 26 of the 32 with faces in images of 160 pixels, against 31 in
+    images of 400.
+  - PRVW is in the file: the search waits for no thumbnail, does not look every 25 ms whether one is made, and makes
+    none in the queue that the places that show photos use. And it looks at the same image whatever the settings.
+- **From its bytes, not through an object URL**: an object URL holds a Blob, whose data stay in the main process until
+  the page collects the Blob, as with the 2.2 GB above. The page decodes the bytes with `ImageDecoder`, which takes
+  them, as it decodes a photo's bytes for its thumbnail: `decodeImageBitmap()` and `makeThumbnailJpeg()` share their
+  decoding in `src/app/jpeg-png-thumbnail/jpeg-png-image-decoding.ts`.
+- **Measured** with a production build, on an Apple M5 that ran other work too, 5 runs each: 60 JPEG photos of
+  640x511 took 1.22 to 1.39 s; 60 CR3 files with the same image as their camera's JPEG, 1.26 to 1.32 s; 60 copies of
+  `test/e2e/fixtures/IMG_0028-without-sensor-data.CR3`, whose PRVW is 155 KB, 1.27 to 1.32 s. The detector, about
+  20 ms an image, takes most of it.
+- **Tested**: the unit tests of the search; in Electron-Mocha's renderer, the decoding of the PRVW of
+  `IMG_0028-without-sensor-data.CR3` to 640x427, and of a JPEG turned by orientation 6; and the end-to-end case, which
+  has a CR3 file of the crew's, made from the photo of NASA, in which faces are found, and that CR3 photo of a lake as
+  a photo without one: its best score is 0.48, measured in Node.js with the app's model.
+- **The tests' CR3 files** are made by `test/test-util/cr3-fixture.mjs`, which was `cr3-fixture.ts`: in JavaScript, as
+  the other makers of the tests' files are, so that the end-to-end tests import it as the Electron-Mocha tests do. It
+  makes its JPEGs with jpeg-js, as Electron's `nativeImage`, which it used, is not in Node.js, which runs the
+  end-to-end tests.
