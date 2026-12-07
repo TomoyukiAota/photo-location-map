@@ -26,8 +26,8 @@ describe('HeifThumbnailService', () => {
   /** What the main process has made, by the photo's path, and the photos that it could not make. */
   const generatedFiles = signal<ReadonlyMap<string, string>>(new Map());
   const failedFiles = signal<ReadonlySet<string>>(new Set());
-  let generation: { isCached: ReturnType<typeof vi.fn>, isMade: ReturnType<typeof vi.fn>, generate: ReturnType<typeof vi.fn>, applyThumbnailSettings: ReturnType<typeof vi.fn> };
-  let generated: { watch: ReturnType<typeof vi.fn>, reset: ReturnType<typeof vi.fn> };
+  let generation: { cachedThumbnailOf: ReturnType<typeof vi.fn>, isMade: ReturnType<typeof vi.fn>, generate: ReturnType<typeof vi.fn>, applyThumbnailSettings: ReturnType<typeof vi.fn> };
+  let generated: { watch: ReturnType<typeof vi.fn>, take: ReturnType<typeof vi.fn>, reset: ReturnType<typeof vi.fn> };
   let urls: number;
   let revoked: string[];
   /** The settings, as ThumbnailSizeService has them, and the sizes that the whole images were made at. */
@@ -48,8 +48,8 @@ describe('HeifThumbnailService', () => {
     revoked = [];
     vi.spyOn(URL, 'createObjectURL').mockImplementation(() => `blob:test/${++urls}`);
     vi.spyOn(URL, 'revokeObjectURL').mockImplementation(url => { revoked.push(url); });
-    generation = { isCached: vi.fn(() => false), isMade: vi.fn(() => false), generate: vi.fn(), applyThumbnailSettings: vi.fn(async () => {}) };
-    generated = { watch: vi.fn(), reset: vi.fn() };
+    generation = { cachedThumbnailOf: vi.fn(async () => null), isMade: vi.fn(() => false), generate: vi.fn(), applyThumbnailSettings: vi.fn(async () => {}) };
+    generated = { watch: vi.fn(), take: vi.fn(), reset: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
         {
@@ -134,6 +134,31 @@ describe('HeifThumbnailService', () => {
     expect(service.stateOf('/a.heic')).toEqual({ kind: 'generated', filePath: '/cache/a.heic.plm.jpg', longerSide: 400 });
   });
 
+  it('asks the cache about a photo as a place shows it, once however often it is shown, and makes it where the cache has none', async () => {
+    smallThumbnails.set('/a.heic', small());
+    expect(generation.cachedThumbnailOf).not.toHaveBeenCalled();
+    service.watch('/a.heic');
+    service.watch('/a.heic');
+    expect(made).toEqual([]);
+    await settle();
+    expect(generation.cachedThumbnailOf).toHaveBeenCalledExactlyOnceWith('/a.heic');
+    // At High quality, the whole image after the small thumbnail.
+    expect(made).toEqual(['small /a.heic', 'whole /a.heic']);
+  });
+
+  it('drops the answer of the cache that comes after another folder opens', async () => {
+    const answered = held<{ filePath: string, longerSide: number } | null>();
+    generation.cachedThumbnailOf.mockImplementation(() => answered.promise);
+    service.watch('/old.heic');
+    service.reset();
+    answered.resolve({ filePath: '/cache/old.heic.plm.jpg', longerSide: 400 });
+    await settle();
+    expect(generated.take).not.toHaveBeenCalled();
+    expect(generated.watch).not.toHaveBeenCalled();
+    expect(made).toEqual([]);
+    expect(service.stateOf('/old.heic')).toEqual({ kind: 'pending', provisionalUrl: null });
+  });
+
   it('keeps the small thumbnail when the main process could not make one', async () => {
     smallThumbnails.set('/a.heic', small());
     service.watch('/a.heic');
@@ -156,15 +181,18 @@ describe('HeifThumbnailService', () => {
     expect(service.isFinished('/a.heic')).toBe(true);
   });
 
-  it('shows a thumbnail of the cache as it is, and one that the main process makes of the folder once made', async () => {
-    generation.isCached.mockImplementation((path: string) => path === '/cached.heic');
+  it('shows a thumbnail of the cache as it is, and one that the main process makes once made', async () => {
+    const cached = { filePath: '/cache/cached.heic.plm.jpg', longerSide: 400 };
+    generation.cachedThumbnailOf.mockImplementation(async (path: string) => path === '/cached.heic' ? cached : null);
     generation.isMade.mockImplementation((path: string) => path === '/made.heic');
     smallThumbnails.set('/made.heic', small());
     service.watch('/cached.heic');
     service.watch('/made.heic');
     await settle();
     expect(made).toEqual(['small /made.heic']);
-    expect(generated.watch.mock.calls).toEqual([['/cached.heic'], ['/made.heic']]);
+    // The thumbnail of the cache is taken as the look-up found it, without asking about it again.
+    expect(generated.take).toHaveBeenCalledExactlyOnceWith('/cached.heic', cached);
+    expect(generated.watch.mock.calls).toEqual([['/made.heic']]);
     expect(generation.generate).not.toHaveBeenCalled();
     expect(service.stateOf('/made.heic')).toEqual({ kind: 'pending', provisionalUrl: 'blob:test/1' });
   });

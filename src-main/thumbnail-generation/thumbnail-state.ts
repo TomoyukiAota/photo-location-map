@@ -4,15 +4,15 @@ import { Logger } from '../../src-shared/log/logger.js';
 import { getThumbnailFilePath, getThumbnailLogFilePath, longerSideInThumbnailGenerationLog } from '../../src-shared/thumbnail/cache/thumbnail-cache-util.js';
 import { logged } from '../../src-shared/log/logged-line.js';
 
-// TL;DR: Where the thumbnail of each photo is, which the main window's page asks: of the HEIF files when it opens a
-// folder, of the JPEG, PNG, CR3 and TIFF files whose thumbnails it makes as places show them, a turn's together
-// (src/app/jpeg-png-thumbnail/), and of the files that the main process makes while it makes them. The checks of
-// thumbnail-cache-util.ts, which the renderer made itself until the main window was isolated, now made here for it.
+// TL;DR: Where the thumbnail of each photo is, which the main window's page asks: of the photos that places show, a
+// turn's together (src/app/jpeg-png-thumbnail/, src/app/thumbnail-generation/service/), and of the files that the main
+// process makes while it makes them. The checks of thumbnail-cache-util.ts, which the renderer made itself until the
+// main window was isolated, now made here for it.
 // Details: Synchronous, as they were in the renderer: a file that was never attempted costs one check of its log,
 // the others four small reads, about 0.1 to 0.2 ms on an Apple M5. Made asynchronous at first, the checks of the
 // large folder of the measurements took 34 ms more before the first open completed (series rer-2-C1), as each read
-// waited for the thread pool. The page asked about every JPEG and PNG photo of a folder when it opened it too, which
-// took 12 to 24 s for 100,000 photos with their thumbnails in the cache, while the loading dialog stayed
+// waited for the thread pool. The page asked about every JPEG, PNG and HEIF photo of a folder when it opened it too,
+// which took 10 to 24 s for 100,000 photos with their thumbnails in the cache, while the loading dialog stayed
 // (docs/tasks/20261201_high-quality-thumbnails/STATUS.md). A file that cannot be checked, such as one deleted since the
 // folder was opened, is reported as having no thumbnail, rather than failing the files with it. A thumbnail is asked
 // about at a size, the longer side that the settings choose (src-shared/user-settings/thumbnail-size.ts): one of
