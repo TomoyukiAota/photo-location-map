@@ -65,8 +65,8 @@ interface PhotoRead {
 
 /**
  * The EXIF data of the JPEG, HEIF or PNG photo of `handle` (readPhotoTags in photo-tags.ts), by the names that exifr
- * gave them, undefined where it has none of them; and of a JPEG, the size of its frame and the thumbnail in its EXIF
- * data, read through the same handle, which is left open. The photo data cache keeps what this gives: bump
+ * gave them, undefined where it has none of them; the thumbnail in its EXIF data; and of a JPEG, the size of its
+ * frame, read through the same handle, which is left open. The photo data cache keeps what this gives: bump
  * readerVersion (src-main/exif/photo-data-cache.ts) when it changes.
  * TL;DR: With ExifReader, which replaced exifr 7.1.3, from the first bytes of the file, as few as it needs
  * (docs/tasks/20261201_exif-library/STATUS.md).
@@ -74,17 +74,21 @@ interface PhotoRead {
  * - The frame's size is read from the same bytes where it is in them, as it nearly always is, and through the same
  *   handle otherwise: the size of the pixels for certain, against which the renderer checks the thumbnail's shape
  *   (isExifThumbnailOnItsSide in src/app/shared/exif-thumbnail-on-its-side.ts).
- * - The EXIF thumbnail is of a JPEG only, as exifr gave one: a HEIF file shows the thumbnail item that it holds, or one
- *   that the app makes (src/app/heif-thumbnail/), and a PNG file one that the app makes.
+ * - The EXIF thumbnail of each of them, which exifr gave of a JPEG only. A PNG photo shows it as a JPEG photo does,
+ *   where a place may show it (hasUsableExifThumbnail in src/app/jpeg-png-thumbnail/jpeg-png-thumbnail.service.ts). A
+ *   HEIF photo shows it only until the thumbnail item that the file holds, or one that the app makes, is decoded
+ *   (src/app/heif-thumbnail/), which is larger as a rule: 320 pixels or more in an iPhone's photo, where a camera's
+ *   EXIF thumbnail is 160 in most photos.
  */
 async function readPhotoExifOf(handle: FileHandle): Promise<PhotoRead> {
   const { size } = await handle.stat();
   const { tags, head } = await readPhotoTags(handle, size, exifOptions, (read, length) => hasWhole(read, 'exif', length));
   const fields = exifOutputOfTags(tags);
   const output = Object.keys(fields).length ? fields : undefined;
+  const thumbnail = exifThumbnailOfTags(tags);
   if (!isJpeg(head))
-    return { output, frame: null, thumbnail: undefined };
-  return { output, frame: await frameSizeOf(readBytesOf(handle, size, head)), thumbnail: exifThumbnailOfTags(tags) };
+    return { output, frame: null, thumbnail };
+  return { output, frame: await frameSizeOf(readBytesOf(handle, size, head)), thumbnail };
 }
 
 /**

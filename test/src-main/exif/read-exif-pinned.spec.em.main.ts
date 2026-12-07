@@ -111,7 +111,7 @@ function pinnableResult(result: ExifReadResult): unknown {
  * with the readerVersion here as it was, would pass without the bump.
  */
 const pinned = {
-  readerVersion: 7,
+  readerVersion: 8,
   results: {
     'test/test-resources/actual-photos/Apple Park/IMG_5769.JPG': {
       parse: 'ok',

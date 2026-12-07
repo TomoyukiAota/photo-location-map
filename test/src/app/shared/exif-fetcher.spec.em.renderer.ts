@@ -13,9 +13,31 @@ import { jpegWithCutShortExifThumbnail } from '../../../test-util/jpeg-with-cut-
 import { jpegWithEmptyGpsValues } from '../../../test-util/jpeg-with-empty-gps-values.mjs';
 import { jpegWithSwappedExifSize } from '../../../test-util/jpeg-with-swapped-exif-size.mjs';
 import { jpegWithThumbnailLinkPastExif } from '../../../test-util/jpeg-with-thumbnail-link-past-exif.mjs';
+import { pngWithExif } from '../../../test-util/png-with-exif.mjs';
 import { tiffWithDirectoriesAfterPixels } from '../../../test-util/tiff-with-directories-after-pixels.mjs';
+import { exifSegmentOf } from '../../../../src-shared/jpeg/jpeg-segments.js';
 
 const testResourceDirectory = repositoryPath('test', 'test-resources');
+
+/**
+ * `tiff`, the TIFF structure of EXIF data, with the thumbnail that its second directory links to replaced by
+ * `thumbnail`, added at its end.
+ */
+function withThumbnailReplaced(tiff: Uint8Array, thumbnail: Uint8Array): Buffer {
+  const bytes = Buffer.concat([tiff, thumbnail]);
+  const littleEndian = bytes.toString('latin1', 0, 2) === 'II';
+  const u16 = (at: number) => littleEndian ? bytes.readUInt16LE(at) : bytes.readUInt16BE(at);
+  const u32 = (at: number) => littleEndian ? bytes.readUInt32LE(at) : bytes.readUInt32BE(at);
+  const ifd0 = u32(4);
+  const ifd1 = u32(ifd0 + 2 + 12 * u16(ifd0));
+  for (let entry = ifd1 + 2; entry < ifd1 + 2 + 12 * u16(ifd1); entry += 12) {
+    // JPEGInterchangeFormat and JPEGInterchangeFormatLength, each a LONG.
+    const value = u16(entry) === 0x0201 ? tiff.length : u16(entry) === 0x0202 ? thumbnail.length : undefined;
+    if (value !== undefined)
+      littleEndian ? bytes.writeUInt32LE(value, entry + 8) : bytes.writeUInt32BE(value, entry + 8);
+  }
+  return bytes;
+}
 
 describe('fetchExifOfPhoto', () => {
   let directory: string;
@@ -105,6 +127,26 @@ describe('fetchExifOfPhoto', () => {
     assert.strictEqual(exif.cameraMake, 'Apple');
     assert.strictEqual(exif.thumbnail, undefined);
     assert.deepStrictEqual(exifReadFailures.reasons, []);
+  });
+
+  // An EXIF thumbnail that is not a JPEG whose frame the page decodes is turned on a canvas from its bytes, which became
+  // a text of base64 with all of them as the arguments of one call: that call threw for too many, outside what turns a
+  // failure into a photo without a thumbnail, and the photo lost all of its EXIF data. A JPEG's EXIF data are under 64
+  // KB, in an APP1 segment, but not a PNG's or a HEIF photo's.
+  it('should give the EXIF data of a PNG whose EXIF thumbnail is too large to turn as text, without the thumbnail, counted by why', async () => {
+    const filePath = path.join(directory, 'Trip to Kyoto 0005.png');
+    const tiff = exifSegmentOf(fs.readFileSync(path.join(testResourceDirectory, 'actual-photos', 'Kobe', 'IMG_4676.JPG')));
+    fs.writeFileSync(filePath, pngWithExif(withThumbnailReplaced(tiff, new Uint8Array(1_000_000).fill(7))));
+    exifReadFailures.clear();
+
+    const exif = await fetchExifOfPhoto(filePath, 0);
+    assert(exif !== null);
+    assert(nearlyEqual(exif.gpsInfo.latLng.latitude, 34.688075, 1.0e-5));
+    assert(exif.dateTimeOriginal);
+    assert.strictEqual(exif.thumbnail, null);
+    const [reason, ...others] = exifReadFailures.reasons;
+    assert.deepStrictEqual(others, []);
+    assert.deepStrictEqual([reason.reason.split(':')[0], reason.files], ['rotate-failed', 1]);
   });
 
   it('should count a file that cannot be read by why, without its name', async () => {

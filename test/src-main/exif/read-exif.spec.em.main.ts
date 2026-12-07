@@ -6,10 +6,13 @@ import * as path from 'path';
 import { exifThumbnailJpeg, readExif } from '../../../src-main/exif/read-exif.js';
 import { readShowableIn } from '../../../src-main/file-server/showable-file.js';
 import type { ExifReadResult } from '../../../src-shared/exif/exif-read-result.js';
-import { heicWithLongerFtyp } from '../../test-util/heic-with-longer-ftyp.mjs';
+import { exifSegmentOf } from '../../../src-shared/jpeg/jpeg-segments.js';
+import { heicWithExif } from '../../test-util/heic-with-exif.mjs';
+import { boxesOf, heicWithLongerFtyp } from '../../test-util/heic-with-longer-ftyp.mjs';
 import { jpegWithCutShortExifThumbnail } from '../../test-util/jpeg-with-cut-short-exif-thumbnail.mjs';
 import { withExifReplaced } from '../../test-util/jpeg-with-empty-gps-values.mjs';
 import { jpegWithSwappedExifSize } from '../../test-util/jpeg-with-swapped-exif-size.mjs';
+import { pngWithExif } from '../../test-util/png-with-exif.mjs';
 import { repositoryPath } from '../../test-util/repository.js';
 import { geoTiffAsGdalWrites, jpegOfColor, multispectralBand, tiffFile } from '../../test-util/tiff-file.mjs';
 import { tiffWithDirectoriesAfterPixels } from '../../test-util/tiff-with-directories-after-pixels.mjs';
@@ -62,6 +65,27 @@ describe('readExif (in main process)', () => {
     assert.deepStrictEqual([...upright.subarray(0, 2)], [0xff, 0xd8]);
     assert.strictEqual(turned.length - upright.length, 36, 'The segment of the orientation is the only difference.');
     assert.strictEqual(await exifThumbnailJpegOf(path.join(directory, 'missing.JPG'), 1), null);
+  });
+
+  it('gives the thumbnail in the EXIF data of a PNG and of a HEIF photo, as of a JPEG, which exifr gave of a JPEG only', async () => {
+    const tiff = exifSegmentOf(fs.readFileSync(kobe));
+    const png = path.join(directory, 'with EXIF.png');
+    fs.writeFileSync(png, pngWithExif(tiff));
+    // Its EXIF data after its image, which a second read reaches (readPhotoTags in src-main/exif/photo-tags.ts).
+    const heic = path.join(directory, 'with EXIF.heic');
+    const heicBytes = heicWithExif(fs.readFileSync(repositoryPath('test', 'e2e', 'fixtures', 'demo.heic')), tiff);
+    // Every byte in a box, as ISO BMFF has them, which boxesOf() checks: the EXIF data in an mdat box of their own.
+    const lastBox = boxesOf(heicBytes, 0, heicBytes.length).at(-1);
+    assert.deepStrictEqual([lastBox.type, lastBox.end], ['mdat', heicBytes.length]);
+    fs.writeFileSync(heic, heicBytes);
+    const ofJpeg = await readExif(kobe);
+    for (const file of [png, heic]) {
+      const result = await readExif(file);
+      assert.deepStrictEqual(result.parse === 'ok' && [result.thumbnail, result.thumbnailError, result.output.Make],
+        [{ kind: 'jpeg', width: 160, height: 120 }, undefined, 'Apple'], file);
+      assert.deepStrictEqual(result.parse === 'ok' && result.output, ofJpeg.parse === 'ok' && ofJpeg.output, file);
+      assert.deepStrictEqual(await exifThumbnailJpegOf(file, 6), await exifThumbnailJpegOf(kobe, 6), file);
+    }
   });
 
   it('gives the thumbnail that a TIFF file holds, as Photoshop writes one, and none, without an error, of one whose directories come after its pixels', async () => {
