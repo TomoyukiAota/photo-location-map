@@ -190,3 +190,36 @@ The texts of the status bar and the dialog (`thumbnailGeneration`) and the Open 
 (`sidebar.cannotOpenWhileGeneratingThumbnails`) are removed from every language, and `ng-table-virtual-scroll`, which
 only the dialog's table used, from the dependencies. The Settings dialog can still be opened on a tab of its choosing
 (`SettingsDialogService.open()`), which only the status bar did.
+
+## The HEIF photos looked up in the cache as they are shown (2026-12-07)
+
+The JPEG, PNG, CR3 and TIFF photos had been looked up in the cache as places showed them since #927, but every HEIF
+photo of a folder was still looked up when it was opened, before the tree was shown. The owner asked how much that
+cost, then for it to be changed.
+
+Measured as above, on 100,000 APFS clones of `test/e2e/fixtures/demo.heic` (12 megapixels), 200 to a folder, at High
+quality, on the Apple M5 (load average 4 to 9). The cache was empty, as it is where the page decodes HEVC, or held every
+photo's thumbnail, as it does on a computer where the page cannot decode HEVC, whose cache the versions before #927
+filled with every HEIF photo of the folders opened.
+
+| 100,000 HEIF photos | `main` (845d7163) | The change |
+| --- | ---: | ---: |
+| Every thumbnail in the cache, opened in a new launch | 24.7 s (10.7 s of look-ups) | 11.3 s |
+| The same, opened again | 13.3 s (10.1 s of look-ups) | 2.4 s |
+| The rows in view after a day folder is expanded, from the cache; after a jump to its 100th row | 82 ms; 29 ms | 58 ms; 31 ms |
+| No thumbnail in the cache, opened in a new launch | 12.1 s (0.13 s of look-ups) | 14.1 s |
+| The same, opened again | 3.1 s (0.12 s of look-ups) | 2.6 s |
+
+- A photo whose thumbnail is not in the cache costs one synchronous file operation, 1.2 µs: 0.1 s for 100,000, within
+  the noise of the openings. A photo whose thumbnail is there costs four, about 0.1 ms: 10 s for 100,000 at each
+  opening, which the change takes away.
+- A row that shows a HEIF photo asks the cache about it first, with the rows of its turn in one request, and takes the
+  thumbnail that the answer names (`GeneratedThumbnailService.take()`): its thumbnail from the cache came as soon as
+  before. A first version had `GeneratedThumbnailService` ask about it again, a second request, which a unit test of
+  the viewer, whose main process answers in 200 ms, found.
+- The openings without a thumbnail in the cache follow the load of the computer, which was 5 to 9.
+
+`ThumbnailGenerationService.cachedThumbnailOf()` answers a photo's look-up, the photos asked about in one turn together,
+and `HeifThumbnailService.watch()` shows the thumbnail of the cache, or makes it, once it is answered. At Fast, a thumbnail
+that the main process was asked to make since the folder was opened is not taken, as before: Fast shows the small
+thumbnail that the photo holds, rather than one of high quality made in this session.

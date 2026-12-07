@@ -74,6 +74,21 @@ describe('GeneratedThumbnailService', () => {
     expect(service.filePathOf('/photos/c.heic')).toBe('/cache/photos/c.heic.plm.jpg');
   });
 
+  it('takes a thumbnail that a look-up found in the cache, without asking about it, and stops waiting for it', async () => {
+    service.watch('/photos/a.heic');
+    service.take('/photos/a.heic', { filePath: '/cache/photos/a.heic.plm.jpg', longerSide: 800 });
+    service.take('/photos/b.heic', { filePath: '/cache/photos/b.heic.plm.jpg', longerSide: 800 });
+    expect(service.filePathOf('/photos/b.heic')).toBe('/cache/photos/b.heic.plm.jpg');
+    expect(service.longerSideOf('/photos/b.heic')).toBe(800);
+    expect(service.hasFailed('/photos/b.heic')).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(thumbnailCheckIntervalMs * 3);
+    expect(state).not.toHaveBeenCalled();
+    service.watch('/photos/b.heic');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(state).not.toHaveBeenCalled();
+  });
+
   it('does not ask again while the main process has not answered', async () => {
     let answer: (states: ThumbnailState[]) => void;
     state.mockImplementationOnce(() => new Promise<ThumbnailState[]>(resolve => { answer = resolve; }));
