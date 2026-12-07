@@ -1,9 +1,10 @@
 import type { FrameSize } from '../jpeg/jpeg-segments.js';
 
 /**
- * The EXIF fields that the app uses, as exifr gives them with `translateValues: false` and its `pick` option
- * (src-main/exif/read-exif.ts). Plain data, which IPC copies as it is; Date stays a Date. The photo data cache keeps
- * them: bump readerVersion (src-main/exif/photo-data-cache.ts) when they change.
+ * The EXIF fields that the app uses, by the names and in the forms that exifr gave them with `translateValues: false`
+ * and its `pick` option, which the main process keeps (src-main/exif/read-exif.ts). Plain data, which IPC copies as it
+ * is; Date stays a Date. The photo data cache keeps them: bump readerVersion (src-main/exif/photo-data-cache.ts) when
+ * they change.
  */
 export interface ExifReadOutput {
   DateTimeOriginal?: Date;
@@ -43,10 +44,10 @@ export type ExifThumbnailRead =
  * - 'failed': parsing threw; the photo has no Exif.
  * - 'empty': the photo has no EXIF; it has no Exif.
  * - 'ok': parsed. The embedded thumbnail was then extracted, or `thumbnailError` says why it could not be, and the
- *   photo has the rest of its Exif without it (createExifFromExifrParseOutput in fetch-exif-using-exifr.ts). `frame` is
- *   the size of a JPEG's frame, its pixels as they are stored, before the orientation turns them, which the EXIF data
- *   may not give as it is (jpegFrameSize in src-shared/jpeg/jpeg-segments.ts); null for another file, or one whose
- *   frame header was not found.
+ *   photo has the rest of its Exif without it (createExif in src/app/shared/exif-fetcher/fetch-exif-of-photos.ts).
+ *   `frame` is the size of a JPEG's frame, its pixels as they are stored, before the orientation turns them, which the
+ *   EXIF data may not give as it is (jpegFrameSize in src-shared/jpeg/jpeg-segments.ts); null for another file, or one
+ *   whose frame header was not found.
  * The photo data cache keeps it, but for a failure and the cases that its comment lists: bump readerVersion
  * (src-main/exif/photo-data-cache.ts) when it changes.
  */

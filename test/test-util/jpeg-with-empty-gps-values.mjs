@@ -1,7 +1,7 @@
 // A JPEG whose EXIF is only a GPS block whose latitude and longitude have no values and whose references are empty
-// bytes, as some files have. For it, exifr 7.1.3 gives the latitude and the longitude as the text "NaNNaN": its
-// ConvertDMSToDD(...GPSLatitude, GPSLatitudeRef) spreads no values, so the empty reference becomes the degrees, and
-// an empty byte array plus NaN plus NaN is text. Leaflet throws on it ("Invalid LatLng object: (NaNNaN, NaNNaN)").
+// bytes, as some files have. For it, exifr 7.1.3 gave the latitude and the longitude as the text "NaNNaN": its
+// ConvertDMSToDD(...GPSLatitude, GPSLatitudeRef) spread no values, so the empty reference became the degrees, and
+// an empty byte array plus NaN plus NaN was text. Leaflet throws on it ("Invalid LatLng object: (NaNNaN, NaNNaN)").
 //
 // Made from a JPEG of the test resources, with its APP1 segments (EXIF and XMP) replaced, so that no such file has
 // to be committed.

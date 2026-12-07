@@ -66,7 +66,7 @@ const gpsTag = { latitudeRef: 1, latitude: 2, longitudeRef: 3, longitude: 4 } as
 const gpsTags: ReadonlySet<number> = new Set(Object.values(gpsTag));
 /** The most bytes of a text that is read: far more than a camera's make or a date has. */
 const maxTextBytes = 1024;
-/** UTF-8, as exifr decodes a text. */
+/** UTF-8, as exifr decoded a text. */
 const utf8 = new TextDecoder('utf-8');
 
 /** The tags that tiffGeoLocation reads, of the first page: the size of its image, and those of GeoTIFF. */
@@ -342,7 +342,7 @@ class TiffReader {
   }
 
   /**
-   * The text of an entry of ASCII, as exifr gives one: its bytes as UTF-8, without the NULs that end it and the spaces
+   * The text of an entry of ASCII, as exifr gave one: its bytes as UTF-8, without the NULs that end it and the spaces
    * around it. Undefined for an empty one, and for one of more than maxTextBytes or not in the file, as of a broken
    * entry, so that another text of the file is still read.
    */
@@ -679,8 +679,8 @@ export function exifThumbnailOf(structure: TiffStructure): TiffJpeg | undefined 
  * The JPEG that the TIFF file at `filePath` holds as its thumbnail (exifThumbnailOf), read through `opened` where it is
  * given, which is left open, which a place shows as a JPEG photo's EXIF thumbnail; undefined for a TIFF file without
  * one, and null for a file that is not a TIFF file, whatever its name says, or whose directories cannot be read, which
- * exifr may read as it did before.
- * TL;DR: Read here rather than by exifr, which looks only in the first 64 KB of the file for its thumbnail, and only
+ * ExifReader may read then (exifThumbnailBytes in src-main/exif/read-exif.ts).
+ * TL;DR: Read here rather than by exifr, which looked only in the first 64 KB of the file for its thumbnail, and only
  * in the second page: it threw for the directories after the pixels, as libtiff and ImageIO write them, and gave the
  * file's first 64 KB as the thumbnail of a file with a second page of another kind.
  */

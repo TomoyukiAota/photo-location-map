@@ -33,7 +33,7 @@ function lieOf({ width, height }: Dimensions): number {
  *   src-shared/jpeg/jpeg-segments.ts); for another photo, the size in its EXIF data, PixelXDimension and
  *   PixelYDimension. An app that turns the pixels may leave that size as it was: Windows Photo Viewer wrote it anew,
  *   but a JPEG whose app did not is found by its frame. The thumbnail's shape is the size that it is shown at, turned
- *   so too (createThumbnail() in exif-fetcher/using-exifr/fetch-exif-using-exifr.ts). A photo of which neither size is
+ *   so too (createThumbnail() in exif-fetcher/fetch-exif-of-photos.ts). A photo of which neither size is
  *   known keeps its thumbnail, as before.
  * - A shape is landscape or portrait only where its longer side is at least 1.1 times as long as its shorter one. A
  *   square shape, or one nearly square, as a square photo's thumbnail can be a pixel off, says nothing of how the other

@@ -7,7 +7,7 @@ import { exifPerfStats, exifSummaryLine, resetExifPerfStats } from './exif-perf-
 import { exifReadFailures } from './exif-read-failures.js';
 import { Exif } from '../model/exif.model.js';
 import { LoadingFolderProgress } from '../loading-folder-progress.js';
-import { fetchExifOfPhotos, PhotoToRead } from './using-exifr/fetch-exif-using-exifr.js';
+import { fetchExifOfPhotos, PhotoToRead } from './fetch-exif-of-photos.js';
 
 export class PathExifPair {
   constructor(public readonly path: string,
