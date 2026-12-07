@@ -8,7 +8,7 @@ import { readShowableIn } from '../../../src-main/file-server/showable-file.js';
 import type { ExifReadResult } from '../../../src-shared/exif/exif-read-result.js';
 import { exifSegmentOf } from '../../../src-shared/jpeg/jpeg-segments.js';
 import { heicWithExif } from '../../test-util/heic-with-exif.mjs';
-import { heicWithLongerFtyp } from '../../test-util/heic-with-longer-ftyp.mjs';
+import { boxesOf, heicWithLongerFtyp } from '../../test-util/heic-with-longer-ftyp.mjs';
 import { jpegWithCutShortExifThumbnail } from '../../test-util/jpeg-with-cut-short-exif-thumbnail.mjs';
 import { withExifReplaced } from '../../test-util/jpeg-with-empty-gps-values.mjs';
 import { jpegWithSwappedExifSize } from '../../test-util/jpeg-with-swapped-exif-size.mjs';
@@ -73,7 +73,11 @@ describe('readExif (in main process)', () => {
     fs.writeFileSync(png, pngWithExif(tiff));
     // Its EXIF data after its image, which a second read reaches (readPhotoTags in src-main/exif/photo-tags.ts).
     const heic = path.join(directory, 'with EXIF.heic');
-    fs.writeFileSync(heic, heicWithExif(fs.readFileSync(repositoryPath('test', 'e2e', 'fixtures', 'demo.heic')), tiff));
+    const heicBytes = heicWithExif(fs.readFileSync(repositoryPath('test', 'e2e', 'fixtures', 'demo.heic')), tiff);
+    // Every byte in a box, as ISO BMFF has them, which boxesOf() checks: the EXIF data in an mdat box of their own.
+    const lastBox = boxesOf(heicBytes, 0, heicBytes.length).at(-1);
+    assert.deepStrictEqual([lastBox.type, lastBox.end], ['mdat', heicBytes.length]);
+    fs.writeFileSync(heic, heicBytes);
     const ofJpeg = await readExif(kobe);
     for (const file of [png, heic]) {
       const result = await readExif(file);
