@@ -662,6 +662,16 @@ async function accessibilityOf(locator, { properties = [] } = {}) {
     await locator.evaluate(element => element.removeAttribute('data-e2e-accessibility'));
   }
 }
+/**
+ * What Chromium's accessibility tree has for each button of Leaflet-Geoman's toolbar, in the toolbar's order. One at
+ * a time, as accessibilityOf() finds its element by a mark that it gives it.
+ */
+async function accessibilityOfGeomanButtons() {
+  const buttons = [];
+  for (const button of await page.locator('.leaflet-pm-toolbar .leaflet-buttons-control-button').all())
+    buttons.push(await accessibilityOf(button));
+  return buttons;
+}
 test.beforeEach(async () => {
   if (packagedExecutable) test.setTimeout(120000);
   if (process.env.PLM_REQUIRE_ORIGINAL_STACK === '1' && test.info().config.updateSnapshots !== 'none') {
@@ -1310,6 +1320,9 @@ test('on a computer whose language is Japanese, the application is in Japanese: 
   // The home view, with the tooltips of the map's controls: the application's, Leaflet's and Leaflet-Geoman's.
   await expect(page.locator('.message-when-folder-is-not-opened')).toHaveText('フォルダーを開くと、写真の撮影場所が表示されます。');
   await expect(page.getByTitle('長方形で範囲を指定', { exact: true })).toBeVisible();
+  // Leaflet-Geoman's buttons are named by their tooltips, in Japanese, in the tree that screen readers read.
+  expect(await accessibilityOfGeomanButtons()).toEqual(['長方形で範囲を指定', '頂点で範囲を指定', 'テキストを配置', '範囲を編集', '範囲を移動', '範囲を削除']
+    .map(name => ({ role: 'button', name })));
   await expect(page.locator('.leaflet-control-zoom-in')).toHaveAttribute('title', '拡大');
   await expect(page.locator('.leaflet-control-layers-toggle')).toHaveAttribute('title', 'レイヤー');
   const layers = page.locator('.leaflet-control-layers');
@@ -1330,6 +1343,9 @@ test('on a computer whose language is Japanese, the application is in Japanese: 
   await page.locator('.plm-leaflet-map-div-icon').first().dispatchEvent('click');
   const popup = page.locator('.leaflet-popup');
   await expect(popup.locator('.photo-info-viewer-date-time-taken')).toHaveText(/^\d{4}-\d{2}-\d{2} \([日月火水木金土]\) \d{2}:\d{2}:\d{2}$/);
+  // Leaflet's close button of the popup, which Leaflet names "Close popup" in every language, tells a screen reader
+  // its name in Japanese.
+  await expect.poll(() => accessibilityOf(popup.locator('.leaflet-popup-close-button'))).toEqual({ role: 'button', name: '閉じる' });
   // The menu, and the submenus that the pointer opens, with the items of the submenu open after the menu's.
   await openMoreOptions(popup.locator('.photo-info-viewer-more-options-button'));
   const moreOptionsItems = page.locator('.photo-info-viewer-more-options-menu-item');
@@ -1876,7 +1892,11 @@ test('map regions preserve drawing, removal and real photo selection', async () 
   await expectRepresentedPhotos(4);
   await page.waitForFunction(() => !window.__plmMapMoving);
   const titles = await page.locator('.leaflet-pm-toolbar .button-container[title]').evaluateAll(nodes => nodes.map(n => n.title).sort());
-  expect(titles).toEqual(['Set Region by Rectangle', 'Set Region by Vertex', 'Set Text', 'Edit Region', 'Drag Region', 'Remove Region'].sort());
+  const tools = ['Set Region by Rectangle', 'Set Region by Vertex', 'Set Text', 'Edit Region', 'Drag Region', 'Remove Region'];
+  expect(titles).toEqual([...tools].sort());
+  // Leaflet-Geoman puts a tooltip on the element around its button, which names nothing for a screen reader: the
+  // button itself is named by it.
+  expect(await accessibilityOfGeomanButtons()).toEqual(tools.map(name => ({ role: 'button', name })));
   // Focus the same geographic drawing area on small CI displays as well.
   await page.evaluate(() => window.__plmLeafletMap.fitBounds([[-15, 105], [45, 165]], { padding: [80, 80], animate: false }));
   await page.waitForFunction(() => !window.__plmMapMoving);
@@ -2907,6 +2927,8 @@ test('a cluster of photos taken at one place opens a popup with each of them', a
   await expect.poll(() => accessibilityOf(tiles.nth(1), { properties: ['selected'] })).toMatchObject({ role: 'option', selected: false });
   await expect.poll(() => accessibilityOf(tiles.first().locator('.photo-info-viewer-thumbnail'))).toBeNull();
   await expect.poll(() => accessibilityOf(page.locator('.photo-cluster-viewer-right-pane .photo-info-viewer-thumbnail'))).toBeNull();
+  // Leaflet's close button of a popup is named in the application's language, rather than "Close popup" in English.
+  await expect.poll(() => accessibilityOf(page.locator('.leaflet-popup-close-button'))).toEqual({ role: 'button', name: 'Close' });
   await tiles.nth(1).click();
   await expect(tiles.nth(1)).toHaveClass(/selected-tile/);
   await expect(tiles.first()).not.toHaveClass(/selected-tile/);

@@ -354,6 +354,7 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
   private initializeMap(): void {
     this.map = L.map(this.mapContainer().nativeElement, {zoomControl: false}).setView([0, 0], 2);
     this.configurePopups();
+    this.nameCloseButtonOfPopups();
     this.configureAttribution();
     this.configureScale();
     this.configureZoom();
@@ -432,6 +433,17 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
     popup.options.autoPan = false;
     popup.openOn(this.map);
     popup.options.autoPan = autoPan;
+  }
+
+  /**
+   * Names the close button of each popup "Close" in the application's language, for a screen reader. Leaflet names it
+   * "Close popup" in English, with an `aria-label` of its own and no option to change it (`Popup._initLayout()` in
+   * leaflet/src/layer/Popup.js), which makes the button with the popup's other elements as the popup first opens. The
+   * map fires popupopen for every popup that it opens, of a photo, of a cluster or of the picker, once they are made.
+   */
+  private nameCloseButtonOfPopups(): void {
+    this.map.on('popupopen', (event: PopupEvent) =>
+      event.popup.getElement()?.querySelector('.leaflet-popup-close-button')?.setAttribute('aria-label', t('common.close')));
   }
 
   private configureAttribution(): void {
@@ -621,6 +633,12 @@ export class LeafletMapComponent implements OnDestroy, AfterViewInit {
     // The texts that are not set here, such as the tooltips while a region is drawn, are Leaflet-Geoman's own in the
     // application's language, or its English ones when it has no translation for the language.
     (this.map as any).pm.setLang('customTranslation', customTranslation, getLanguage(currentLanguage).geomanLocale);
+    // Leaflet-Geoman puts the tooltip of a button on the element around it, which names nothing for a screen reader,
+    // and has no option to name the button itself, as of 2.20.8 (`PMButton._makeButton()` in
+    // src/js/Toolbar/L.Controls.ts of its repository). Each button is named by its tooltip once setLang() has made the
+    // buttons anew: Leaflet-Geoman makes them only when it adds its toolbar, which the application does nowhere else.
+    this.map.getContainer().querySelectorAll<HTMLElement>('.leaflet-pm-toolbar > .button-container[title]')
+      .forEach(tool => tool.querySelector('.leaflet-buttons-control-button')?.setAttribute('aria-label', tool.title));
   }
 
   private onGeomanLayerCreated(e) {
