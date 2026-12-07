@@ -34,7 +34,7 @@ describe('OpenFolderService', () => {
           useValue: { update: async () => { givenWhileRead = [...setLivePhotos.mock.calls]; }, getPhotosWithGpsInfo: () => [{}], getAllPhotos: () => [] },
         },
         { provide: DirectoryTreeViewDataService, useValue: { replace: () => { givenWhenReplaced = [...setLivePhotos.mock.calls]; } } },
-        { provide: ThumbnailGenerationService, useValue: { checkThumbnailCache: async () => ({}), setFolder: async () => {} } },
+        { provide: ThumbnailGenerationService, useValue: { setFolder: async () => {} } },
       ],
     });
 
@@ -65,7 +65,7 @@ describe('OpenFolderService', () => {
           },
         },
         { provide: DirectoryTreeViewDataService, useValue: { replace: () => {} } },
-        { provide: ThumbnailGenerationService, useValue: { checkThumbnailCache: async () => ({}), setFolder: async () => {} } },
+        { provide: ThumbnailGenerationService, useValue: { setFolder: async () => {} } },
       ],
     });
 

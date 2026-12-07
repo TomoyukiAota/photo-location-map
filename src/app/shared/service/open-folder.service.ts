@@ -57,13 +57,6 @@ export class OpenFolderService {
 
       const { tree: directoryTreeObject, livePhotos } = await OpenedDirectory.createDirectoryTree(folderPath);
       perfMark('open-folder:tree-created');
-      // TL;DR: The main process checks the thumbnail cache for the HEIF files while the photos' data are read, so that
-      // the answer is there right after them, as when the renderer checked the cache itself.
-      // Details: Asked after the tree was shown, as it was at first, the answer came after the page had rendered the
-      // tree, which then held up the folder's completion and the loading dialog's closing: 34 ms for the large folder
-      // of the measurements (series rer-2-C1b).
-      const thumbnailCache = this.thumbnailGenerationService.checkThumbnailCache(directoryTreeObject);
-      thumbnailCache.catch(() => {});  // Awaited below; a failure then fails the open, as other failures do.
       await this.photoDataService.update(directoryTreeObject); // Photo data is fetched from files. The loading folder dialog displays file loading status.
       perfMark('open-folder:photo-data-loaded');
       // The dialog says that loading completed during the 100 ms below, whichever moment between two of its reports
@@ -86,9 +79,9 @@ export class OpenFolderService {
       // The folder's Live Photos movies with its tree, not when the tree was read: until here, the previous folder's
       // rows are shown, and one that comes near the view looks up its photo's movie then.
       OpenedDirectory.setLivePhotos(livePhotos);
-      // Before the tree, whose rows ask for their thumbnails as they are shown: which HEIF photos have theirs in the
-      // cache is known by then (HeifThumbnailService).
-      await this.thumbnailGenerationService.setFolder(await thumbnailCache);
+      // Before the tree, whose rows ask for their thumbnails as they are shown, each looked up in the cache then
+      // (JpegPngThumbnailService, HeifThumbnailService): the previous folder's that wait to be made are dropped.
+      await this.thumbnailGenerationService.setFolder();
       this.directoryTreeViewDataService.replace(directoryTreeObject);
       DirTreeObjectRecorder.record(directoryTreeObject);
       OpenFolderRecorder.complete();
