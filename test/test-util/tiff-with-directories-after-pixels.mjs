@@ -1,6 +1,6 @@
 // A TIFF file whose EXIF data have a location and a shooting time, and whose directories come after its pixels, as
-// libtiff writes a file, past the first 64 KB of it. exifr 7.1.3 reads the directories where they are when it parses
-// the EXIF data, but looks for them in the first 64 KB of the file when it extracts the thumbnail, and throws
+// libtiff writes a file, past the first 64 KB of it. exifr 7.1.3 read the directories where they are when it parsed
+// the EXIF data, but looked for them in the first 64 KB of the file when it extracted the thumbnail, and threw
 // "RangeError: Offset is outside the bounds of the DataView" (src/app/shared/exif-fetcher/exif-read-failures.ts,
 // extract-failed). Made here, as the test resources have no TIFF file with EXIF data, so that none has to be committed.
 import { writeDegreesMinutesSeconds } from './jpeg-with-location-and-date.mjs';

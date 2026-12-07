@@ -6525,7 +6525,7 @@ test('a folder opened again takes the photos that did not change from the photo 
   });
   /** How many photos of each opening of a folder came from the cache, as the log's line of its photos says. */
   const fromCache = async () => (await readFile(logFile, 'utf8')).split(/\r?\n/)
-    .map(line => /\[using exifr\] Read the EXIF of \d+ files in \d+ ms, (\d+) of them from the cache/.exec(line)?.[1])
+    .map(line => /\[EXIF\] Read the EXIF of \d+ files in \d+ ms, (\d+) of them from the cache/.exec(line)?.[1])
     .filter(count => count !== undefined).map(Number);
   // A photo changed less than 3 s ago is not kept, as its next change may come within the precision of its times
   // (src-main/exif/photo-data-cache.ts): the photos written here have to be older than that.

@@ -8,7 +8,7 @@ import { standsAlone } from './jpeg-segments.js';
  * (docs/tasks/20261125_undecodable-exif-thumbnails/STATUS.md).
  * Details:
  * - An app that rewrites a photo's EXIF data with the thumbnail's length too short leaves such a thumbnail: the reader
- *   gives that many bytes of it (exifr, in src-main/exif/read-exif.ts).
+ *   gives that many bytes of it (src-main/exif/read-exif.ts).
  * - EOI is looked for in the data of the scans only, from the end. The segments before the first scan are read by
  *   their lengths, as their content can hold 0xFF 0xD9, as a comment or a table can. Inside a scan's data, a 0xFF is
  *   followed by a zero or a restart marker, never by 0xD9. A whole thumbnail ends with EOI, or with a few bytes after
