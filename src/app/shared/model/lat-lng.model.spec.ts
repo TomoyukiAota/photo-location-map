@@ -22,7 +22,7 @@ describe('LatLng', () => {
       expect(LatLng.isLocation(-90, -180)).toBe(true);
     });
 
-    it('refuses what exifr gives for a GPS block whose values are empty', () => {
+    it('refuses what exifr gave for a GPS block whose values are empty', () => {
       expect(LatLng.isLocation('NaNNaN', 'NaNNaN')).toBe(false);
       expect(LatLng.isLocation('NNaNNaN', 'ENaNNaN')).toBe(false);
       expect(LatLng.isLocation(NaN, NaN)).toBe(false);

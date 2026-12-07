@@ -340,7 +340,7 @@ describe('The texts of a TIFF file\'s EXIF data (in main process)', () => {
     assert.strictEqual(await textsOf(jpegOfColor(16, 16, [0, 0, 0])), null);
   });
 
-  it('gives a text as exifr does, without the NULs that end it and the spaces around it, and none for an empty one', async () => {
+  it('gives a text as exifr did, without the NULs that end it and the spaces around it, and none for an empty one', async () => {
     assert.deepStrictEqual(await textsOf(tiffFile({ make: ' Mica\0Sense \0\0', dateTime: ' ', pages: [grey(64, 48)] })),
       { make: 'Mica\0Sense', dateTimeOriginal: undefined });
   });

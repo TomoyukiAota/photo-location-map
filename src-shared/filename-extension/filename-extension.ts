@@ -17,11 +17,12 @@ export class FilenameExtension {
   public static isMov (extension: string) { return this.movExtensions.includes(extension);  }
   public static isMp4 (extension: string) { return this.mp4Extensions.includes(extension);  }
 
-  private static readonly extensionsSupportedByExifr: ReadonlyArray<string> = [
+  private static readonly extensionsSupportedByPlm: ReadonlyArray<string> = [
     ...FilenameExtension.jpegExtensions,
     ...FilenameExtension.tiffExtensions,
     ...FilenameExtension.pngExtensions,
     ...FilenameExtension.heifExtensions,
+    '.cr3',
   ];
 
 
@@ -40,7 +41,7 @@ export class FilenameExtension {
 
   /** The photos whose metadata the app reads in the main process (src-main/exif/). */
   public static isSupportedByPlm(extension: string) {
-    return this.isCr3(extension) || this.extensionsSupportedByExifr.includes(extension);
+    return this.extensionsSupportedByPlm.includes(extension);
   }
 
   public static isDisplayableInBrowser(extension: string) {

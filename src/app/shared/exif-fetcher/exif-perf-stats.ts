@@ -59,12 +59,12 @@ export function addExifFileTime(filePath: string, fileMs: number): void {
  * 18-19% of the main process's CPU, as each line of the renderer, and its console message too, crosses IPC to be
  * written there, and the folder took as long without them (measured on macOS, November 2026). Their objects went to
  * the console only, so the file had the paths alone. A photo that cannot be read still logs a line of its own
- * (using-exifr/fetch-exif-using-exifr.ts).
+ * (fetch-exif-of-photos.ts).
  */
 export function exifSummaryLine(elapsedMs: number, concurrency: number): string {
   const ms = (value: number) => `${Math.round(value)} ms`;
   const { files, fromCache, readMs, parseMs, thumbnailMs, rotateMs, maxFileMs } = exifPerfStats;
-  const summary = `[using exifr] Read the EXIF of ${files} files in ${ms(elapsedMs)}, ${fromCache} of them from the cache, `
+  const summary = `[EXIF] Read the EXIF of ${files} files in ${ms(elapsedMs)}, ${fromCache} of them from the cache, `
     + `${concurrency} requests at a time.`;
   if (files === 0)
     return summary;
