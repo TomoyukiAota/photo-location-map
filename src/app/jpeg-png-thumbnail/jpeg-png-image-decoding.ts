@@ -1,8 +1,8 @@
 import { orientedJpeg } from '../../../src-shared/jpeg/oriented-jpeg.js';
 
-// TL;DR: Makes the thumbnail of a JPEG or PNG photo in the page from the bytes of its file: WebCodecs' ImageDecoder
-// decodes them, Chromium's own decoder, to a smaller size where it can, and the page encodes a JPEG of the size that
-// the settings choose, 400 to 2,000 pixels (src-shared/user-settings/thumbnail-size.ts).
+// TL;DR: Makes the thumbnail of a JPEG, PNG, WebP or AVIF photo in the page from the bytes of its file: WebCodecs'
+// ImageDecoder decodes them, Chromium's own decoder, to a smaller size where it can, and the page encodes a JPEG of the
+// size that the settings choose, 400 to 2,000 pixels (src-shared/user-settings/thumbnail-size.ts).
 // Details:
 // - From the bytes, not from an img element or a Blob of the file. An image that the page loads stays in its memory
 //   cache for the rest of the session, as an img element's did, which made the page hold 8.7 GB of 2,000 photos, and
@@ -37,16 +37,53 @@ const jpegQuality = 0.92;
 /** How long a decoding may take before it is taken as failed, which no photo took in practice. */
 const decodingTimeoutMs = 10_000;
 
+/** Whether `bytes` hold the text `text` of ASCII at `offset`. */
+function hasTextAt(bytes: Uint8Array, offset: number, text: string): boolean {
+  return bytes.length >= offset + text.length
+    && [...text].every((character, index) => bytes[offset + index] === character.charCodeAt(0));
+}
+
+/** The types of the images that the page makes thumbnails of from their files. */
+export type DecodedImageType = 'image/jpeg' | 'image/png' | 'image/webp' | 'image/avif';
+
+/**
+ * Whether `bytes` start with the ftyp box of an AVIF, an image or a sequence: by its major brand, or by one of its
+ * compatible brands, as libavif tells one, which an AVIF of the major brand mif1 lists.
+ */
+function isAvif(bytes: Uint8Array): boolean {
+  if (!hasTextAt(bytes, 4, 'ftyp'))
+    return false;
+  const isAvifBrand = (offset: number) => hasTextAt(bytes, offset, 'avif') || hasTextAt(bytes, offset, 'avis');
+  if (isAvifBrand(8))
+    return true;
+  // The box's size, then its type, major brand and minor version, of 4 bytes each, then its compatible brands.
+  const end = Math.min(((bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3]) >>> 0, bytes.length);
+  for (let offset = 16; offset + 4 <= end; offset += 4) {
+    if (isAvifBrand(offset))
+      return true;
+  }
+  return false;
+}
+
 /**
  * The type of the image that `bytes` hold, by their first bytes, as Chromium tells an image's format, so that a file
- * whose name gives another format is decoded too; by its name when they say neither.
+ * whose name gives another format is decoded too; by its name when they say none: a JPEG; a PNG; a WebP, in a RIFF
+ * container; or an AVIF, an image or a sequence, whose ftyp box comes first (isAvif).
  */
-export function imageTypeOf(bytes: Uint8Array, filePath: string): 'image/jpeg' | 'image/png' {
+export function imageTypeOf(bytes: Uint8Array, filePath: string): DecodedImageType {
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff)
     return 'image/jpeg';
   if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47)
     return 'image/png';
-  return /\.png$/i.test(filePath) ? 'image/png' : 'image/jpeg';
+  if (hasTextAt(bytes, 0, 'RIFF') && hasTextAt(bytes, 8, 'WEBP'))
+    return 'image/webp';
+  if (isAvif(bytes))
+    return 'image/avif';
+  if (/\.png$/i.test(filePath))
+    return 'image/png';
+  if (/\.webp$/i.test(filePath))
+    return 'image/webp';
+  return /\.avif$/i.test(filePath) ? 'image/avif' : 'image/jpeg';
 }
 
 /** Whether the page has the decoder, as Chromium's page of a secure context has. */

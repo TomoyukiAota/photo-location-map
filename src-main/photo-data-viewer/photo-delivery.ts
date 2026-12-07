@@ -56,7 +56,7 @@ const askedForPhoto = new WeakSet<WebContents>();
 /** The MIME types of the photos' extensions, as `mime-types` 2.1.35 gave them to the viewer, which read the file itself. */
 const mimeTypes: Record<string, string> = {
   '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.jpe': 'image/jpeg', '.png': 'image/png', '.tif': 'image/tiff',
-  '.tiff': 'image/tiff', '.heic': 'image/heic', '.heif': 'image/heif', '.webp': 'image/webp',
+  '.tiff': 'image/tiff', '.heic': 'image/heic', '.heif': 'image/heif', '.webp': 'image/webp', '.avif': 'image/avif',
 };
 
 /** The MIME type of the photo named `fileName`, by its extension, or '' for another extension. */
