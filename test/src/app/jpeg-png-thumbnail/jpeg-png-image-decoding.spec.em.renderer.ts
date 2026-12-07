@@ -2,10 +2,10 @@ import assert from 'assert';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { readCr3JpegForThumbnail } from '../../../../src-main/cr3/cr3-preview.js';
+import { readCr3JpegForThumbnail, readCr3Preview } from '../../../../src-main/cr3/cr3-preview.js';
 import { fileVersionOf, readTiffStructure } from '../../../../src-main/tiff/tiff-file.js';
 import { decodeToJpeg } from '../../../../src-main/tiff/tiff-thumbnail-worker.js';
-import { imageTypeOf, makeThumbnailJpeg, orientedJpegToDecode } from '../../../../src/app/jpeg-png-thumbnail/jpeg-png-image-decoding.js';
+import { decodeImageBitmap, imageTypeOf, makeThumbnailJpeg, orientedJpegToDecode } from '../../../../src/app/jpeg-png-thumbnail/jpeg-png-image-decoding.js';
 import { cmykIccProfile, inkColors, labOfInks, rgbIccProfile, srgbColorants } from '../../../test-util/icc-profile.mjs';
 import { repositoryPath } from '../../../test-util/repository.js';
 import { tiffFile } from '../../../test-util/tiff-file.mjs';
@@ -21,9 +21,9 @@ const cr3Photo = repositoryPath('test', 'e2e', 'fixtures', 'IMG_0028-without-sen
 
 const bytesOf = (filePath: string) => new Uint8Array(fs.readFileSync(filePath));
 
-/** The pixels of a JPEG, as RGBA. */
-async function pixelsOf(jpeg: Blob): Promise<ImageData> {
-  const bitmap = await createImageBitmap(jpeg);
+/** The pixels of a JPEG, or of an image, which is closed, as RGBA. */
+async function pixelsOf(image: Blob | ImageBitmap): Promise<ImageData> {
+  const bitmap = image instanceof Blob ? await createImageBitmap(image) : image;
   try {
     const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
     const context = canvas.getContext('2d');
@@ -190,5 +190,31 @@ describe('the thumbnail of a TIFF photo, made from a JPEG that the app makes of 
       samples: (x: number) => x < 150 ? [255, 0, 0, 0] : [0, 0, 0, 255] }] });
     for (const [actual, expected] of [[colourAt(pixels, 75, 100), inkColors.c], [colourAt(pixels, 225, 100), inkColors.k]])
       assert(actual.every((value, index) => Math.abs(value - expected[index]) <= 6), `${actual} against ${expected}`);
+  });
+});
+
+describe('the image of a CR3 photo that the search for faces looks at, from a JPEG that its camera wrote in it', function () {
+  it('is the JPEG of 1620x1080 scaled down to 640 pixels, the input of the detector', async () => {
+    // Read as the main process reads the one that a place shows at High quality where the app makes no thumbnail.
+    const handle = await fs.promises.open(cr3Photo, 'r');
+    const jpeg = await readCr3Preview(handle, true).finally(() => handle.close());
+    assert(jpeg);
+    const pixels = await pixelsOf(await decodeImageBitmap(orientedJpegToDecode(jpeg), cr3Photo, 640));
+    assert.deepStrictEqual([pixels.width, pixels.height], [640, 427]);
+  });
+
+  it('is turned as the photo\'s orientation says, and not enlarged', async () => {
+    // Of a photo taken with the camera turned clockwise, orientation 6, the left half of the JPEG is the top.
+    const jpeg = await imageFile(300, 200, 'image/jpeg', context => {
+      context.fillStyle = '#ff0000';
+      context.fillRect(0, 0, 150, 200);
+      context.fillStyle = '#0000ff';
+      context.fillRect(150, 0, 150, 200);
+    });
+    const pixels = await pixelsOf(await decodeImageBitmap(orientedJpegToDecode({ bytes: jpeg, orientation: 6 }), '/photos/a.CR3', 640));
+    assert.deepStrictEqual([pixels.width, pixels.height], [200, 300]);
+    const [top, bottom] = [colourAt(pixels, 100, 50), colourAt(pixels, 100, 250)];
+    assert(top[0] >= 240 && top[2] <= 15, `The top is ${top}, not red.`);
+    assert(bottom[2] >= 240 && bottom[0] <= 15, `The bottom is ${bottom}, not blue.`);
   });
 });
