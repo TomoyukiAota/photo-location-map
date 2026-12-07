@@ -10,7 +10,9 @@ import { browserSettingLabels, languages as websiteLanguages, matchLanguage } fr
 import { jpegWithEmptyGpsValues } from '../test-util/jpeg-with-empty-gps-values.mjs';
 import { jpegWithFaceRegion } from '../test-util/jpeg-with-face-region.mjs';
 import { jpegWithLocationOnly } from '../test-util/jpeg-with-location-only.mjs';
-import { jpegWithLocationAndDate } from '../test-util/jpeg-with-location-and-date.mjs';
+import { exifWithLocationAndDate, jpegWithLocationAndDate } from '../test-util/jpeg-with-location-and-date.mjs';
+import { avifWithExif } from '../test-util/avif-with-exif.mjs';
+import { webpWithExif } from '../test-util/webp-with-exif.mjs';
 import { jpegWithoutExifThumbnail } from '../test-util/jpeg-without-exif-thumbnail.mjs';
 import { jpegWithUndecodableExifThumbnail } from '../test-util/jpeg-with-undecodable-exif-thumbnail.mjs';
 import { jpegWithCutShortExifThumbnail } from '../test-util/jpeg-with-cut-short-exif-thumbnail.mjs';
@@ -5886,6 +5888,32 @@ test('a JPEG or PNG photo without a thumbnail in its EXIF data shows one of 400 
   await launch();
   expect(await expectThumbnailsOfCache()).toEqual(files);
   expect(await Promise.all(files.map(async file => (await stat(file)).mtimeMs))).toEqual(madeAt);
+});
+test('a WebP and an AVIF photo are on the map by their EXIF data, with the thumbnails that the app makes of them', async () => {
+  // Chromium decodes both, as it does a JPEG or a PNG: the main process reads their EXIF data (src-main/exif/), and the
+  // page makes their thumbnails (src/app/jpeg-png-thumbnail/). The photos are made here, each of one color, with a
+  // place and a time of their own: the WebP's EXIF chunk after its image, as the WebP specification has it.
+  const folder = path.join(profile, 'WebP and AVIF');
+  await mkdir(folder);
+  const webp = path.join(folder, 'drawing.webp');
+  await writeFile(webp, webpWithExif(exifWithLocationAndDate(34.6873, 135.5262, '2013:05:01 10:00:00'), { width: 800, height: 400 }));
+  const avif = path.join(folder, 'square.avif');
+  await writeFile(avif, avifWithExif(exifWithLocationAndDate(43.0686, 141.3508, '2021:02:03 04:05:06')));
+  await dismissWelcome();
+  await openFolderWithPicker(folder);
+
+  const rowOf = filePath => page.locator('mat-tree-node').filter({ hasText: path.basename(filePath) });
+  /** The size of the image that a row's thumbnail shows, once it has loaded one, not the image that stands in for it. */
+  const shownSize = filePath => rowOf(filePath).locator('.photo-info-viewer-thumbnail').evaluate(image =>
+    image.complete && image.naturalWidth && !image.src.startsWith('data:') ? `${image.naturalWidth}x${image.naturalHeight}` : null);
+  // 400 pixels on the longer side by default; the AVIF, of 64 x 48, as it is.
+  await expect.poll(() => shownSize(webp), { timeout: 30000 }).toBe('400x200');
+  await expect.poll(() => shownSize(avif), { timeout: 30000 }).toBe('64x48');
+  await expect(rowOf(webp).locator('.photo-info-viewer-date-time-taken')).toContainText('2013');
+  await expect(rowOf(avif).locator('.photo-info-viewer-date-time-taken')).toContainText('2021');
+  // Osaka and Sapporo are far apart: a marker of its own for each, labelled with its shooting time.
+  await expect(page.locator('.plm-leaflet-map-div-icon').filter({ hasText: '2013' })).toHaveCount(1);
+  await expect(page.locator('.plm-leaflet-map-div-icon').filter({ hasText: '2021' })).toHaveCount(1);
 });
 test('a CR3 photo shows at High quality a thumbnail of the size chosen that the app makes from a JPEG of its camera and keeps in its cache, and at Fast the camera\'s small JPEG', async () => {
   // The app does not develop the sensor data. At High quality, it makes the thumbnail from the smallest of the JPEGs

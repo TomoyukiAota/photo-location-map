@@ -66,12 +66,19 @@ export async function respondToPhotoFileRequest(request: Request, openFile = ope
   return answer;
 }
 
-/** The type of a file of plm-file: by its extension, as Chromium gives it for a JPEG or PNG file, and binary otherwise. */
+/**
+ * The type of a file of plm-file: by its extension, as Chromium gives it for a JPEG, PNG, WebP or AVIF file, and binary
+ * otherwise.
+ */
 function contentTypeOf(filePath: string): string {
   const extension = path.extname(filePath).toLowerCase();
   if (FilenameExtension.isJpeg(extension))
     return 'image/jpeg';
-  return FilenameExtension.isPng(extension) ? 'image/png' : 'application/octet-stream';
+  if (FilenameExtension.isPng(extension))
+    return 'image/png';
+  if (FilenameExtension.isWebp(extension))
+    return 'image/webp';
+  return FilenameExtension.isAvif(extension) ? 'image/avif' : 'application/octet-stream';
 }
 
 function notFound(): Response {

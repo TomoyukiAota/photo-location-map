@@ -5,10 +5,13 @@ import * as path from 'path';
 import { readCr3JpegForThumbnail, readCr3Preview } from '../../../../src-main/cr3/cr3-preview.js';
 import { fileVersionOf, readTiffStructure } from '../../../../src-main/tiff/tiff-file.js';
 import { decodeToJpeg } from '../../../../src-main/tiff/tiff-thumbnail-worker.js';
+import { exifSegmentOf } from '../../../../src-shared/jpeg/jpeg-segments.js';
 import { decodeImageBitmap, imageTypeOf, makeThumbnailJpeg, orientedJpegToDecode } from '../../../../src/app/jpeg-png-thumbnail/jpeg-png-image-decoding.js';
+import { avifWithExif } from '../../../test-util/avif-with-exif.mjs';
 import { cmykIccProfile, inkColors, labOfInks, rgbIccProfile, srgbColorants } from '../../../test-util/icc-profile.mjs';
 import { repositoryPath } from '../../../test-util/repository.js';
 import { tiffFile } from '../../../test-util/tiff-file.mjs';
+import { webpWithExif } from '../../../test-util/webp-with-exif.mjs';
 
 // The thumbnails that the page makes of JPEG and PNG photos, with Chromium's decoder, which only a page has: decoded as
 // Chromium shows the photo, at the longer side that the settings choose, 400 pixels by default.
@@ -98,6 +101,23 @@ describe('makeThumbnailJpeg', function () {
     // Neither: by its name.
     assert.strictEqual(imageTypeOf(new Uint8Array([0, 0, 0, 0]), '/photos/a.PNG'), 'image/png');
     assert.strictEqual(imageTypeOf(new Uint8Array([0, 0, 0, 0]), '/photos/a.jpg'), 'image/jpeg');
+    assert.strictEqual(imageTypeOf(new Uint8Array([0, 0, 0, 0]), '/photos/a.WEBP'), 'image/webp');
+    assert.strictEqual(imageTypeOf(new Uint8Array([0, 0, 0, 0]), '/photos/a.avif'), 'image/avif');
+  });
+
+  it('makes the thumbnail of a WebP and of an AVIF photo, which it tells by their bytes, as of a PNG', async () => {
+    const tiff = exifSegmentOf(bytesOf(uprightPhoto));
+    const webp = new Uint8Array(webpWithExif(tiff, { width: 800, height: 400, color: [0x33, 0x66, 0xcc] }));
+    const avif = new Uint8Array(avifWithExif(tiff));
+    assert.strictEqual(imageTypeOf(webp, '/photos/named-as.jpg'), 'image/webp');
+    assert.strictEqual(imageTypeOf(avif, '/photos/named-as.jpg'), 'image/avif');
+    // Of #3366cc, within what a JPEG of quality 0.92 and, for the AVIF, its YUV change of it.
+    for (const [bytes, size] of [[webp, [400, 200]], [avif, [64, 48]]] as const) {
+      const pixels = await pixelsOf(await makeThumbnailJpeg(bytes, '/photos/photo', 400));
+      assert.deepStrictEqual([pixels.width, pixels.height], size);
+      const colour = colourAt(pixels, size[0] / 2, size[1] / 2);
+      assert(colour.every((channel, index) => Math.abs(channel - [0x33, 0x66, 0xcc][index]) <= 8), `${colour}`);
+    }
   });
 
   it('gives the decoder the bytes\' buffer where they are the whole of it, and copies the bytes of a part of one', async () => {

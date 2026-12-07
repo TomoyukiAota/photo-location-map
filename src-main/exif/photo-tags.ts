@@ -3,8 +3,8 @@ import type { FileHandle } from 'node:fs/promises';
 import type { ExpandedTags } from 'exifreader';
 import { exifDate } from './exif-date.js';
 
-// TL;DR: The metadata of a JPEG, HEIF or PNG photo, read with ExifReader from the first bytes of its file, read through
-// a handle of it, as few as ExifReader needs: one read of 128 KiB for a phone's JPEG or HEIC.
+// TL;DR: The metadata of a JPEG, HEIF, PNG, WebP or AVIF photo, read with ExifReader from the first bytes of its file,
+// read through a handle of it, as few as ExifReader needs: one read of 128 KiB for a phone's JPEG or HEIC.
 // Details:
 // - ExifReader replaced exifr 7.1.3, which had had no release since 2021, and failed for a HEIC of an iPhone 17 and
 //   for every file with Node.js 26 (docs/tasks/20261201_exif-library/STATUS.md).
@@ -12,7 +12,9 @@ import { exifDate } from './exif-date.js';
 //   and whether they are all in what was read; more is read where they are not, at most maxReads times and
 //   maxMetadataBytes in all. A HEIF file whose meta box comes after its image gives no range: it is read whole, up to
 //   maxMetadataBytes. A read stops once the block that is wanted is whole, as the EXIF data of a PNG file, which
-//   ExifReader would otherwise read to its end for the texts that may follow its image.
+//   ExifReader would otherwise read to its end for the texts that may follow its image. A WebP file's EXIF chunk comes
+//   after its image, as the WebP specification has it: a file larger than the first read, which says that it holds
+//   one, is read up to the end that its RIFF header gives.
 // - ExifReader's own `length: 'auto'` does the same by the path, but throws for a file without metadata, which exifr
 //   gave as empty, and reads by the path rather than through the handle whose path was checked
 //   (src-main/file-server/showable-file.ts).

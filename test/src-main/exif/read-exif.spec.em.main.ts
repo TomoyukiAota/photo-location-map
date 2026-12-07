@@ -7,6 +7,7 @@ import { exifThumbnailJpeg, readExif } from '../../../src-main/exif/read-exif.js
 import { readShowableIn } from '../../../src-main/file-server/showable-file.js';
 import type { ExifReadResult } from '../../../src-shared/exif/exif-read-result.js';
 import { exifSegmentOf } from '../../../src-shared/jpeg/jpeg-segments.js';
+import { avifWithExif } from '../../test-util/avif-with-exif.mjs';
 import { heicWithExif } from '../../test-util/heic-with-exif.mjs';
 import { boxesOf, heicWithLongerFtyp } from '../../test-util/heic-with-longer-ftyp.mjs';
 import { jpegWithCutShortExifThumbnail } from '../../test-util/jpeg-with-cut-short-exif-thumbnail.mjs';
@@ -16,6 +17,7 @@ import { pngWithExif } from '../../test-util/png-with-exif.mjs';
 import { repositoryPath } from '../../test-util/repository.js';
 import { geoTiffAsGdalWrites, jpegOfColor, multispectralBand, tiffFile } from '../../test-util/tiff-file.mjs';
 import { tiffWithDirectoriesAfterPixels } from '../../test-util/tiff-with-directories-after-pixels.mjs';
+import { webpWithExif } from '../../test-util/webp-with-exif.mjs';
 
 const resources = repositoryPath('test', 'test-resources');
 const kobe = path.join(resources, 'actual-photos', 'Kobe', 'IMG_4676.JPG');
@@ -85,6 +87,24 @@ describe('readExif (in main process)', () => {
         [{ kind: 'jpeg', width: 160, height: 120 }, undefined, 'Apple'], file);
       assert.deepStrictEqual(result.parse === 'ok' && result.output, ofJpeg.parse === 'ok' && ofJpeg.output, file);
       assert.deepStrictEqual(await exifThumbnailJpegOf(file, 6), await exifThumbnailJpegOf(kobe, 6), file);
+    }
+  });
+
+  it('reads a WebP photo, whose EXIF data come after its image, and an AVIF photo, as a JPEG, with their thumbnails', async () => {
+    const tiff = exifSegmentOf(fs.readFileSync(kobe));
+    const files = {
+      // Its EXIF chunk 200 KB into the file, past the first read, which reads on to the end that its RIFF header gives.
+      'with EXIF.webp': webpWithExif(tiff, { width: 800, height: 400, padding: 200_000 }),
+      'with EXIF.avif': avifWithExif(tiff),
+    };
+    const ofJpeg = await readExif(kobe);
+    for (const [name, bytes] of Object.entries(files)) {
+      const file = path.join(directory, name);
+      fs.writeFileSync(file, bytes);
+      const result = await readExif(file);
+      assert.deepStrictEqual(result.parse === 'ok' && [result.output, result.frame, result.thumbnail, result.thumbnailError],
+        ofJpeg.parse === 'ok' && [ofJpeg.output, null, ofJpeg.thumbnail, undefined], name);
+      assert.deepStrictEqual(await exifThumbnailJpegOf(file, 1), await exifThumbnailJpegOf(kobe, 1), name);
     }
   });
 
