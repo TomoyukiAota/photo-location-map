@@ -111,8 +111,14 @@ describe('makeThumbnailJpeg', function () {
     const avif = new Uint8Array(avifWithExif(tiff));
     assert.strictEqual(imageTypeOf(webp, '/photos/named-as.jpg'), 'image/webp');
     assert.strictEqual(imageTypeOf(avif, '/photos/named-as.jpg'), 'image/avif');
+    // An AVIF of the major brand mif1, which lists avif among its compatible brands, and a HEIF, which does not.
+    const mif1Avif = new Uint8Array(avif);
+    mif1Avif.set(new TextEncoder().encode('mif1'), 8);
+    assert.strictEqual(imageTypeOf(mif1Avif, '/photos/named-as.webp'), 'image/avif');
+    const heif = bytesOf(repositoryPath('test', 'e2e', 'fixtures', 'demo.heic'));
+    assert.strictEqual(imageTypeOf(heif, '/photos/named-as.webp'), 'image/webp');
     // Of #3366cc, within what a JPEG of quality 0.92 and, for the AVIF, its YUV change of it.
-    for (const [bytes, size] of [[webp, [400, 200]], [avif, [64, 48]]] as const) {
+    for (const [bytes, size] of [[webp, [400, 200]], [avif, [64, 48]], [mif1Avif, [64, 48]]] as const) {
       const pixels = await pixelsOf(await makeThumbnailJpeg(bytes, '/photos/photo', 400));
       assert.deepStrictEqual([pixels.width, pixels.height], size);
       const colour = colourAt(pixels, size[0] / 2, size[1] / 2);

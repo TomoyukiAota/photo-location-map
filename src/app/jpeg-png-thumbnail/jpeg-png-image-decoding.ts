@@ -47,9 +47,28 @@ function hasTextAt(bytes: Uint8Array, offset: number, text: string): boolean {
 export type DecodedImageType = 'image/jpeg' | 'image/png' | 'image/webp' | 'image/avif';
 
 /**
+ * Whether `bytes` start with the ftyp box of an AVIF, an image or a sequence: by its major brand, or by one of its
+ * compatible brands, as libavif tells one, which an AVIF of the major brand mif1 lists.
+ */
+function isAvif(bytes: Uint8Array): boolean {
+  if (!hasTextAt(bytes, 4, 'ftyp'))
+    return false;
+  const isAvifBrand = (offset: number) => hasTextAt(bytes, offset, 'avif') || hasTextAt(bytes, offset, 'avis');
+  if (isAvifBrand(8))
+    return true;
+  // The box's size, then its type, major brand and minor version, of 4 bytes each, then its compatible brands.
+  const end = Math.min(((bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3]) >>> 0, bytes.length);
+  for (let offset = 16; offset + 4 <= end; offset += 4) {
+    if (isAvifBrand(offset))
+      return true;
+  }
+  return false;
+}
+
+/**
  * The type of the image that `bytes` hold, by their first bytes, as Chromium tells an image's format, so that a file
  * whose name gives another format is decoded too; by its name when they say none: a JPEG; a PNG; a WebP, in a RIFF
- * container; or an AVIF, an image or a sequence, whose ftyp box comes first.
+ * container; or an AVIF, an image or a sequence, whose ftyp box comes first (isAvif).
  */
 export function imageTypeOf(bytes: Uint8Array, filePath: string): DecodedImageType {
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff)
@@ -58,7 +77,7 @@ export function imageTypeOf(bytes: Uint8Array, filePath: string): DecodedImageTy
     return 'image/png';
   if (hasTextAt(bytes, 0, 'RIFF') && hasTextAt(bytes, 8, 'WEBP'))
     return 'image/webp';
-  if (hasTextAt(bytes, 4, 'ftyp') && (hasTextAt(bytes, 8, 'avif') || hasTextAt(bytes, 8, 'avis')))
+  if (isAvif(bytes))
     return 'image/avif';
   if (/\.png$/i.test(filePath))
     return 'image/png';
