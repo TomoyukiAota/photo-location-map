@@ -88,7 +88,13 @@
     <div class="photo-info-viewer-date-time-taken"
          [class.photo-info-viewer-date-time-taken-unknown]="!shownDateTimeTaken">{{ shownDateTimeTaken }}</div>
   </div>
-  <div class="photo-info-viewer-lower-div">
+  <!--
+    The buttons are a group, as Chromium leaves what is in a group out of the name that it gives a row of the tree from
+    what the row holds: a screen reader hears a row as the photo's name and shooting time, rather than with the names
+    of the buttons after them, and still reaches each button with Tab and in its reading mode. aria-hidden would not do
+    it: Chromium keeps the names of what aria-hidden hides in the row's name.
+  -->
+  <div class="photo-info-viewer-lower-div" role="group">
     <button class="photo-info-viewer-button"
             type="button"
             (click)="onRotateButtonClick($event)">

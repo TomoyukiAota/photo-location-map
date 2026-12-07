@@ -49,7 +49,10 @@ describe('DirTreeViewCheckboxAndNameComponent', () => {
     await fixture.whenStable();
 
     expect(element.querySelector('.room-of-checkbox')).toBeNull();
-    expect(element.querySelector('button[disabled]')).not.toBeNull();
+    // The room that lines the checkbox up with a folder's: an empty span, not a disabled button, which screen readers
+    // read as a button without a name.
+    expect(element.querySelector('.room-of-button')).not.toBeNull();
+    expect(element.querySelector('button')).toBeNull();
     expect(element.querySelector<HTMLInputElement>('mat-checkbox input').checked).toBe(true);
     expect(element.querySelector('mat-checkbox bdi').textContent).toBe('IMG_0001.JPG');
   });

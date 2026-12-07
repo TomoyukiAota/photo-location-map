@@ -86,7 +86,7 @@ describe('readExif (in main process)', () => {
     assert.deepStrictEqual(band.parse === 'ok' && [band.thumbnail, band.thumbnailError, Math.round(band.output.latitude * 1000)], [null, undefined, 34688]);
     assert.strictEqual(await exifThumbnailJpegOf(drone, 1), null);
 
-    // A JPEG named as a TIFF file keeps the thumbnail that exifr finds in it.
+    // A JPEG named as a TIFF file keeps the thumbnail that ExifReader finds in it.
     const named = path.join(directory, 'IMG_4676.tif');
     fs.copyFileSync(kobe, named);
     assert.deepStrictEqual((await readExif(named)).parse === 'ok' && (await readExif(named) as { thumbnail: unknown }).thumbnail,
@@ -104,7 +104,7 @@ describe('readExif (in main process)', () => {
     if (result.parse !== 'ok')
       return;
     const { DateTimeOriginal, ...rest } = result.output;
-    // In the local time zone, as exifr makes the date of the text of EXIF data.
+    // In the local time zone, as exifr made the date of the text of EXIF data.
     assert(DateTimeOriginal instanceof Date);
     assert.strictEqual(DateTimeOriginal.getTime(), new Date(2022, 3, 6, 18, 50, 25).getTime());
     assert.deepStrictEqual({ ...rest, latitude: Math.round(rest.latitude * 1000), longitude: Math.round(rest.longitude * 1000) },
@@ -112,10 +112,10 @@ describe('readExif (in main process)', () => {
     assert.deepStrictEqual([result.frame, result.thumbnail, result.thumbnailError], [null, null, undefined]);
   });
 
-  it('gives the texts of a TIFF file whose values come before their directories as exifr gives them where it reads them', async () => {
+  it('gives the texts of a TIFF file whose values come before their directories as exifr gave them where it read them', async () => {
     const cases: [string, string, boolean][] = [
       ['MicaSense', '2022:04:06 18:50:25', true],
-      // exifr finds nothing else in the file, which has no location.
+      // exifr found nothing else in the file, which has no location.
       ['MicaSense', '2022:04:06 18:50:25', false],
       // Without the NULs that end a text and the spaces around it; the text where it is not a date and a time.
       [' MicaSense\0 \0', ' 2022:04:06 ', true],
@@ -132,7 +132,7 @@ describe('readExif (in main process)', () => {
         const result = await readExif(file);
         results.push(result.parse === 'ok' ? result.output : result);
       }
-      // Values right after their directories, which exifr reads, and right before them, which it does not.
+      // Values right after their directories, which exifr read, and right before them, which it did not.
       assert.deepStrictEqual(results[1], results[0], JSON.stringify([make, dateTime, located]));
     }
   });
@@ -179,8 +179,8 @@ describe('readExif (in main process)', () => {
       return { ...rest, latitude: Math.round(latitude * 1e8) / 1e8, longitude: Math.round(longitude * 1e8) / 1e8 };
     };
 
-    it('gives the centre of its image as its location, where its EXIF data have none, and of a BigTIFF, of which exifr reads nothing', async () => {
-      // As GDAL writes an orthomosaic: no EXIF data at all, which exifr finds nothing in.
+    it('gives the centre of its image as its location, where its EXIF data have none, and of a BigTIFF, of which exifr read nothing', async () => {
+      // As GDAL writes an orthomosaic: no EXIF data at all, which exifr found nothing in.
       assert.deepStrictEqual(roundedOutput(await readTiff(tiffFile({ geoTiff: kobeUtm, pages: [image] }))),
         { latitude: 34.688075, longitude: 135.195861 });
       const result = await readTiff(tiffFile({ bigTiff: true, geoTiff: kobeUtm, make: 'DJI', dateTime: '2024:04:01 09:30:00', pages: [image] }));

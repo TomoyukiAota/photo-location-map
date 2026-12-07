@@ -99,7 +99,7 @@
                   "with": "test/angular/storage-double.ts"
                 },
                 {
-                  "replace": "src/app/shared/exif-fetcher/using-exifr/fetch-exif-using-exifr.ts",
+                  "replace": "src/app/shared/exif-fetcher/fetch-exif-of-photos.ts",
                   "with": "test/angular/exif-double.ts"
                 },
                 {

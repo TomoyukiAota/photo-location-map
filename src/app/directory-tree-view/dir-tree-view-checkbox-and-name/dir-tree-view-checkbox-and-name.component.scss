@@ -14,13 +14,21 @@
   mask-image: linear-gradient(to right, transparent 0%, #000 5px);
 }
 
-// The room of the disabled button and the checkbox that a photo's row makes once it is near what is shown: Angular
-// Material's icon button of the theme, 48 pixels, its checkbox, 40 pixels, and the 4 pixels between the checkbox and
-// its label. They are the room's rather than a margin of the name, as the name's bdi element takes its direction from
-// the name, not from the page.
+// The room of the span and the checkbox that a photo's row makes once it is near what is shown: the room of a folder's
+// expand button, 48 pixels (.room-of-button), the checkbox, 40 pixels, and the 4 pixels between the checkbox and its
+// label. They are the room's rather than a margin of the name, as the name's bdi element takes its direction from the
+// name, not from the page.
 .room-of-checkbox {
   flex-shrink: 0;
   width: 92px;
+  height: 48px;
+}
+
+// The room of a folder's expand button before a photo's checkbox, so that the checkbox lines up with a folder's: Angular
+// Material's icon button of the theme, 48 pixels.
+.room-of-button {
+  flex-shrink: 0;
+  width: 48px;
   height: 48px;
 }
 
