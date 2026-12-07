@@ -1,6 +1,7 @@
 # A library to read the photos' metadata in place of exifr: status
 
-Investigated, proposed and chosen on 2026-12-01. Done in pull requests #940, #947 and #954 ("The steps", at the end).
+Investigated, proposed and chosen on 2026-12-01. Done in pull requests #940, #947 and #954 ("The steps", at the end),
+and followed by #962, #964 and #965 ("After the steps").
 
 ## What was asked
 
@@ -130,17 +131,40 @@ What was built around exifr's gaps:
    - Photo Data Viewer shows the tags of a CR3 photo by ExifReader's names and descriptions, with DateTimeOriginal as a
      Date and the latitude and the longitude, as exifr gave them, by which it shows the photo's date and place.
 
+## After the steps
+
+On 2026-12-07, the owner asked for three of the items that were left for later, and chose to support WebP and AVIF
+photos.
+
+- The renderer's names of exifr, in pull request #962: `src/app/shared/exif-fetcher/fetch-exif-of-photos.ts`,
+  `fetchExifOfPhoto`, and the log's `[EXIF]`.
+- The EXIF thumbnails of PNG and HEIF photos, in pull request #964. A PNG photo shows its EXIF thumbnail as a JPEG
+  photo does. A HEIF photo shows it only until the thumbnail item that it holds is decoded, which is larger as a rule
+  (320 pixels or more in an iPhone's photo, where a camera's EXIF thumbnail is 160 in most photos) and takes a few
+  milliseconds, and as it is where no thumbnail could be made. An EXIF thumbnail that the page turns on a canvas no
+  longer takes the photo's EXIF data with it where it cannot be turned. `readerVersion` is 8, past the 7 that main had
+  taken for GeoTIFFs in national grids (#968).
+- WebP and AVIF photos, in pull request #965, read and shown as JPEG and PNG photos are: Chromium decodes both,
+  ExifReader reads their EXIF data, the page makes their thumbnails, and the face search looks at the photos
+  themselves. A WebP file's EXIF chunk, which comes after its image, is read up to the end that its RIFF header gives.
+  The page tells an AVIF by the major brand of its ftyp box or one of its compatible brands, as libavif does.
+
 ## Left for later
 
-- The renderer's names of exifr, which it never used itself: `src/app/shared/exif-fetcher/using-exifr/`,
-  `fetchExifUsingExifr` and the log's `[using exifr]`, which the end-to-end test of the photo data cache reads.
-- WebP and AVIF photos, which ExifReader reads: a decision of their own.
-- The XMP of HEIF files for the face search, and the EXIF thumbnails of HEIF and PNG files, which ExifReader gives.
+- The XMP of HEIF files for the face search, which ExifReader gives.
 - The memory that a HEIF file whose meta box comes after its image takes: it is read whole, up to 64 MB
   (`maxMetadataBytes` in `src-main/exif/photo-tags.ts`), into one buffer, and a folder's photos are read 10 at a time
   (`concurrency` in `src-main/exif/photo-data-cache.ts`), so a folder of such large files can take a few hundred MB
   while it is read. Such files are rare, as a phone's HEIC has its meta box before its image, and this was left as it
   is. It would need ExifReader to be given the meta box and the EXIF item alone, read through the handle, rather than
   the whole file.
+- What pull request #965 left as it was, for the owner to decide:
+  - The Thumbnails tab says that thumbnails are made of "JPEG/PNG/TIFF files" without a large enough EXIF thumbnail,
+    which is true of WebP and AVIF files too. Naming them changes the text in all 43 languages and the screenshots of
+    the end-to-end suite.
+  - The website and the READMEs for Vector list JPEG and HEIF only, as they did before PNG, TIFF and CR3 were added.
+  - Photo Data Viewer reads a photo's EXIF data with its own exifr, which reads no WebP file: it shows a WebP photo
+    without them.
+  - The analytics of an opened folder count its WebP photos, and not its AVIF photos.
 
 Not checked: Windows, Linux and a hard disk; a HEIC file of an iPhone 17 itself, rather than `demo.heic` given its box.
