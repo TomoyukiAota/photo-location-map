@@ -207,14 +207,27 @@ async function createThumbnail(read: ExifThumbnailRead, orientation: number, fil
   if (read.kind === 'jpeg')
     return new Thumbnail(exifThumbnailUrl(filePath, orientation, modifiedMs), new Dimensions(read.width, read.height));
 
-  const base64String = btoa(String.fromCharCode.apply(null, read.bytes));
-  const dataUrl = `data:image/jpg;base64,${base64String}`;
-  const thumbnail = rotateImage(dataUrl, orientation)
+  // Within the chain, so that a failure leaves the photo without the thumbnail alone, not without its EXIF data.
+  return Promise.resolve()
+    .then(() => rotateImage(`data:image/jpg;base64,${base64Of(read.bytes)}`, orientation))
     .then(rotatedImage => new Thumbnail(rotatedImage.objectUrl, rotatedImage.dimensions))
-    .catch((errorEvent: ErrorEvent) => {
-      Logger.info(`[EXIF] Failed to rotate the thumbnail of "${filePath}". ErrorEvent: `, errorEvent);
-      exifReadFailures.add('rotate-failed', errorEvent);
+    .catch((error: unknown) => {
+      Logger.info(`[EXIF] Failed to rotate the thumbnail of "${filePath}". Error: `, error);
+      exifReadFailures.add('rotate-failed', error);
       return null;
     });
-  return thumbnail;
+}
+
+/**
+ * `bytes` as a text of base64.
+ * TL;DR: Made of parts of 32 KiB, as a call takes only so many arguments.
+ * Details: The bytes were the arguments of a single String.fromCharCode, which threw a RangeError for a thumbnail of a
+ * million bytes: a JPEG's EXIF data are under 64 KB, in an APP1 segment, but not a PNG's or a HEIF photo's, whose
+ * thumbnails readExif() gives too (src-main/exif/read-exif.ts).
+ */
+function base64Of(bytes: Uint8Array): string {
+  let text = '';
+  for (let start = 0; start < bytes.length; start += 0x8000)
+    text += String.fromCharCode(...bytes.subarray(start, start + 0x8000));
+  return btoa(text);
 }

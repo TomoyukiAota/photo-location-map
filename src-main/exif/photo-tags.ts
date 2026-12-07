@@ -140,7 +140,7 @@ export function exifOutputOfTags(tags: ExpandedTags): Record<string, unknown> {
   return Object.fromEntries(Object.entries(output).filter(([, value]) => value !== undefined));
 }
 
-/** Whether `head` is of a JPEG, whose EXIF thumbnail and frame readExif() gives, as it did with exifr. */
+/** Whether `head` is of a JPEG, the size of whose frame readExif() gives (src-main/exif/read-exif.ts). */
 export const isJpeg = (head: Uint8Array) => head.length >= 2 && head[0] === 0xff && head[1] === 0xd8;
 
 /** The bytes of the thumbnail in the EXIF data of `tags`; undefined where they have none. */

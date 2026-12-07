@@ -553,9 +553,9 @@ describe('PhotoInfoViewerComponent', () => {
         fixture.detectChanges();
       }
 
-      async function showHeifPhoto(): Promise<void> {
+      async function showHeifPhoto(exif?: Exif): Promise<void> {
         fixture = TestBed.createComponent(PhotoInfoViewerComponent);
-        fixture.componentRef.setInput('photo', photoAt('/photos/IMG_0002.HEIC'));
+        fixture.componentRef.setInput('photo', photoAt('/photos/IMG_0002.HEIC', exif));
         fixture.componentRef.setInput('place', 'dir-tree-view');
         element = fixture.nativeElement;
         fixture.detectChanges();
@@ -594,6 +594,21 @@ describe('PhotoInfoViewerComponent', () => {
         expect(thumbnail().getAttribute('src')).toBe(IconDataUrl.noThumbnail);
         expect(thumbnail().getAttribute('alt')).toBe('No thumbnail available');
         expect(thumbnail().className).toBe('photo-info-viewer-thumbnail photo-info-viewer-thumbnail-placeholder');
+      });
+
+      it('is its EXIF thumbnail, filling the box, while the thumbnail of a photo without a small one is made, and as it is where none could be', async () => {
+        const exif = { thumbnail: new Thumbnail('blob:thumbnail-of-IMG_0002', new Dimensions(160, 120)) } as Exif;
+        vi.mocked(window.plm.thumbnails.state).mockImplementation(async photoPaths => photoPaths.map((photoPath): ThumbnailState =>
+          ({ attemptFinished: finished, cacheAvailable: false, thumbnailFilePath: `/cache${photoPath}.plm.jpg` })));
+        await showHeifPhoto(exif);
+        await pass(0);
+        expect(thumbnail().getAttribute('src')).toBe('blob:thumbnail-of-IMG_0002');
+        expect(thumbnail().className).toBe('photo-info-viewer-thumbnail photo-info-viewer-provisional-thumbnail');
+
+        finished = true;
+        await pass(thumbnailCheckIntervalMs);
+        expect(thumbnail().getAttribute('src')).toBe('blob:thumbnail-of-IMG_0002');
+        expect(thumbnail().className).toBe('photo-info-viewer-thumbnail');
       });
 
       it('fades in too when it comes before the image that says that it is being made has started to show', async () => {
@@ -764,10 +779,10 @@ describe('PhotoInfoViewerComponent', () => {
     });
 
     /** Shows the HEIF photo in a place, with the timers faked from then on. */
-    function showWithFakeTimers(path: string, place: PhotoInfoViewerPlace): void {
+    function showWithFakeTimers(path: string, place: PhotoInfoViewerPlace, exif?: Exif): void {
       vi.useFakeTimers();
       fixture = TestBed.createComponent(PhotoInfoViewerComponent);
-      fixture.componentRef.setInput('photo', photoAt(path));
+      fixture.componentRef.setInput('photo', photoAt(path, exif));
       fixture.componentRef.setInput('place', place);
       element = fixture.nativeElement;
       fixture.detectChanges();
@@ -808,6 +823,32 @@ describe('PhotoInfoViewerComponent', () => {
       expect(thumbnail().getAttribute('src')).toBe('blob:heif/2');
       expect(thumbnail().className).toBe('photo-info-viewer-thumbnail');
     });
+
+    for (const fast of [false, true]) {
+      it(`is its EXIF thumbnail, filling the box, until the small thumbnail that the photo holds, which is larger, comes${fast ? ', at Fast too' : ''}`, async () => {
+        let small: (blob: Blob | null) => void = () => {};
+        TestBed.overrideProvider(HeifImageSource, {
+          useValue: {
+            pageDecodesHevc: async () => true,
+            embeddedThumbnail: () => new Promise<Blob | null>(resolve => { small = resolve; }),
+            wholeImage: () => new Promise<Blob | null>(resolve => { wholeImage = resolve; }),
+          },
+        });
+        if (fast)
+          quality.set('fast');
+        showWithFakeTimers('/photos/IMG_0005.HEIC', 'leaflet-map-popup',
+          { thumbnail: new Thumbnail('blob:thumbnail-of-IMG_0005', new Dimensions(160, 120)) } as Exif);
+        expect(thumbnail().getAttribute('src')).toBe('blob:thumbnail-of-IMG_0005');
+        expect(thumbnail().className).toBe('photo-info-viewer-thumbnail photo-info-viewer-provisional-thumbnail');
+
+        // It replaces the EXIF thumbnail at once, as the one of high quality replaces it: neither came in place of the
+        // image that says that the thumbnail is being made.
+        small(new Blob(['small']));
+        await pass(0);
+        expect(thumbnail().getAttribute('src')).toBe('blob:heif/1');
+        expect(thumbnail().className).toBe(fast ? 'photo-info-viewer-thumbnail' : 'photo-info-viewer-thumbnail photo-info-viewer-provisional-thumbnail');
+      });
+    }
   });
 
   describe('buttons', () => {
