@@ -258,7 +258,7 @@ export class JpegPngThumbnailService {
    * EXIF thumbnail, and at High quality where its EXIF thumbnail was as large as the size.
    * Details: The page finds such a thumbnail only once a place shows it, by its img element's error: nothing decodes
    * the EXIF thumbnails while a folder opens (createThumbnail() in
-   * src/app/shared/exif-fetcher/using-exifr/fetch-exif-using-exifr.ts). A photo of another folder is not taken: the rows
+   * src/app/shared/exif-fetcher/fetch-exif-of-photos.ts). A photo of another folder is not taken: the rows
    * of the previous one are shown until the tree of the next is, and could ask for their photos meanwhile. A photo that
    * the folder does not make comes here whenever a place asks for it, for a look-up of its path and of whether it needs
    * a made thumbnail, as watch() is called in the effect of each viewer of a photo whose thumbnail the app makes.

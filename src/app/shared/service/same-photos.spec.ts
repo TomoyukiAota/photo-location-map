@@ -16,7 +16,7 @@ interface Changes {
 
 /**
  * The Photo object that an opening of a folder makes of a file, with new objects at each call, as each opening makes
- * them (PathPhotoMapCreator and createExifFromExifrParseOutput()): taken on 2019-05-01 at 10:00, at a place in Osaka,
+ * them (PathPhotoMapCreator and createExif()): taken on 2019-05-01 at 10:00, at a place in Osaka,
  * unless `changes` say otherwise.
  */
 function read(name: string, changes: Changes = {}): Photo {
