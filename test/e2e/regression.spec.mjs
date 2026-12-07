@@ -640,19 +640,22 @@ function osOpenCommand(filePath, { containingFolder = false } = {}) {
   return { file: containingFolder ? 'nautilus' : 'xdg-open', args: [filePath] };
 }
 /**
- * What Chromium's accessibility tree, which screen readers read, has for the element of `locator`: its role and name, or
- * null when the tree leaves it out. Read through CDP rather than with Playwright's getByRole() or ariaSnapshot(), which
- * work the roles and names out themselves and keep what Chromium leaves out, as an img with alt="" and no listener of
- * its own, or what is inert.
+ * What Chromium's accessibility tree, which screen readers read, has for the element of `locator`: its role and name,
+ * and the value of each of the `properties` named, as `selected` of an option; or null when the tree leaves it out.
+ * Read through CDP rather than with Playwright's getByRole() or ariaSnapshot(), which work the roles and names out
+ * themselves and keep what Chromium leaves out, as an img with alt="" and no listener of its own, what is inert, or
+ * what is aria-hidden.
  */
-async function accessibilityOf(locator) {
+async function accessibilityOf(locator, { properties = [] } = {}) {
   await locator.evaluate(element => element.setAttribute('data-e2e-accessibility', ''));
   const cdp = await page.context().newCDPSession(page);
   try {
     await cdp.send('Accessibility.enable');
     const { result } = await cdp.send('Runtime.evaluate', { expression: 'document.querySelector("[data-e2e-accessibility]")' });
     const { nodes: [node] } = await cdp.send('Accessibility.getPartialAXTree', { objectId: result.objectId, fetchRelatives: false });
-    return node.ignored ? null : { role: node.role.value, name: node.name?.value ?? '' };
+    if (node.ignored) return null;
+    const valueOf = property => node.properties?.find(each => each.name === property)?.value.value;
+    return { role: node.role.value, name: node.name?.value ?? '', ...Object.fromEntries(properties.map(property => [property, valueOf(property)])) };
   } finally {
     await cdp.detach();
     await locator.evaluate(element => element.removeAttribute('data-e2e-accessibility'));
@@ -2894,9 +2897,14 @@ test('a cluster of photos taken at one place opens a popup with each of them', a
   await expect(tiles.nth(1)).not.toHaveClass(/selected-tile/);
   await expect(shownName).toHaveText(/^Kobe [12]\.JPG$/);
   const firstName = await shownName.textContent();
-  // A tile shows no name of its photo, so its thumbnail tells a screen reader the photo's file name; that of the photo
-  // beside the tiles tells nothing, with the photo's name under it.
-  await expect.poll(() => accessibilityOf(tiles.first().locator('.photo-info-viewer-thumbnail'))).toEqual({ role: 'image', name: firstName });
+  // A tile shows no name of its photo, so it tells a screen reader the photo's name and shooting time, as an option of
+  // the tiles' list box, and what it holds tells nothing; the thumbnail of the photo beside the tiles tells nothing,
+  // with the photo's name under it.
+  await expect.poll(() => accessibilityOf(page.locator('.photo-cluster-viewer-left-pane'))).toEqual({ role: 'listbox', name: 'Choose a photo' });
+  await expect.poll(() => accessibilityOf(tiles.first(), { properties: ['selected'] }))
+    .toEqual({ role: 'option', name: `${firstName} 2017-12-16 Sat 20:11:22`, selected: true });
+  await expect.poll(() => accessibilityOf(tiles.nth(1), { properties: ['selected'] })).toMatchObject({ role: 'option', selected: false });
+  await expect.poll(() => accessibilityOf(tiles.first().locator('.photo-info-viewer-thumbnail'))).toBeNull();
   await expect.poll(() => accessibilityOf(page.locator('.photo-cluster-viewer-right-pane .photo-info-viewer-thumbnail'))).toBeNull();
   await tiles.nth(1).click();
   await expect(tiles.nth(1)).toHaveClass(/selected-tile/);
@@ -2911,6 +2919,82 @@ test('a cluster of photos taken at one place opens a popup with each of them', a
   await tiles.first().click();
   await expect(shownName).toHaveText(firstName);
   await expect(page.locator('.photo-cluster-viewer-right-pane .photo-info-viewer-thumbnail')).toHaveCSS('transform', 'none');
+});
+test('the keyboard opens a cluster\'s popup with Enter and goes through its tiles, Show Photo Taken Before and After take the focus with them, and Escape gives it back to the cluster', async () => {
+  // Three photos taken at one place, at one time, whose tiles are by name, and one taken later, elsewhere.
+  const folder = path.join(profile, 'photos taken at one place, and one elsewhere');
+  await mkdir(folder);
+  for (const name of ['Kobe 1.JPG', 'Kobe 2.JPG', 'Kobe 3.JPG']) await copyFile(path.join(photoFolder, 'Kobe/IMG_4676.JPG'), path.join(folder, name));
+  await copyFile(path.join(photoFolder, 'Apple Park/IMG_5769.JPG'), path.join(folder, 'Apple Park.JPG'));
+  await dismissWelcome();
+  await openFolderWithPicker(folder);
+  await expect(page.locator('app-loaded-files-status-bar')).toContainText('4 files have location data.');
+  const cluster = page.locator('.marker-cluster');
+  const popup = page.locator('.leaflet-popup');
+  const tiles = popup.locator('.photo-cluster-viewer-tile');
+  const shownName = popup.locator('.photo-cluster-viewer-right-pane .photo-info-viewer-name');
+
+  // Enter on the cluster does what a click does: it zooms in, with the focus on the map then, as the cluster is gone,
+  // until the cluster cannot split; then it opens the popup, with the focus on the chosen tile.
+  await expect.poll(async () => {
+    if (await tiles.count() === 0 && await cluster.count() === 1) {
+      await cluster.focus();
+      await page.keyboard.press('Enter');
+    }
+    return tiles.count();
+  }, { timeout: 20000 }).toBe(3);
+  await expect(tiles.first()).toBeFocused();
+  await expect(shownName).toHaveText('Kobe 1.JPG');
+  expect(await accessibilityOf(tiles.first(), { properties: ['selected', 'focused'] }))
+    .toEqual({ role: 'option', name: 'Kobe 1.JPG 2017-12-16 Sat 20:11:22', selected: true, focused: true });
+
+  // The arrows, Home and End go from tile to tile, and choose the tile that they come to. The tiles are one stop of
+  // Tab, from which Tab goes on to the buttons of the photo beside them, and Shift+Tab comes back to the chosen tile.
+  await page.keyboard.press('ArrowRight');
+  await expect(tiles.nth(1)).toBeFocused();
+  await expect(shownName).toHaveText('Kobe 2.JPG');
+  await expect(tiles.nth(1)).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('End');
+  await expect(tiles.nth(2)).toBeFocused();
+  await expect(shownName).toHaveText('Kobe 3.JPG');
+  await page.keyboard.press('Home');
+  await expect(tiles.first()).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(tiles.nth(2)).toBeFocused();
+  // Once the photo beside the tiles is the one chosen, which has a component of its own: Tab before then would go to
+  // a button of the previous photo's, about to go.
+  await expect(shownName).toHaveText('Kobe 3.JPG');
+  await page.keyboard.press('Tab');
+  await expect(popup.locator('.photo-cluster-viewer-right-pane').getByRole('button', { name: 'Rotate Thumbnail' })).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(tiles.nth(2)).toBeFocused();
+
+  // Show Photo Taken Before and After of the View menu take the focus with the photo that they show: to its tile, to
+  // the pin of the photo taken elsewhere, whose popup opens, and back to the tile in the cluster's popup.
+  const clickInViewMenu = id => app.evaluate(({ Menu }, id) => Menu.getApplicationMenu().getMenuItemById(id).click(), id);
+  await clickInViewMenu('view-show-previous');
+  await expect(shownName).toHaveText('Kobe 2.JPG');
+  await expect(tiles.nth(1)).toBeFocused();
+  await clickInViewMenu('view-show-next');
+  await expect(shownName).toHaveText('Kobe 3.JPG');
+  await expect(tiles.nth(2)).toBeFocused();
+  await clickInViewMenu('view-show-next');
+  // By its photo's name, as Leaflet keeps the popup that closes for 200 ms more, while it fades out.
+  await expect(popup.locator('.photo-info-viewer-name').filter({ hasText: 'Apple Park.JPG' })).toBeVisible();
+  await expect(page.locator('.plm-leaflet-map-div-icon').filter({ hasText: '2019-03-16' })).toBeFocused();
+  await clickInViewMenu('view-show-previous');
+  await expect(shownName).toHaveText('Kobe 3.JPG');
+  await expect(tiles.nth(2)).toBeFocused();
+
+  // Escape closes the popup, and gives the focus to the cluster, from which Enter opens it again, from its first tile.
+  await page.keyboard.press('Escape');
+  await expect(popup).toHaveCount(0);
+  await expect(cluster).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(tiles).toHaveCount(3);
+  await expect(tiles.first()).toBeFocused();
+  await expect(shownName).toHaveText('Kobe 1.JPG');
 });
 /**
  * Reloads the page with its map given as window.__plmLeafletMap once it is made, and with the popups that open and
@@ -5978,11 +6062,13 @@ test('a photo of which the app can show no thumbnail says so in a glyph and a tr
   for (const thumbnail of [popup.locator('.photo-cluster-viewer-tile .photo-info-viewer-thumbnail').last(),
     popup.locator('.photo-cluster-viewer-right-pane .photo-info-viewer-thumbnail')])
     await expect.poll(() => shown(thumbnail)).toEqual(noThumbnail);
-  // A screen reader is told so in every place, by Chromium's tree, where the thumbnail of a photo tells it nothing in a
-  // row or a popup (alt="").
-  for (const thumbnail of [scan.locator('.photo-info-viewer-thumbnail'), popup.locator('.photo-cluster-viewer-tile .photo-info-viewer-thumbnail').last(),
-    popup.locator('.photo-cluster-viewer-right-pane .photo-info-viewer-thumbnail')])
+  // A screen reader is told so in a row and in a popup, by Chromium's tree, where the thumbnail of a photo tells it
+  // nothing (alt=""). A tile tells it the photo's name and shooting time, as an option of the tiles' list box, with what
+  // the tile holds hidden; the photo beside the tiles, once the tile is chosen, tells that it has no thumbnail.
+  for (const thumbnail of [scan.locator('.photo-info-viewer-thumbnail'), popup.locator('.photo-cluster-viewer-right-pane .photo-info-viewer-thumbnail')])
     expect(await accessibilityOf(thumbnail)).toEqual({ role: 'image', name: 'No thumbnail available' });
+  expect(await accessibilityOf(popup.locator('.photo-cluster-viewer-tile').last())).toEqual({ role: 'option', name: 'Scan 2.tif 2024-04-01 Mon 09:31:00' });
+  expect(await accessibilityOf(popup.locator('.photo-cluster-viewer-tile .photo-info-viewer-thumbnail').last())).toBeNull();
 });
 test('a JPEG whose EXIF thumbnail lies on its side against the photo shows the thumbnail that the app makes of the photo, upright, at High quality and at Fast', async () => {
   // Windows Photo Viewer of Windows 7 turned the pixels of Unga's photo to portrait, 2448 x 3264, at the orientation 1,

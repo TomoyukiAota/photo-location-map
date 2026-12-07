@@ -37,8 +37,8 @@ interface Thumbnail {
    * What a screen reader says of the image that says that the thumbnail is being made, or that the photo has none, as
    * the text under it says (photo-info-viewer.component.scss); for an image that cannot be loaded, what is shown in its
    * place: why, for a file whose path is too long for Windows. Null for an image of the photo, which tells a screen
-   * reader nothing in a row of the tree and in a popup, which have the photo's name beside it, and the photo's file
-   * name in a tile of a cluster's popup, which has none (the template).
+   * reader nothing: a row of the tree and a popup have the photo's name beside it, and a tile of a cluster's popup is
+   * named by its photo, with what it holds hidden from screen readers (the template).
    */
   readonly alt: string | null;
   /** What the log says about such a file. */
@@ -150,9 +150,10 @@ File path of generated thumbnail is "${thumbnailFilePath}"
  * - The template is used in the tree and in the cluster's popup. Leaflet makes a marker's popup itself, so the map
  *   makes that popup's component outside any template (src/app/map/leaflet-map/leaflet-content.service.ts).
  * - A screen reader is told nothing of the thumbnail of a photo in a row of the tree or in a popup, which have the
- *   photo's name beside it and the Open File button for what its click does, and the photo's file name in a tile, which
- *   shows no name. The image that stands in for a thumbnail being made, or for none, says so (Thumbnail.alt). The click
- *   that opens the file is the box's rather than the image's, for the reason in onThumbnailClick().
+ *   photo's name beside it and the Open File button for what its click does. The image that stands in for a thumbnail
+ *   being made, or for none, says so (Thumbnail.alt). The click that opens the file is the box's rather than the
+ *   image's, for the reason in onThumbnailClick(). A tile is an option of the cluster's list box, which names it by its
+ *   photo's name and shooting time (PhotoClusterViewerComponent), and what the tile holds is hidden from screen readers.
  * - Nothing that has to last is kept here: how far the thumbnail is turned is in ThumbnailRotationService, the
  *   thumbnail of a HEIF photo in HeifThumbnailService, that which the app makes of a JPEG or PNG photo, or of a CR3
  *   photo at High quality, in JpegPngThumbnailService, the JPEG that the camera wrote in a CR3 photo, shown as it is,

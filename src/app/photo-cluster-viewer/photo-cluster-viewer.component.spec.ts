@@ -111,6 +111,121 @@ describe('PhotoClusterViewerComponent', () => {
     expect(tiles()).toEqual(tilesBefore);
   });
 
+  describe('for the keyboard and screen readers', () => {
+    const pane = () => element.querySelector<HTMLElement>('.photo-cluster-viewer-left-pane');
+    const shownTime = () => shownPhoto().querySelector('.photo-info-viewer-date-time-taken').textContent;
+    /** Presses `key` on what has the focus, and gives the event, which tells whether the viewer took the key. */
+    const press = async (key: string, modifiers: KeyboardEventInit = {}) => {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...modifiers });
+      document.activeElement.dispatchEvent(event);
+      await fixture.whenStable();
+      return event;
+    };
+    /** Seven photos, taken at 1 o'clock to 7, whose tiles are in three rows: three, three and one. */
+    const showSevenPhotos = async () => {
+      fixture.componentRef.setInput('photos', [1, 2, 3, 4, 5, 6, 7].map(hour => photo(`${hour}.jpg`, hour)));
+      await fixture.whenStable();
+      fixture.componentInstance.focusChosenTile();
+    };
+    const focusedTile = () => tiles().indexOf(document.activeElement as HTMLElement);
+    const chosenTile = () => tiles().indexOf(selectedTiles()[0]);
+
+    it('is a list box of the photos, each named by its photo\'s name and shooting time, with the chosen one selected and alone in the order of Tab', () => {
+      expect(pane().getAttribute('role')).toBe('listbox');
+      expect(pane().getAttribute('aria-label')).toBe('Choose a photo');
+      expect(tiles().map(tile => tile.getAttribute('role'))).toEqual(['option', 'option', 'option']);
+      expect(tiles().map(tile => tile.getAttribute('aria-label'))).toEqual([
+        'early.jpg 2019-03-16 Sat 08:00:00', 'noon.jpg 2019-03-16 Sat 12:00:00', 'late.jpg 2019-03-16 Sat 20:00:00',
+      ]);
+      expect(tiles().map(tile => tile.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false']);
+      expect(tiles().map(tile => tile.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
+      // What a tile holds is hidden, as the tile's name says it, and its small button is not in the order of Tab.
+      expect(tiles().map(tile => tile.querySelector(':scope > div').getAttribute('aria-hidden'))).toEqual(['true', 'true', 'true']);
+      expect(tiles()[0].querySelector('.photo-info-viewer-rotate-button-in-thumbnail-container').getAttribute('tabindex')).toBe('-1');
+    });
+
+    it('names a tile by its photo\'s path where another photo of the cluster has the same name, and by the name alone without a shooting time', async () => {
+      const inFolder = (folder: string, hour: number) => Object.assign(photo('IMG_0001.JPG', hour), { path: `/photos/${folder}/IMG_0001.JPG` });
+      fixture.componentRef.setInput('photos', [inFolder('a', 9), inFolder('b', 10), photo('drawing.png')]);
+      await fixture.whenStable();
+
+      expect(tiles().map(tile => tile.getAttribute('aria-label'))).toEqual([
+        '/photos/a/IMG_0001.JPG 2019-03-16 Sat 09:00:00', '/photos/b/IMG_0001.JPG 2019-03-16 Sat 10:00:00', 'drawing.png',
+      ]);
+    });
+
+    it('gives the focus to the chosen tile when it is asked, as the map does when the popup opens from a click or Enter', async () => {
+      tiles()[1].click();
+      await fixture.whenStable();
+
+      fixture.componentInstance.focusChosenTile();
+
+      expect(document.activeElement).toBe(tiles()[1]);
+    });
+
+    it('goes from tile to tile with the arrows as the tiles are laid out, and with Home and End, choosing the tile that the focus comes to', async () => {
+      await showSevenPhotos();
+      expect(focusedTile()).toBe(0);
+
+      const steps: [string, number][] = [
+        ['ArrowRight', 1], ['ArrowDown', 4],
+        // To the last tile, where the row below is shorter.
+        ['ArrowDown', 6], ['ArrowDown', 6],
+        ['ArrowUp', 3], ['ArrowLeft', 2], ['End', 6], ['Home', 0],
+        // Nowhere past the first tile.
+        ['ArrowLeft', 0], ['ArrowUp', 0],
+      ];
+      for (const [key, tile] of steps) {
+        const event = await press(key);
+        expect({ key, focused: focusedTile(), chosen: chosenTile(), taken: event.defaultPrevented }).toEqual({ key, focused: tile, chosen: tile, taken: true });
+      }
+      await press('End');
+      expect(shownName()).toBe('7.jpg');
+      expect(tiles().map(tile => tile.getAttribute('tabindex'))).toEqual(['-1', '-1', '-1', '-1', '-1', '-1', '0']);
+      expect(tiles()[6].getAttribute('aria-selected')).toBe('true');
+      expect(shownTime()).toBe('2019-03-16 Sat 07:00:00');
+    });
+
+    it('goes the other way with Left and Right where the tiles are laid out from right to left', async () => {
+      await showSevenPhotos();
+      pane().style.direction = 'rtl';
+
+      await press('ArrowLeft');
+      expect(chosenTile()).toBe(1);
+      await press('ArrowRight');
+      expect(chosenTile()).toBe(0);
+      await press('ArrowRight');
+      expect(chosenTile()).toBe(0);
+    });
+
+    it('leaves to the menus a key with Cmd, Ctrl or Alt, as Show Photo Taken Before and After take Cmd or Ctrl with an arrow, and a key that it does not take', async () => {
+      await showSevenPhotos();
+
+      for (const modifiers of [{ metaKey: true }, { ctrlKey: true }, { altKey: true }]) {
+        const event = await press('ArrowRight', modifiers);
+        expect(event.defaultPrevented).toBe(false);
+      }
+      expect((await press('a')).defaultPrevented).toBe(false);
+      expect((await press('Enter')).defaultPrevented).toBe(false);
+      expect(chosenTile()).toBe(0);
+      expect(focusedTile()).toBe(0);
+    });
+
+    it('closes the popup with Escape, which goes no further, as the map\'s full screen takes Escape from the window', async () => {
+      const dismiss = vi.fn();
+      fixture.componentRef.setInput('dismiss', dismiss);
+      const heardByWindow = vi.fn();
+      window.addEventListener('keydown', heardByWindow);
+      fixture.componentInstance.focusChosenTile();
+
+      await press('Escape');
+
+      window.removeEventListener('keydown', heardByWindow);
+      expect(dismiss).toHaveBeenCalledTimes(1);
+      expect(heardByWindow).not.toHaveBeenCalled();
+    });
+  });
+
   it('chooses the tile of the photo that it is given to choose, as for a photo revealed on the map, until it is given none', async () => {
     const photos = [photo('late.jpg', 20), photo('early.jpg', 8), photo('noon.jpg', 12)];
     fixture.componentRef.setInput('photos', photos);

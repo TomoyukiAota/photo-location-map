@@ -7,11 +7,14 @@
   {{ texts.unavailable }}
 } @else if (place() === 'leaflet-map-tile') {
   <!--
-    A tile of a cluster's popup, which a click on it chooses, on its thumbnail too. It shows no name of its photo, so
-    its thumbnail tells a screen reader the photo's file name, unless it says what stands in for the thumbnail.
+    A tile of a cluster's popup, which a click on it chooses, on its thumbnail too. The tile is an option of the
+    cluster's list box, named by its photo's name and shooting time (PhotoClusterViewerComponent), so what it holds is
+    hidden from screen readers: Chromium would keep it under the option, as an image and texts. The small button that
+    turns the thumbnail shows only while the pointer is over the thumbnail, and is not in the order of Tab either; the
+    image of a photo has alt="", as in a row and a popup.
   -->
   @let shownThumbnail = thumbnail();
-  <div>
+  <div aria-hidden="true">
     <div class="photo-info-viewer-thumbnail-container">
       <img class="photo-info-viewer-thumbnail"
            loading="lazy"
@@ -20,11 +23,12 @@
            [class.photo-info-viewer-generating-thumbnail]="shownThumbnail.kind === 'generating'"
            [class.photo-info-viewer-fade-in-after-thumbnail-generation]="fadesInAfterGeneration()"
            [src]="shownThumbnail.src"
-           [attr.alt]="shownThumbnail.alt ?? shownPhoto.name"
+           [attr.alt]="shownThumbnail.alt ?? ''"
            [style.transform]="thumbnailTransform()"
            (error)="onThumbnailError(shownThumbnail.src)">
       <button class="photo-info-viewer-rotate-button-in-thumbnail-container"
               type="button"
+              tabindex="-1"
               (click)="onRotateButtonClick($event)">
         <img class="photo-info-viewer-button-icon"
              [src]="icons.rotate"
