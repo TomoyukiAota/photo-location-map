@@ -2930,7 +2930,10 @@ test('the keyboard opens a cluster\'s popup with Enter and goes through its tile
   await openFolderWithPicker(folder);
   await expect(page.locator('app-loaded-files-status-bar')).toContainText('4 files have location data.');
   const cluster = page.locator('.marker-cluster');
-  const popup = page.locator('.leaflet-popup');
+  // The popup open, which is the last in its pane: Leaflet keeps a popup that closes for 200 ms more, while it fades
+  // out, and the cluster's popup that opens again after a photo elsewhere may have another viewer of the same photos,
+  // as their cluster is made anew when they go back among the others.
+  const popup = page.locator('.leaflet-popup').last();
   const tiles = popup.locator('.photo-cluster-viewer-tile');
   const shownName = popup.locator('.photo-cluster-viewer-right-pane .photo-info-viewer-name');
 
@@ -2980,8 +2983,7 @@ test('the keyboard opens a cluster\'s popup with Enter and goes through its tile
   await expect(shownName).toHaveText('Kobe 3.JPG');
   await expect(tiles.nth(2)).toBeFocused();
   await clickInViewMenu('view-show-next');
-  // By its photo's name, as Leaflet keeps the popup that closes for 200 ms more, while it fades out.
-  await expect(popup.locator('.photo-info-viewer-name').filter({ hasText: 'Apple Park.JPG' })).toBeVisible();
+  await expect(popup.locator('.photo-info-viewer-name')).toHaveText('Apple Park.JPG');
   await expect(page.locator('.plm-leaflet-map-div-icon').filter({ hasText: '2019-03-16' })).toBeFocused();
   await clickInViewMenu('view-show-previous');
   await expect(shownName).toHaveText('Kobe 3.JPG');
