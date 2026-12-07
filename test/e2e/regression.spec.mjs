@@ -3758,6 +3758,12 @@ test('a photo\'s information, in the tree and in a popup of the map, opens the p
   await expect(inTree.locator('.photo-info-viewer-lower-div')).toHaveCSS('opacity', '0');
   await thumbnailInTree.hover();
   await expect(inTree.locator('.photo-info-viewer-lower-div')).toHaveCSS('opacity', '1');
+  // A screen reader hears the row as the photo's name and shooting time, without the names of its four buttons, which
+  // are a group that Chromium leaves out of the name that it gives the row from what the row holds. Nothing comes
+  // before the checkbox: the room that lines it up with a folder's checkbox is an empty span, out of Chromium's tree.
+  await expect.poll(() => accessibilityOf(row)).toEqual({ role: 'treeitem', name: 'IMG_4676.JPG 2017-12-16 Sat 20:11:22' });
+  expect(await accessibilityOf(inTree.locator('.photo-info-viewer-lower-div'))).toEqual({ role: 'group', name: '' });
+  expect(await accessibilityOf(row.locator('app-dir-tree-view-checkbox-and-name > :first-child'))).toBeNull();
   // A screen reader is told nothing of the thumbnail, as the photo's name is beside it and the Open File button opens
   // the photo too: Chromium leaves the image out of its tree. Only a click on the image opens the photo, not one on the
   // room around it in its box, whose listener the image's click reaches (onThumbnailClick()), which the commands below
@@ -5983,6 +5989,8 @@ test('a photo of which the app can show no thumbnail says so in a glyph and a tr
   for (const thumbnail of [scan.locator('.photo-info-viewer-thumbnail'), popup.locator('.photo-cluster-viewer-tile .photo-info-viewer-thumbnail').last(),
     popup.locator('.photo-cluster-viewer-right-pane .photo-info-viewer-thumbnail')])
     expect(await accessibilityOf(thumbnail)).toEqual({ role: 'image', name: 'No thumbnail available' });
+  // The row's name says it too, between the photo's name and its shooting time, without the names of its buttons.
+  expect(await accessibilityOf(scan)).toEqual({ role: 'treeitem', name: 'Scan 1.tif No thumbnail available 2024-04-01 Mon 09:30:00' });
 });
 test('a JPEG whose EXIF thumbnail lies on its side against the photo shows the thumbnail that the app makes of the photo, upright, at High quality and at Fast', async () => {
   // Windows Photo Viewer of Windows 7 turned the pixels of Unga's photo to portrait, 2448 x 3264, at the orientation 1,

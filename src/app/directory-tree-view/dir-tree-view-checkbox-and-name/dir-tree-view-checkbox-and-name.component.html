@@ -1,11 +1,15 @@
 <!-- The name is in a bdi element, as in the tree's template, whose comment says why. -->
 @let shownNode = node();
 @if (shownNode.isSelectable && !nearView.isNear()) {
-  <!-- Until the row is near what is shown: the room of the disabled button and the checkbox below. -->
+  <!-- Until the row is near what is shown: the room that the span and the checkbox below take. -->
   <span class="room-of-checkbox"></span>
   <bdi class="name-beside-room-of-checkbox">{{ shownNode.name }}</bdi>
 } @else {
-  <button mat-icon-button disabled></button> <!-- Adjust space to align with tree expand button (which look like > or v) -->
+  <!--
+    The room of a folder's expand button, so that the checkbox lines up with a folder's: an empty span, which screen
+    readers pass by, where a disabled button was read as a button without a name in every row.
+  -->
+  <span class="room-of-button"></span>
   @if (shownNode.isSelectable) {
     <mat-checkbox [checked]="selection.stateOf(shownNode)() === 'selected'"
                   (change)="toggled.emit()">
