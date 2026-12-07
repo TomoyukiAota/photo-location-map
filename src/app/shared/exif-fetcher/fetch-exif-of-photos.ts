@@ -1,21 +1,21 @@
-import { bridge } from '../../../../../src-shared/bridge/plm-bridge.js';
-import { ExifReadOutput, ExifReadResult, ExifThumbnailRead } from '../../../../../src-shared/exif/exif-read-result.js';
-import { getRotatedSize } from '../../../../../src-shared/exif/rotated-size.js';
-import type { FrameSize } from '../../../../../src-shared/jpeg/jpeg-segments.js';
-import { Logger } from '../../../../../src-shared/log/logger.js';
-import { exifThumbnailUrl } from '../../../../../src-shared/main-window-schemes.js';
-import { DateTimeOriginal } from '../../model/date-time-original.js';
-import { Dimensions } from '../../model/dimensions.model.js';
-import { Exif } from '../../model/exif.model.js';
-import { GpsInfo } from '../../model/gps-info.model.js';
-import { LatLng } from '../../model/lat-lng.model.js';
-import { Thumbnail } from '../../model/thumbnail.model.js';
-import { rotateImage } from '../../image-rotation.js';
-import { addExifFileTime, exifPerfStats } from '../exif-perf-stats.js';
-import { ExifReadError, exifReadFailures } from '../exif-read-failures.js';
+import { bridge } from '../../../../src-shared/bridge/plm-bridge.js';
+import { ExifReadOutput, ExifReadResult, ExifThumbnailRead } from '../../../../src-shared/exif/exif-read-result.js';
+import { getRotatedSize } from '../../../../src-shared/exif/rotated-size.js';
+import type { FrameSize } from '../../../../src-shared/jpeg/jpeg-segments.js';
+import { Logger } from '../../../../src-shared/log/logger.js';
+import { exifThumbnailUrl } from '../../../../src-shared/main-window-schemes.js';
+import { DateTimeOriginal } from '../model/date-time-original.js';
+import { Dimensions } from '../model/dimensions.model.js';
+import { Exif } from '../model/exif.model.js';
+import { GpsInfo } from '../model/gps-info.model.js';
+import { LatLng } from '../model/lat-lng.model.js';
+import { Thumbnail } from '../model/thumbnail.model.js';
+import { rotateImage } from '../image-rotation.js';
+import { addExifFileTime, exifPerfStats } from './exif-perf-stats.js';
+import { ExifReadError, exifReadFailures } from './exif-read-failures.js';
 
-// exifr runs in the main process (src-main/exif/read-exif.ts), which also finds what the embedded thumbnail is.
-// With exifr in the renderer process, 1) it is slower, and 2) loading files fails when many files are loaded.
+// The main process reads the photos (src-main/exif/read-exif.ts), and finds what the embedded thumbnail is. When the
+// renderer read them with exifr, 1) it was slower, and 2) loading files failed when many files were loaded.
 // One request for photos of a folder, which the main process takes from the cache of what it read of them where they
 // have not changed since (src-main/exif/photo-data-cache.ts).
 async function readPhotosInMainProcess(filePaths: string[], lastOfFolder: boolean): Promise<ExifReadResult[]> {
@@ -53,7 +53,7 @@ export async function fetchExifOfPhotos(photos: readonly PhotoToRead[], lastOfFo
     results = await readPhotosInMainProcess(photos.map(photo => photo.path), lastOfFolder);
   } catch (error) {
     for (const photo of photos) {
-      Logger.info(`[using exifr] Failed to fetch EXIF from ${photo.path}`, error);
+      Logger.info(`[EXIF] Failed to fetch EXIF from ${photo.path}`, error);
       exifReadFailures.add('read-failed', error);
       addExifFileTime(photo.path, performance.now() - startMs);
     }
@@ -65,22 +65,22 @@ export async function fetchExifOfPhotos(photos: readonly PhotoToRead[], lastOfFo
 }
 
 /** The photo's Exif, as fetchExifOfPhotos() gives it, for one photo, not all of its folder's. */
-export async function fetchExifUsingExifr(filePath: string, modifiedMs: number): Promise<Exif> {
+export async function fetchExifOfPhoto(filePath: string, modifiedMs: number): Promise<Exif> {
   return (await fetchExifOfPhotos([{ path: filePath, modifiedMs }], false))[0];
 }
 
 /** The Exif of what the main process read of the photo at `filePath`; null where it read none, counted by why. */
 function exifOf(result: ExifReadResult, filePath: string, modifiedMs: number): Promise<Exif> {
   return Promise.resolve(result)
-    .then(exifrReadOf)
+    .then(exifReadOf)
     .catch(error => {
-      Logger.info(`[using exifr] Failed to fetch EXIF from ${filePath}`, error);
+      Logger.info(`[EXIF] Failed to fetch EXIF from ${filePath}`, error);
       exifReadFailures.add('read-failed', error instanceof ExifReadError ? error.description : error);
       return null;
     })
-    .then(async read => await createExifFromExifrParseOutput(read, filePath, modifiedMs))
+    .then(async read => await createExif(read, filePath, modifiedMs))
     .catch(error => {
-      Logger.info(`[using exifr] Failed to create Exif class instance of ${filePath}`, error);
+      Logger.info(`[EXIF] Failed to create Exif class instance of ${filePath}`, error);
       if (error instanceof ExifReadError)
         exifReadFailures.add(error.status, error.description);
       else
@@ -89,7 +89,7 @@ function exifOf(result: ExifReadResult, filePath: string, modifiedMs: number): P
     });
 }
 
-interface ExifrRead {
+interface ExifRead {
   output: ExifReadOutput;
   /** The size of a JPEG's frame, as stored, which the main process read; null for another file. */
   frame: FrameSize | null;
@@ -97,8 +97,8 @@ interface ExifrRead {
   thumbnailError?: string;
 }
 
-/** The parsed EXIF, or null for a photo without EXIF. Throws, as exifr.parse did, when parsing failed. */
-function exifrReadOf(result: ExifReadResult): ExifrRead | null {
+/** What the main process read, or null for a photo without EXIF. Throws where it could not read the photo. */
+function exifReadOf(result: ExifReadResult): ExifRead | null {
   if (result.parse === 'failed')
     throw new ExifReadError('read-failed', result.error);
 
@@ -108,58 +108,58 @@ function exifrReadOf(result: ExifReadResult): ExifrRead | null {
 }
 
 /**
- * The app's Exif of what the main process read with exifr: the date, the size as shown, the location, the camera's make
+ * The app's Exif of what the main process read: the date, the size as shown, the location, the camera's make
  * and the thumbnail. Null when nothing was read.
  */
-async function createExifFromExifrParseOutput(read: ExifrRead | null, filePath: string, modifiedMs: number): Promise<Exif> {
+async function createExif(read: ExifRead | null, filePath: string, modifiedMs: number): Promise<Exif> {
   if (!read)
     return null;
 
-  const exifrParseOutput = read.output;
+  const output = read.output;
   const exif = new Exif();
 
-  if (exifrParseOutput.DateTimeOriginal) {
-    exif.dateTimeOriginal = new DateTimeOriginal(exifrParseOutput.DateTimeOriginal);
+  if (output.DateTimeOriginal) {
+    exif.dateTimeOriginal = new DateTimeOriginal(output.DateTimeOriginal);
   }
 
   // The size of the pixels: a JPEG's frame's, or else the size that the EXIF data give, which an app that turned the
-  // pixels may have left as it was (isExifThumbnailOnItsSide in ../../exif-thumbnail-on-its-side.ts).
-  const { ExifImageWidth, ExifImageHeight } = exifrParseOutput;
+  // pixels may have left as it was (isExifThumbnailOnItsSide in ../exif-thumbnail-on-its-side.ts).
+  const { ExifImageWidth, ExifImageHeight } = output;
   const storedSize = read.frame ?? (ExifImageWidth && ExifImageHeight ? { width: ExifImageWidth, height: ExifImageHeight } : null);
   if (storedSize) {
-    const rotatedSize = getRotatedSize(storedSize.width, storedSize.height, exifrParseOutput.Orientation);
+    const rotatedSize = getRotatedSize(storedSize.width, storedSize.height, output.Orientation);
     exif.imageDimensions = new Dimensions(rotatedSize.width, rotatedSize.height);
   }
 
-  if (LatLng.isLocation(exifrParseOutput.latitude, exifrParseOutput.longitude)) {
+  if (LatLng.isLocation(output.latitude, output.longitude)) {
     const gpsInfo = new GpsInfo();
-    gpsInfo.latLng = new LatLng(exifrParseOutput.latitude, exifrParseOutput.longitude);
+    gpsInfo.latLng = new LatLng(output.latitude, output.longitude);
     exif.gpsInfo = gpsInfo;
   }
 
-  if (typeof exifrParseOutput.Make === 'string' && exifrParseOutput.Make.trim()) {
-    exif.cameraMake = exifrParseOutput.Make.trim();
+  if (typeof output.Make === 'string' && output.Make.trim()) {
+    exif.cameraMake = output.Make.trim();
   }
 
-  // TL;DR: A thumbnail that exifr could not extract leaves the photo without a thumbnail of its EXIF data, as a photo
-  // whose EXIF data have none, and with the rest of them, its date and its location among them.
+  // TL;DR: A thumbnail that the main process could not extract leaves the photo without a thumbnail of its EXIF data,
+  // as a photo whose EXIF data have none, and with the rest of them, its date and its location among them.
   // Details:
   // - The photo had no Exif at all, as when the renderer extracted the thumbnail and exifr threw, so a photo with a
   //   location was not on the map, though exifr had read the location.
-  // - exifr 7.1.3 throws "RangeError: Offset is outside the bounds of the DataView" for a JPEG whose EXIF data link to
-  //   the thumbnail past their end: it reads the directories where they are when it parses the file, but looks for them
-  //   in its first 64 KB when it extracts the thumbnail. It threw so for nearly every TIFF file too, whose directories
-  //   come after the pixels as libtiff and ImageIO write them: the main process reads a TIFF file's thumbnail itself
-  //   (src-main/tiff/tiff-file.ts).
+  // - exifr 7.1.3, which the app used until December 2026, threw "RangeError: Offset is outside the bounds of the
+  //   DataView" for a JPEG whose EXIF data link to the thumbnail past their end: it read the directories where they are
+  //   when it parsed the file, but looked for them in its first 64 KB when it extracted the thumbnail. It threw so for
+  //   nearly every TIFF file too, whose directories come after the pixels as libtiff and ImageIO write them: the main
+  //   process reads a TIFF file's thumbnail itself (src-main/tiff/tiff-file.ts).
   if (read.thumbnailError) {
-    Logger.info(`[using exifr] The thumbnail of "${filePath}" could not be extracted, so the photo is shown as one without it.`,
+    Logger.info(`[EXIF] The thumbnail of "${filePath}" could not be extracted, so the photo is shown as one without it.`,
       read.thumbnailError);
     exifReadFailures.add('extract-failed', read.thumbnailError);
     return exif;
   }
 
   if (read.thumbnail) {
-    const orientation = exifrParseOutput.Orientation ?? 1;   // If orientation is not available, assume 1, and display thumbnail.
+    const orientation = output.Orientation ?? 1;   // If orientation is not available, assume 1, and display thumbnail.
     const rotateStartMs = performance.now();
     exif.thumbnail = await createThumbnail(read.thumbnail, orientation, filePath, modifiedMs);
     exifPerfStats.rotateMs += performance.now() - rotateStartMs;
@@ -199,7 +199,7 @@ async function createExifFromExifrParseOutput(read: ExifrRead | null, filePath: 
  */
 async function createThumbnail(read: ExifThumbnailRead, orientation: number, filePath: string, modifiedMs: number): Promise<Thumbnail> {
   if (read.kind === 'cut-short') {
-    Logger.info(`[using exifr] The thumbnail of "${filePath}" is cut short, so the photo is shown as one without it.`);
+    Logger.info(`[EXIF] The thumbnail of "${filePath}" is cut short, so the photo is shown as one without it.`);
     exifReadFailures.add('thumbnail-cut-short');
     return null;
   }
@@ -212,7 +212,7 @@ async function createThumbnail(read: ExifThumbnailRead, orientation: number, fil
   const thumbnail = rotateImage(dataUrl, orientation)
     .then(rotatedImage => new Thumbnail(rotatedImage.objectUrl, rotatedImage.dimensions))
     .catch((errorEvent: ErrorEvent) => {
-      Logger.info(`[using exifr] Failed to rotate the thumbnail of "${filePath}". ErrorEvent: `, errorEvent);
+      Logger.info(`[EXIF] Failed to rotate the thumbnail of "${filePath}". ErrorEvent: `, errorEvent);
       exifReadFailures.add('rotate-failed', errorEvent);
       return null;
     });

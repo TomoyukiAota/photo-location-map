@@ -501,7 +501,7 @@ function jpegFrameSizeOf(jpeg) {
 
 /**
  * An image as a band of a multispectral camera of a drone, smaller than MicaSense's of 1280 × 960: grey of 16 bits, of
- * 150 KB, so that the directories after it are past the first 64 KB of the file, which exifr reads first.
+ * 150 KB, so that the directories after it are past the first 64 KB of the file, which exifr read first.
  * @returns {TiffImageSpec}
  */
 export function multispectralBand() {

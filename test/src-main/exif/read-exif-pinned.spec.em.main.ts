@@ -69,9 +69,9 @@ const madeTiffs: Record<string, () => Uint8Array> = {
 const twoDigits = (value: number) => String(value).padStart(2, '0');
 
 /**
- * `date` as its time on the clock of the local time zone. exifr makes a Date of the EXIF data's date and time in the
- * local time zone, so that this is the same in every time zone, whereas the Date itself is not: the runners of CI are
- * in UTC, and the owner's computer is in JST.
+ * `date` as its time on the clock of the local time zone. readExif() makes a Date of the EXIF data's date and time in
+ * the local time zone, as exifr made it, so that this is the same in every time zone, whereas the Date itself is not:
+ * the runners of CI are in UTC, and the owner's computer is in JST.
  */
 function localClockOf(date: Date): string {
   return `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())} `

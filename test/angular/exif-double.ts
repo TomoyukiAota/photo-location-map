@@ -12,6 +12,6 @@ export function fetchExifOfPhotos(_photos: readonly PhotoToRead[], _lastOfFolder
   throw new Error('EXIF decoding requires the real Electron test environment');
 }
 
-export function fetchExifUsingExifr(_filePath: string, _modifiedMs: number): Promise<Exif> {
+export function fetchExifOfPhoto(_filePath: string, _modifiedMs: number): Promise<Exif> {
   throw new Error('EXIF decoding requires the real Electron test environment');
 }

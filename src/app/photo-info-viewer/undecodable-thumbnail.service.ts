@@ -9,7 +9,7 @@ import { Thumbnail } from '../shared/model/thumbnail.model';
  * themselves, which a viewer does for one whose thumbnail cannot be made, that the page could not decode either: the
  * viewers show the image that says that the photo has no thumbnail in their place.
  * TL;DR: Found as the error of a viewer's img element, once it shows the thumbnail, as nothing decodes the thumbnails
- * while a folder opens (createThumbnail() in src/app/shared/exif-fetcher/using-exifr/fetch-exif-using-exifr.ts). Kept
+ * while a folder opens (createThumbnail() in src/app/shared/exif-fetcher/fetch-exif-of-photos.ts). Kept
  * here, apart from the viewers, so that a viewer made again for the photo, as a row of the tree is when its folder is
  * expanded again, shows what it shows for a photo without one at once.
  * Details:
