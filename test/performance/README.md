@@ -103,6 +103,28 @@ prints for each trial, and as medians at the end:
 | `processMb` | The working set of the page's process then, which Electron reports. Most of it is the thumbnails. |
 | `heapAfterRowsAgainMb` | The heap after the rows were made again three times: more than `heapMb` by much is a leak. |
 
+## The tiles of a cluster's popup
+
+`cluster-tiles.mjs` is a measurement of its own too, for a change to the tiles of a cluster's popup. The popup of a
+cluster whose photos were taken at one place, which no zoom splits, has a tile, and so a viewer of the photo, for
+each of them, made all at once: thousands for a large cluster.
+
+```sh
+mise exec -- node test/performance/cluster-tiles.mjs --app before=<build> --app now=checkout --photos 2000 --trials 5
+```
+
+`<build>` is as for `tree-rows.mjs`. The script makes a folder of that many copies of one JPEG of the fixtures, which
+are one cluster, opens it in each build in turn, opens the cluster's popup, and prints for each trial, and as medians
+at the end:
+
+| Figure | What it is |
+| --- | --- |
+| `openMs` | From the click on the cluster to the frame after the popup has all its tiles. |
+| `clickMs` | From a click on the tile after the chosen one to the frame after it shows as chosen: what every other tile costs a change of the choice. |
+| `keyMs` | The same from Right on the chosen tile, in a build whose tiles take the keys (since 2026-12-07). |
+| `popupHeapMb`, `popupNodes`, `popupListeners` | What the open popup adds to the page's JavaScript heap after a garbage collection, and to its nodes and event listeners. |
+| `heapMb`, `nodes`, `listeners` | The page's, with the popup open. |
+
 ## Results
 
 `run.mjs` writes `series.json` (the host, the builds with a hash of their code, the workloads, the viewer) and one
