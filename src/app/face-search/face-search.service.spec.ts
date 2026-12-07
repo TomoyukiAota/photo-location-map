@@ -47,6 +47,12 @@ describe('FaceSearchService', () => {
   let watchTiff: Mock<(path: string) => boolean>;
   /** The photos whose thumbnails `watch` was asked for, each once, in the order that they were first asked for. */
   const askedFor = (watch: Mock) => [...new Set(watch.mock.calls.map(([path]) => path))];
+  /** Reads and decodes the JPEG that the camera wrote in a CR3 photo, which gives the image of `cr3Jpeg`. */
+  let decodeCr3Jpeg: Mock<(path: string) => Promise<FakeImage | null>>;
+  /** What the fake decoder gives as the address of the JPEG of a CR3 photo's camera, which has none. */
+  const cr3Jpeg = (path: string) => `cr3-jpeg:${path}`;
+  /** The CR3 photos that hold no JPEG that the page decodes. */
+  let withoutCr3Jpeg: Set<string>;
 
   /** A photo with a location, of the file's extension, with an EXIF thumbnail when `exifThumbnail` is given. */
   function photo(path: string, exifThumbnail?: string): Photo {
@@ -70,6 +76,14 @@ describe('FaceSearchService', () => {
     notMade = new Set();
     watchHeif = vi.fn();
     watchTiff = vi.fn((path: string) => !notMade.has(path));
+    withoutCr3Jpeg = new Set();
+    decodeCr3Jpeg = vi.fn(async (path: string) => {
+      const url = cr3Jpeg(path);
+      await decodingHeld.get(url);
+      if (undecodable.has(url))
+        throw new Error('The image cannot be decoded.');
+      return withoutCr3Jpeg.has(path) ? null : { url, close: () => {} };
+    });
     close = vi.fn();
     // A dialog that says it has closed once it is closed, as MatDialog's does.
     open = vi.fn(() => {
@@ -89,12 +103,15 @@ describe('FaceSearchService', () => {
         { provide: FaceDetectorService, useValue: { score } },
         {
           provide: FaceSearchImageDecoder,
-          useValue: { decode: async (url: string) => {
-            await decodingHeld.get(url);
-            if (undecodable.has(url))
-              throw new Error('The image cannot be decoded.');
-            return { url, close: () => {} };
-          } },
+          useValue: {
+            decode: async (url: string) => {
+              await decodingHeld.get(url);
+              if (undecodable.has(url))
+                throw new Error('The image cannot be decoded.');
+              return { url, close: () => {} };
+            },
+            decodeCr3Jpeg,
+          },
         },
         {
           provide: HeifThumbnailService,
@@ -311,6 +328,69 @@ describe('FaceSearchService', () => {
     expect(score).not.toHaveBeenCalled();
     expect(select).not.toHaveBeenCalled();
     expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it('looks at a CR3 photo in the JPEG that its camera wrote in it, in its turn, without asking for a thumbnail of it', async () => {
+    const [cr3, jpeg, other] = [photo('/trip/a.CR3'), photo('/trip/b.jpg'), photo('/trip/c.cr3')];
+    scores.set(cr3Jpeg(cr3.path), 0.9).set(photoFileUrl(jpeg.path), 0.1).set(cr3Jpeg(other.path), 0.2);
+    selectPhotos([cr3, jpeg, other]);
+
+    await service.narrowDownSelectedPhotos();
+
+    // In the order of the selection, as the JPEG is there to be read: not after the photos that wait for thumbnails.
+    expect(score.mock.calls.map(([image]) => image.url)).toEqual([cr3Jpeg(cr3.path), photoFileUrl(jpeg.path), cr3Jpeg(other.path)]);
+    expect(decodeCr3Jpeg.mock.calls).toEqual([[cr3.path], [other.path]]);
+    // The same JPEG at either quality, whatever thumbnail the app makes of the photo.
+    expect(watchTiff).not.toHaveBeenCalled();
+    expect(watchHeif).not.toHaveBeenCalled();
+    expect(select).toHaveBeenCalledWith([cr3.path]);
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it('cannot look at a CR3 photo without a JPEG of its camera that the page decodes, and looks at it again the next time', async () => {
+    const [jpeg, withoutJpeg, broken] = [photo('/trip/a.jpg'), photo('/trip/b.CR3'), photo('/trip/c.CR3')];
+    scores.set(photoFileUrl(jpeg.path), 0.9).set(cr3Jpeg(withoutJpeg.path), 0.9).set(cr3Jpeg(broken.path), 0.1);
+    withoutCr3Jpeg.add(withoutJpeg.path);
+    undecodable.add(cr3Jpeg(broken.path));
+    selectPhotos([jpeg, withoutJpeg, broken]);
+
+    await service.narrowDownSelectedPhotos();
+
+    expect(score.mock.calls.map(([image]) => image.url)).toEqual([photoFileUrl(jpeg.path)]);
+    expect(select).toHaveBeenCalledWith([jpeg.path]);
+    expect(state()).toEqual({ kind: 'notLookedAt', count: 2 });
+
+    // The file was being copied, say.
+    withoutCr3Jpeg.clear();
+    undecodable.clear();
+    await service.narrowDownSelectedPhotos();
+    expect(decodeCr3Jpeg).toHaveBeenCalledTimes(4);
+    expect(select).toHaveBeenLastCalledWith([jpeg.path, withoutJpeg.path]);
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads the JPEGs of the CR3 photos as it comes to them, two at a time, not those of every selected photo at once', async () => {
+    const cr3s = ['a', 'b', 'c', 'd', 'e'].map(name => photo(`/trip/${name}.CR3`));
+    const releases = new Map<string, () => void>();
+    cr3s.forEach(each => {
+      scores.set(cr3Jpeg(each.path), 0.1);
+      decodingHeld.set(cr3Jpeg(each.path), new Promise<void>(resolve => releases.set(each.path, resolve)));
+    });
+    selectPhotos(cr3s);
+
+    const searching = service.narrowDownSelectedPhotos();
+    await vi.waitFor(() => expect(decodeCr3Jpeg).toHaveBeenCalledTimes(2));
+    // However long the first two take to be read.
+    await new Promise(resolve => setTimeout(resolve, 100));
+    expect(decodeCr3Jpeg.mock.calls).toEqual([[cr3s[0].path], [cr3s[1].path]]);
+    releases.get(cr3s[1].path)();
+    await vi.waitFor(() => expect(decodeCr3Jpeg).toHaveBeenCalledTimes(3));
+    expect(decodeCr3Jpeg).toHaveBeenLastCalledWith(cr3s[2].path);
+    releases.forEach(release => release());
+    await searching;
+
+    expect(decodeCr3Jpeg.mock.calls.map(([path]) => path)).toEqual(cr3s.map(each => each.path));
+    expect(score).toHaveBeenCalledTimes(5);
   });
 
   it('waits for the thumbnail that the app makes of a HEIF photo, and looks at it once it is made', async () => {

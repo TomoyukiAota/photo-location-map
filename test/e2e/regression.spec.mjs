@@ -16,6 +16,7 @@ import { jpegWithUndecodableExifThumbnail } from '../test-util/jpeg-with-undecod
 import { jpegWithCutShortExifThumbnail } from '../test-util/jpeg-with-cut-short-exif-thumbnail.mjs';
 import { jpegWithSwappedExifSize } from '../test-util/jpeg-with-swapped-exif-size.mjs';
 import { imageOfJpeg, jpegOfColor, tiffFile } from '../test-util/tiff-file.mjs';
+import { ascii, degrees, makeCr3Fixture, tiff } from '../test-util/cr3-fixture.mjs';
 import { tiffWithDirectoriesAfterPixels } from '../test-util/tiff-with-directories-after-pixels.mjs';
 import { answerDatedLayers } from '../test-util/dated-layer-answers.mjs';
 const require = createRequire(import.meta.url);
@@ -3758,6 +3759,12 @@ test('a photo\'s information, in the tree and in a popup of the map, opens the p
   await expect(inTree.locator('.photo-info-viewer-lower-div')).toHaveCSS('opacity', '0');
   await thumbnailInTree.hover();
   await expect(inTree.locator('.photo-info-viewer-lower-div')).toHaveCSS('opacity', '1');
+  // A screen reader hears the row as the photo's name and shooting time, without the names of its four buttons, which
+  // are a group that Chromium leaves out of the name that it gives the row from what the row holds. Nothing comes
+  // before the checkbox: the room that lines it up with a folder's checkbox is an empty span, out of Chromium's tree.
+  await expect.poll(() => accessibilityOf(row)).toEqual({ role: 'treeitem', name: 'IMG_4676.JPG 2017-12-16 Sat 20:11:22' });
+  expect(await accessibilityOf(inTree.locator('.photo-info-viewer-lower-div'))).toEqual({ role: 'group', name: '' });
+  expect(await accessibilityOf(row.locator('app-dir-tree-view-checkbox-and-name > :first-child'))).toBeNull();
   // A screen reader is told nothing of the thumbnail, as the photo's name is beside it and the Open File button opens
   // the photo too: Chromium leaves the image out of its tree. Only a click on the image opens the photo, not one on the
   // room around it in its box, whose listener the image's click reaches (onThumbnailClick()), which the commands below
@@ -4361,26 +4368,34 @@ test('Narrow Down to Photos with Faces keeps selected the photos in which faces 
   // Faces are found in the two photos of astronauts by the detector, which runs in a worker of the page with the
   // page's Content Security Policy, and gets the photos through plm-file: with CORS, and in a TIFF file of the crew's,
   // which holds no thumbnail, as most TIFF files: Chromium decodes no TIFF, so it is looked at in the thumbnail that the
-  // app makes of it, which the search waits for. The photo of Unga has a face in its metadata, as Lightroom writes one,
-  // which counts without being looked at. The photo of Kobe and the HEIF photo have none; the HEIF photo is looked at in
-  // the thumbnail that the app makes of it too.
+  // app makes of it, which the search waits for. In a CR3 file of the crew's too, with the photo as the JPEG that a
+  // camera writes in it, which the main process reads, as Chromium decodes no CR3 file either. The photo of Unga has a
+  // face in its metadata, as Lightroom writes one, which counts without being looked at. The photo of Kobe, the HEIF
+  // photo and the CR3 photo of a lake, as a Canon camera wrote it, have none; the HEIF photo is looked at in the
+  // thumbnail that the app makes of it too, and the lake in the JPEG of 1620x1080 that its camera wrote in it.
   const folder = path.join(profile, 'Faces');
   await mkdir(folder);
+  const crew = await readFile(path.join(root, 'test/e2e/fixtures/faces/astronaut-crew.jpg'));
+  const crewImage = imageOfJpeg(crew);
   await copyFile(path.join(root, 'test/e2e/fixtures/faces/astronaut-portrait.jpg'), path.join(folder, 'portrait.jpg'));
   await copyFile(path.join(root, 'test/e2e/fixtures/faces/astronaut-crew.jpg'), path.join(folder, 'crew.jpg'));
   await writeFile(path.join(folder, 'crew.tif'), tiffFile({ littleEndian: false, dateTime: '2004:07:01 10:00:00',
     location: { latitude: 29.5593, longitude: -95.09 },
-    pages: [{ ...imageOfJpeg(await readFile(path.join(root, 'test/e2e/fixtures/faces/astronaut-crew.jpg'))), compression: 'lzw', predictor: true }] }));
+    pages: [{ ...crewImage, compression: 'lzw', predictor: true }] }));
+  await writeFile(path.join(folder, 'crew.CR3'), makeCr3Fixture({
+    large: { bytes: crew, width: crewImage.width, height: crewImage.height }, orientation: 1,
+    gps: tiff(ascii(1, 'N'), degrees(2, 29, 33, 33), ascii(3, 'W'), degrees(4, 95, 5, 24)) }));
   await writeFile(path.join(folder, 'tagged.jpg'), jpegWithFaceRegion(await readFile(path.join(photoFolder, 'Unga/IMG_2581.JPG'))));
   await copyFile(path.join(photoFolder, 'Kobe/IMG_4676.JPG'), path.join(folder, 'kobe.jpg'));
   await copyFile(path.join(root, 'test/e2e/fixtures/demo.heic'), path.join(folder, 'demo.heic'));
+  await copyFile(path.join(root, 'test/e2e/fixtures/IMG_0028-without-sensor-data.CR3'), path.join(folder, 'lake.CR3'));
   const menuItem = id => ({
     click: () => app.evaluate(({ Menu }, id) => Menu.getApplicationMenu().getMenuItemById(id).click(), id),
     enabled: () => app.evaluate(({ Menu }, id) => Menu.getApplicationMenu().getMenuItemById(id).enabled, id),
   });
   const narrowDown = menuItem('photo-selection-narrow-down-to-photos-with-faces');
-  const withFaces = ['portrait.jpg', 'crew.jpg', 'crew.tif', 'tagged.jpg'];
-  const withoutFaces = ['kobe.jpg', 'demo.heic'];
+  const withFaces = ['portrait.jpg', 'crew.jpg', 'crew.tif', 'crew.CR3', 'tagged.jpg'];
+  const withoutFaces = ['kobe.jpg', 'demo.heic', 'lake.CR3'];
   async function expectSelected(names) {
     for (const name of [...withFaces, ...withoutFaces])
       await expect(treeCheckbox(name)).toBeChecked({ checked: names.includes(name) });
@@ -4391,7 +4406,7 @@ test('Narrow Down to Photos with Faces keeps selected the photos in which faces 
   // Nothing is selected before a folder is opened.
   await expect.poll(narrowDown.enabled).toBe(false);
   await openFolderWithPicker(folder);
-  await expect(page.locator('app-loaded-files-status-bar')).toContainText('6 files have location data.');
+  await expect(page.locator('app-loaded-files-status-bar')).toContainText('8 files have location data.');
   await expectSelected([...withFaces, ...withoutFaces]);
   await expect.poll(narrowDown.enabled).toBe(true);
 
@@ -5983,6 +5998,8 @@ test('a photo of which the app can show no thumbnail says so in a glyph and a tr
   for (const thumbnail of [scan.locator('.photo-info-viewer-thumbnail'), popup.locator('.photo-cluster-viewer-tile .photo-info-viewer-thumbnail').last(),
     popup.locator('.photo-cluster-viewer-right-pane .photo-info-viewer-thumbnail')])
     expect(await accessibilityOf(thumbnail)).toEqual({ role: 'image', name: 'No thumbnail available' });
+  // The row's name says it too, between the photo's name and its shooting time, without the names of its buttons.
+  expect(await accessibilityOf(scan)).toEqual({ role: 'treeitem', name: 'Scan 1.tif No thumbnail available 2024-04-01 Mon 09:30:00' });
 });
 test('a JPEG whose EXIF thumbnail lies on its side against the photo shows the thumbnail that the app makes of the photo, upright, at High quality and at Fast', async () => {
   // Windows Photo Viewer of Windows 7 turned the pixels of Unga's photo to portrait, 2448 x 3264, at the orientation 1,
