@@ -116,8 +116,7 @@
     "generatedThumbnailPathTooLong": "Sīktēlu nevar parādīt, jo rakstzīmju skaits izveidotā sīktēla ceļā ir {{length}}. Windows ierobežo rakstzīmju skaitu ceļā līdz {{maximum}}. Lai saīsinātu izveidotā sīktēla ceļu, mainiet faila atrašanās vietu. Lai skatītu detalizētu informāciju, nospiediet Ctrl+Shift+I un izlasiet konsoles ziņojumus."
   },
   "viewData": {
-    "loadFailed": "Fotoattēla datus neizdevās ielādēt.",
-    "checkConnection": "Pārbaudiet savienojumu un mēģiniet vēlreiz."
+    "loadFailed": "Fotoattēla datus neizdevās ielādēt."
   },
   "map": {
     "zoomIn": "Tuvināt",

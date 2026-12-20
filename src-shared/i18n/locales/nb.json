@@ -116,8 +116,7 @@
     "generatedThumbnailPathTooLong": "Miniatyrbildet kan ikke vises fordi banen til det genererte miniatyrbildet er {{length}} tegn lang. Windows begrenser lengden på baner til {{maximum}} tegn. Flytt filen for å gjøre banen til det genererte miniatyrbildet kortere. Trykk på Ctrl+Skift+I og les meldingene i konsollen for detaljer."
   },
   "viewData": {
-    "loadFailed": "Bildedataene kunne ikke lastes inn.",
-    "checkConnection": "Kontroller tilkoblingen, og prøv på nytt."
+    "loadFailed": "Bildedataene kunne ikke lastes inn."
   },
   "map": {
     "zoomIn": "Zoom inn",

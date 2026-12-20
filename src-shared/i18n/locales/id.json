@@ -116,8 +116,7 @@
     "generatedThumbnailPathTooLong": "Gambar mini tidak dapat ditampilkan karena panjang jalur gambar mini yang dibuat adalah {{length}} karakter. Windows membatasi panjang jalur hingga maksimum {{maximum}} karakter. Ubah lokasi file untuk memperpendek jalur gambar mini yang dibuat. Untuk detailnya, tekan Ctrl+Shift+I dan baca pesan konsol."
   },
   "viewData": {
-    "loadFailed": "Data foto tidak dapat dimuat.",
-    "checkConnection": "Periksa koneksi Anda, lalu coba lagi."
+    "loadFailed": "Data foto tidak dapat dimuat."
   },
   "map": {
     "zoomIn": "Perbesar",

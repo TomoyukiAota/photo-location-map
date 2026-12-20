@@ -116,8 +116,7 @@
     "generatedThumbnailPathTooLong": "Miniatyren kan inte visas eftersom sökvägen till den skapade miniatyren är {{length}} tecken lång. Windows begränsar sökvägens längd till {{maximum}} tecken. Flytta filen så att sökvägen till den skapade miniatyren blir kortare. Tryck på Ctrl+Skift+I och läs meddelandena i konsolen för mer information."
   },
   "viewData": {
-    "loadFailed": "Bildens data kunde inte läsas in.",
-    "checkConnection": "Kontrollera anslutningen och försök igen."
+    "loadFailed": "Bildens data kunde inte läsas in."
   },
   "map": {
     "zoomIn": "Zooma in",

@@ -116,8 +116,7 @@
     "generatedThumbnailPathTooLong": "Miniaturu nelze zobrazit, protože počet znaků v cestě k vytvořené miniatuře je {{length}}. Windows omezuje počet znaků v cestě na {{maximum}}. Přesuňte soubor jinam, aby byla cesta k vytvořené miniatuře kratší. Podrobnosti zjistíte stisknutím Ctrl+Shift+I a přečtením zpráv v konzoli."
   },
   "viewData": {
-    "loadFailed": "Údaje o fotce se nepodařilo načíst.",
-    "checkConnection": "Zkontrolujte připojení a zkuste to znovu."
+    "loadFailed": "Údaje o fotce se nepodařilo načíst."
   },
   "map": {
     "zoomIn": "Přiblížit",
