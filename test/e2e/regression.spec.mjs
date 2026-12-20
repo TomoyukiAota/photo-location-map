@@ -6997,10 +6997,9 @@ test('View Data says that the photo\'s data could not be loaded when the viewer\
     }));
   });
   await page.evaluate(photo => window.plm.photoDataViewer.open({ photo: { name: 'IMG_4676.JPG', path: photo } }), photo);
-  await expect.poll(() => app.evaluate(() => globalThis.__plmE2eDialogs), { timeout: 20000 }).toEqual([expect.objectContaining({
-    isOnViewer: true, message: 'The photo’s data could not be loaded.', buttons: ['OK'],
-    detail: expect.stringMatching(/^Check your connection, then try again\.\n\n.+: ERR_CONNECTION_ABORTED$/),
-  })]);
+  await expect.poll(() => app.evaluate(() => globalThis.__plmE2eDialogs), { timeout: 20000 }).toStrictEqual([{
+    isOnViewer: true, type: 'error', message: 'The photo’s data could not be loaded.', buttons: ['OK'], noLink: true,
+  }]);
   // The window, which shows nothing, closes with the dialog.
   await app.evaluate(() => globalThis.__plmE2eViewerClosed);
   expect(await app.evaluate(() => globalThis.__plmAnalyticsEvents

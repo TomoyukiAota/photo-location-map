@@ -61,8 +61,7 @@ export async function launchPhotoDataViewer(ipcParams: PhotoDataViewerIpcParams,
   PhotoDataViewerWindowState.manage({browserWindow, photo});
   const photoDataViewerUrl = createPhotoDataViewerUrl(photo);
   // A headless test keeps the window off the screen instead (electron-util/e2e-test-hooks.js).
-  await loadViewerPage(browserWindow, photoDataViewerUrl, !isHeadlessTest,
-    errorCode => tellNotLoaded(browserWindow, photoDataViewerUrl, errorCode));
+  await loadViewerPage(browserWindow, photoDataViewerUrl, !isHeadlessTest, () => tellNotLoaded(browserWindow));
 }
 
 /**

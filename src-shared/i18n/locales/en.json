@@ -116,8 +116,7 @@
     "generatedThumbnailPathTooLong": "Thumbnail cannot be displayed because the file path of the generated thumbnail is {{length}} characters long. Windows limits a path to {{maximum}} characters. Please change file location to shorten the path of the generated thumbnail. For details, press Ctrl+Shift+I and read the console messages."
   },
   "viewData": {
-    "loadFailed": "The photo’s data could not be loaded.",
-    "checkConnection": "Check your connection, then try again."
+    "loadFailed": "The photo’s data could not be loaded."
   },
   "map": {
     "zoomIn": "Zoom in",

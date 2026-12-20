@@ -116,8 +116,7 @@
     "generatedThumbnailPathTooLong": "Não é possível mostrar a miniatura porque o comprimento do caminho da miniatura gerada é de {{length}} caracteres. O Windows limita o comprimento máximo dos caminhos a {{maximum}} caracteres. Mude o ficheiro de local para encurtar o caminho da miniatura gerada. Para ver os detalhes, prima Ctrl+Shift+I e leia as mensagens da consola."
   },
   "viewData": {
-    "loadFailed": "Não foi possível carregar os dados da fotografia.",
-    "checkConnection": "Verifique a sua ligação e tente novamente."
+    "loadFailed": "Não foi possível carregar os dados da fotografia."
   },
   "map": {
     "zoomIn": "Ampliar",

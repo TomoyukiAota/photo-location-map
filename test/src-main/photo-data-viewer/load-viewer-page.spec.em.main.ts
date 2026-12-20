@@ -23,7 +23,7 @@ describe('loadViewerPage (in main process)', () => {
       show: () => { window.done.push('show'); },
       close: () => { window.done.push('close'); },
     });
-    const tellNotLoaded = async (errorCode: string) => { window.done.push(`tell ${errorCode}`); };
+    const tellNotLoaded = async () => { window.done.push('tell'); };
     const load = (show: boolean, tell = tellNotLoaded) => loadViewerPage(window as unknown as ViewerWindow, url, show, tell);
     return { window, load, settle: () => settle };
   }
@@ -91,7 +91,7 @@ describe('loadViewerPage (in main process)', () => {
       settle().reject(loadError(code, errno));
 
       await assert.doesNotReject(loading);
-      assert.deepEqual(window.done, [`tell ${code}`, 'close']);
+      assert.deepEqual(window.done, ['tell', 'close']);
     });
   }
 

@@ -18,7 +18,7 @@ export type ViewerWindow = Pick<BrowserWindow, 'loadURL' | 'once' | 'isDestroyed
  * propagates: a page that does not load for another reason is recorded that way (src-main/record-window-failures.ts).
  */
 export async function loadViewerPage(window: ViewerWindow, url: string, show: boolean,
-                                     tellNotLoaded: (errorCode: string) => Promise<void>): Promise<void> {
+                                     tellNotLoaded: () => Promise<void>): Promise<void> {
   let isClosing = false;
   window.once('close', () => { isClosing = true; });
 
@@ -33,7 +33,7 @@ export async function loadViewerPage(window: ViewerWindow, url: string, show: bo
     if (!errorCode)
       throw error;
     logger.warn(logged`The page's server could not be reached: ${shown(errorCode)}`);
-    await tellNotLoaded(errorCode);
+    await tellNotLoaded();
     if (!window.isDestroyed())
       window.close();
     return;
